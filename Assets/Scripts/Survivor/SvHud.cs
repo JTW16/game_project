@@ -432,6 +432,9 @@ namespace ParryRL.Survivor
                 if (k >= list.Count) continue;
                 var slot = list[k];
                 slot.Id = id;
+                // 막 받은 칸은 한 번 튀었다 제자리로
+                float pop = id == _slotPopId ? Mathf.Clamp01(1f - (Time.unscaledTime - _slotPopAt) / 0.28f) : 0f;
+                slot.Bg.rectTransform.localScale = Vector3.one * (1f + 0.3f * pop * pop);
                 PaintIcon(slot.Icon, slot.Glyph, item);
                 int lv = prog.LevelOf(id);
                 // 기술 수련은 단계(기본 1 + 받은 장수)로 보여 준다
@@ -1076,6 +1079,60 @@ namespace ParryRL.Survivor
 
         public void HideCards() => _cardRoot.gameObject.SetActive(false);
 
+        // ---------- 고른 카드 → 칸으로 날아가기 (2026-12-01 출시 퀄리티 기준 "확정하면 고른 항목이 HUD 칸으로") ----------
+
+        private Image _flyIcon;
+        private string _flyId;
+        private float _flyAt = -99f;
+        private Vector3 _flyFrom;
+        private const float FlyTime = 0.38f; // 가안
+
+        public void FlyChosen(int index)
+        {
+            if (index < 0 || index >= _cards.Count) return;
+            var c = _cards[index];
+            if (c.Item == null || c.Item.Kind == SvItemKind.Heal || c.Icon.sprite == null) return;
+            if (_flyIcon == null)
+            {
+                _flyIcon = UiKit.Image("FlyIcon", _root, Color.white);
+                _flyIcon.preserveAspect = true;
+                _flyIcon.raycastTarget = false;
+            }
+            _flyIcon.sprite = c.Icon.sprite;
+            _flyIcon.rectTransform.SetAsLastSibling();
+            _flyIcon.rectTransform.sizeDelta = c.Icon.rectTransform.rect.size;
+            _flyFrom = c.Icon.rectTransform.position;
+            _flyIcon.rectTransform.position = _flyFrom;
+            _flyIcon.gameObject.SetActive(true);
+            _flyId = c.Item.Kind == SvItemKind.Core ? c.Item.For : c.Item.Id;
+            _flyAt = Time.unscaledTime;
+        }
+
+        private void UpdateFly()
+        {
+            if (_flyIcon == null || !_flyIcon.gameObject.activeSelf) return;
+            float k = Mathf.Clamp01((Time.unscaledTime - _flyAt) / FlyTime);
+            Slot target = null;
+            foreach (var s in _weaponSlots) if (s.Id == _flyId) target = s;
+            foreach (var s in _passiveSlots) if (s.Id == _flyId) target = s;
+            Vector3 to = target != null ? target.Bg.rectTransform.position : _flyFrom;
+            float e = k * k * (3f - 2f * k);
+            // 살짝 위로 휘어 날아가며 칸 크기로 줄어든다
+            var p = Vector3.Lerp(_flyFrom, to, e) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 60f * _root.lossyScale.y;
+            _flyIcon.rectTransform.position = p;
+            var size = target != null ? target.Bg.rectTransform.rect.size : Vector2.one * 52f;
+            _flyIcon.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, size.x / Mathf.Max(1f, _flyIcon.rectTransform.rect.width), e);
+            _flyIcon.color = new Color(1f, 1f, 1f, k < 0.85f ? 1f : (1f - k) / 0.15f);
+            if (k >= 1f)
+            {
+                _flyIcon.gameObject.SetActive(false);
+                if (target != null) { _slotPopId = _flyId; _slotPopAt = Time.unscaledTime; }
+            }
+        }
+
+        private string _slotPopId;
+        private float _slotPopAt = -99f;
+
         // ---------- 알림 ----------
 
         public void Popup(string text, Color color, float seconds = 0.9f)
@@ -1145,6 +1202,7 @@ namespace ParryRL.Survivor
             var g = SvGame.Instance;
             var p = SvPlayer.Instance;
             AnimateCards();
+            UpdateFly();
             if (g == null || p == null) return;
             var prog = g.Progress;
             SetFill(_expFill, prog.Exp / (float)prog.ExpToNext);

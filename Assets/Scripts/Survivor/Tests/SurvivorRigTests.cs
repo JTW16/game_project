@@ -907,6 +907,20 @@ namespace ParryRL.Tests
                     yield return null;
                     Shot($"lv{stage}_{f:00}");
                 }
+                if (stage != 8) continue;
+                // 방울 · 부적도 같은 방식으로 (최고 단계)
+                foreach (var w in new[] { SvItems.Bell, SvItems.Talisman })
+                {
+                    var wi = SvItems.Get(w);
+                    for (int k = 0; k < 12 && Game.Progress.LevelOf(w) < 8; k++) Game.Progress.Take(wi, Player, Game.Weapons);
+                    yield return Wait(0.8f);
+                    if (w == SvItems.Bell) Game.Weapons.Ring(); else Game.Weapons.Throw();
+                    for (int f = 0; f < 21; f++)
+                    {
+                        yield return null;
+                        Shot($"{w}_{f:00}");
+                    }
+                }
             }
             Time.captureDeltaTime = 0f;
         }

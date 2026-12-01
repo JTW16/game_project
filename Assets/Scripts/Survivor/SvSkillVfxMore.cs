@@ -380,7 +380,7 @@ namespace ParryRL.Survivor
             for (int i = 0; i < rings; i++)
             {
                 int k = i;
-                BrushRing(at, 0.5f, r * (1.06f - 0.2f * k), 0.55f - 0.07f * k, PBrass.CoreA(1f - 0.2f * k), PBrass.EdgeA(1f - 0.15f * k), p => { p.Delay = 0.08f * k; p.Cut0 = 0.36f + 0.1f * k; p.Cut1 = 1.2f; p.Pop = 1.3f; p.Ink = 0.7f; });
+                BrushRing(at, 0.5f, r * (1.06f - 0.2f * k), 0.55f - 0.07f * k, PBrass.CoreA(1f - 0.2f * k), PBrass.EdgeA(1f - 0.15f * k), p => { p.Delay = 0.08f * k; p.Cut0 = 0.36f + 0.1f * k; p.Cut1 = 1.2f; p.Pop = 1.3f; p.Ink = 0.25f; p.FadeFrom = 0.4f; }); // 먹 테두리가 검은 얼룩으로 남지 않게 녹으며 함께 옅어진다
             }
             // 허공의 소리 고리 (머리 위에서 퍼진다)
             var q = SvVfx.P(at, 1.7f);

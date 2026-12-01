@@ -264,6 +264,7 @@ namespace ParryRL.Survivor
             if (!_menu || i < 0 || i >= Offer.Count) return;
             // 핵심 비급을 얻으면 발밑에서 여의주가 솟는다 (S9)
             if (Offer[i].Kind == SvItemKind.Core && Art != null) SvFx.Anim(Art.fxCoreGet, Player.Position, 1.7f, 3.4f, 1.0f);
+            Hud.FlyChosen(i); // 고른 카드의 아이콘이 왼쪽 위 칸으로 날아간다
             Progress.Take(Offer[i], Player, Weapons);
             Sfx.Play(SfxId.UiConfirm);
             Hud.HideCards();
