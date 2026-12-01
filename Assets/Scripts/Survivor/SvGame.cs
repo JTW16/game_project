@@ -227,6 +227,7 @@ namespace ParryRL.Survivor
 
         private void HandleCardKeys()
         {
+            if (Hud.CardsAge < 0.35f) return; // 막 뜬 카드를 전투 중 누르던 키로 잘못 고르지 않게 (가안)
             for (int i = 0; i < Offer.Count; i++)
                 if (Input.GetKeyDown(KeyCode.Alpha1 + i) || Input.GetKeyDown(KeyCode.Keypad1 + i)) { ChooseCard(i); return; }
             if (Input.GetKeyDown(KeyCode.LeftArrow)) { Hud.Select(Hud.Selected - 1); Sfx.Play(SfxId.UiMove); }
@@ -306,7 +307,7 @@ namespace ParryRL.Survivor
             if (boss == null) return;
             if (SkipCinematics || IsBench)
             {
-                Hud.Popup("불가살이가 깨어났다!", new Color(1f, 0.7f, 0.3f), 2f);
+                Hud.Popup("불가살이가 깨어났다", new Color(1f, 0.7f, 0.3f), 2f);
                 Sfx.Play(SfxId.BossRoar);
                 Music.Play("boss", 0.8f);
                 return;
@@ -335,7 +336,7 @@ namespace ParryRL.Survivor
         public void OnEliteAppeared(SvEnemy elite)
         {
             if (elite == null) return;
-            Hud.Popup("정예 출현 — 범탈 창귀", new Color(0.8f, 0.65f, 1f), 1.6f);
+            Hud.Popup("정예 출현", new Color(0.8f, 0.65f, 1f), 1.4f);
             Sfx.Play(SfxId.HeavyCue, 0.7f);
             Shake(0.12f, 0.3f);
             SvFoeVfx.EliteArrive(elite.Position);
@@ -372,7 +373,6 @@ namespace ParryRL.Survivor
                 SvGem.DropBig(e.Position, 50, boss: false);
                 // 4차 결정: 정예는 흡혼 호리병·벽력부 중 하나를 반반으로 떨군다
                 SvPickup.Drop(e.Position, SvPickup.RandomKind());
-                Hud.Popup("정예 처치!", new Color(0.8f, 0.65f, 1f));
                 Shake(0.25f, 0.3f);
                 SvView.Instance?.Punch(0.04f, 0.3f);
             }
@@ -392,7 +392,7 @@ namespace ParryRL.Survivor
         public void OnGateOpened(int gate)
         {
             Vector2 at = SvGates.All[gate];
-            Hud.Popup($"큰 귀문이 열렸다 ({SvGates.OpenCount}/{SvGates.SealCount}) — 부수면 귀문지기가 나온다", new Color(0.7f, 1f, 0.95f), 2.4f);
+            Hud.Popup("큰 귀문이 열렸다", new Color(0.7f, 1f, 0.95f), 1.8f); // 몇 번째인지는 시계 밑 귀문 표식이 보여 준다
             Sfx.Play(SfxId.HeavyCue, 0.8f);
             Shake(0.15f, 0.4f);
             SvGates.MarkSpawn(gate);
@@ -420,14 +420,13 @@ namespace ParryRL.Survivor
             if (Spawner.BossSpawned) return;
             var keeper = Spawner.SpawnGateKeeper(at + new Vector2(0f, -2.6f));
             SvFoeVfx.EliteArrive(keeper.Position);
-            Hud.Popup($"귀문을 부쉈다 {SvGates.BrokenCount}/{SvGates.SealCount} — 귀문지기가 나온다", new Color(0.8f, 0.65f, 1f), 2.2f);
+            Hud.Popup("귀문지기 출현", new Color(0.8f, 0.65f, 1f), 1.6f);
         }
 
         /// <summary>귀문지기를 잡았다: 핵심 비급 창 하나 (카드 창이 비면 바로 뜬다).</summary>
         private void OnGateKeeperDown(SvEnemy keeper)
         {
             Progress.AddCoreReward();
-            Hud.Popup("귀문지기를 쓰러뜨렸다 — 핵심 비급", new Color(1f, 0.8f, 0.96f), 2f);
         }
 
         public void OnParry(SvPlayer player, SvEnemy elite)
@@ -443,7 +442,6 @@ namespace ParryRL.Survivor
             SvView.Instance?.Punch(0.07f, 0.3f);
             Hud.Flash(new Color(0.75f, 1f, 1f), 0.35f, 0.25f);
             Sfx.Play(SfxId.Parry);
-            Hud.Popup("패링!", new Color(0.7f, 1f, 0.95f));
             if (elite != null && elite.IsBoss && elite.TryGetComponent(out SvBoss boss)) boss.OnParried();
         }
 

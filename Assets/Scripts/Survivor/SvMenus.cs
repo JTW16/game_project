@@ -15,7 +15,7 @@ namespace ParryRL.Survivor
         public bool PauseShown => _pause.gameObject.activeSelf;
         public bool SettingsShown => _settings.gameObject.activeSelf;
         public bool ResultShown => _result.gameObject.activeSelf;
-        public bool AnyShown => MainShown || PauseShown || SettingsShown || ResultShown || CodexShown;
+        public bool AnyShown => MainShown || PauseShown || SettingsShown || ResultShown || CodexShown || ControlsShown;
         public string ResultTitle => _resultTitle != null ? _resultTitle.text : "";
         public SvMenuList MainList => _mainList;
         public SvMenuList PauseList => _pauseList;
@@ -72,6 +72,7 @@ namespace ParryRL.Survivor
             m.BuildSettings();
             m.BuildResult();
             m.BuildCodex();
+            m.BuildControls();
             return m;
         }
 
@@ -80,6 +81,7 @@ namespace ParryRL.Survivor
             var img = UiKit.Image(name, _root, new Color(0.02f, 0.02f, 0.03f, dim));
             img.raycastTarget = true;
             UiKit.Stretch(img.rectTransform);
+            SvFadeIn.Add(img.gameObject);
             img.gameObject.SetActive(false);
             return img.rectTransform;
         }
@@ -143,26 +145,13 @@ namespace ParryRL.Survivor
                 UiKit.Place(gate.rectTransform, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 345f), new Vector2(500f, 250f));
             }
             Label(_main, "귀문", 170, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 290f) + drop, new Vector2(900f, 210f), TextAnchor.MiddleCenter, new Color(0.86f, 0.95f, 0.9f));
-            Label(_main, "(가제)  ·  시험판", 30, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 165f) + drop, new Vector2(900f, 44f), TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.6f));
+            Label(_main, "시험판", 26, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 165f) + drop, new Vector2(900f, 44f), TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.6f));
             _mainList = new SvMenuList(_main, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 80f) + drop, 440f);
-            _mainList.AddButton("시작", () => Game?.StartRun());
+            _mainList.AddButton("시작", StartFromMenu);
             _mainList.AddButton("강화 목록", () => OpenCodex(() => ShowMain(true)));
             _mainList.AddButton("설정", () => OpenSettings(() => ShowMain(true)));
             _mainList.AddButton("끝내기", () => SvGame.Quit());
-            if (keyArt)
-            {
-                // 조작 안내 뒤를 아래에서부터 어둡게 (그림 위에 글자가 그대로 얹혀 읽히지 않았다)
-                var foot = UiKit.Image("FootShade", _main, new Color(0f, 0f, 0f, 0.85f));
-                foot.sprite = FadeUp();
-                foot.raycastTarget = false;
-                foot.rectTransform.anchorMin = Vector2.zero;
-                foot.rectTransform.anchorMax = new Vector2(1f, 0f);
-                foot.rectTransform.pivot = new Vector2(0.5f, 0f);
-                foot.rectTransform.offsetMin = Vector2.zero;
-                foot.rectTransform.offsetMax = new Vector2(0f, 230f);
-            }
-            Label(_main, "방향키 이동 · Space 경공(2단) · Shift 보법 · A 내려찍기(공중 = 급강하) · S 긴 봉 · D 궁극기 · Q 패링 (정예·보스의 <color=#ff6a50>빨간 예고</color>만) · W·E 조력자\n봉·부적은 저절로 나간다 — 밤을 버티며 강해지고, 9분에 깨어나는 불가살이를 쓰러뜨려라",
-                26, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1600f, 90f), TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.82f));
+            // 조작 설명 · 줄거리 문단은 두지 않는다 (2026-12-01 출시 퀄리티 기준) — 조작법은 처음 시작할 때 한 번 + 설정
         }
 
         private static Sprite _fadeRight, _fadeUp;
@@ -367,14 +356,12 @@ namespace ParryRL.Survivor
             UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(BuildW, 78f));
             if (item == null)
             {
-                Label(row.rectTransform, "빈 칸", 22, new Vector2(0f, 0.5f), new Vector2(110f, 0f), new Vector2(300f, 40f), TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.3f));
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
             Icon(row.rectTransform, item, new Vector2(10f, 0f), 64f, WeaponCol);
-            Label(row.rectTransform, item.Name, 26, new Vector2(0f, 1f), new Vector2(90f, -6f), new Vector2(300f, 34f), TextAnchor.UpperLeft, Color.white);
-            Pips(row.rectTransform, lv, item.MaxLevel, new Vector2(92f, -42f), 14f, WeaponCol);
-            Label(row.rectTransform, StatLine(item.Id), 18, new Vector2(0f, 0f), new Vector2(90f, 4f), new Vector2(470f, 24f), TextAnchor.LowerLeft, new Color(0.8f, 0.78f, 0.72f));
+            Label(row.rectTransform, item.Name, 26, new Vector2(0f, 1f), new Vector2(90f, -10f), new Vector2(300f, 34f), TextAnchor.UpperLeft, Color.white);
+            Pips(row.rectTransform, lv, item.MaxLevel, new Vector2(92f, -48f), 14f, WeaponCol); // 수치는 마우스를 올리면
             // 오른쪽: 준 피해 막대 (가장 많이 준 무기 기준)
             int dmg = SvWeapons.DamageBy.TryGetValue(item.Id, out int d) ? d : 0;
             var back = UiKit.Image("DmgBack", row.rectTransform, new Color(1f, 1f, 1f, 0.08f));
@@ -385,7 +372,7 @@ namespace ParryRL.Survivor
             fill.fillMethod = Image.FillMethod.Horizontal;
             fill.fillAmount = dmg / (float)maxDmg;
             UiKit.Stretch(fill.rectTransform);
-            Label(row.rectTransform, $"준 피해 {dmg:N0}", 22, new Vector2(1f, 0.5f), new Vector2(-16f, 14f), new Vector2(240f, 30f), TextAnchor.MiddleRight, new Color(1f, 0.9f, 0.7f));
+            Label(row.rectTransform, $"{dmg:N0}", 22, new Vector2(1f, 0.5f), new Vector2(-16f, 14f), new Vector2(240f, 30f), TextAnchor.MiddleRight, new Color(1f, 0.9f, 0.7f));
             SvHover.Attach(row, () => Describe(item.Id));
         }
 
@@ -396,7 +383,6 @@ namespace ParryRL.Survivor
             UiKit.Place(tile.rectTransform, new Vector2(0f, 1f), pos, new Vector2(194f, 86f));
             if (item == null)
             {
-                Label(tile.rectTransform, "빈 칸", 22, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(180f, 40f), TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.3f));
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
@@ -404,7 +390,6 @@ namespace ParryRL.Survivor
             Label(tile.rectTransform, item.Name, 20, new Vector2(0f, 1f), new Vector2(64f, -10f), new Vector2(126f, 44f), TextAnchor.UpperLeft, Color.white)
                 .horizontalOverflow = HorizontalWrapMode.Wrap;
             Pips(tile.rectTransform, lv, item.MaxLevel, new Vector2(12f, -66f), 12f, PassiveCol);
-            Label(tile.rectTransform, lv >= item.MaxLevel ? "최대" : $"Lv {lv}", 18, new Vector2(1f, 0f), new Vector2(-10f, 8f), new Vector2(100f, 24f), TextAnchor.LowerRight, PassiveCol);
             SvHover.Attach(tile, () => Describe(item.Id));
         }
 
@@ -416,12 +401,11 @@ namespace ParryRL.Survivor
             UiKit.Place(tile.rectTransform, new Vector2(0f, 1f), pos, new Vector2(128f, 92f));
             if (item == null)
             {
-                Label(tile.rectTransform, "빈 칸", 18, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(120f, 30f), TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.3f));
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
             Icon(tile.rectTransform, item, new Vector2(8f, 8f), 40f, SkillCol, top: true);
-            Label(tile.rectTransform, item.Name.Replace(" 수련", ""), 17, new Vector2(0f, 1f), new Vector2(54f, -8f), new Vector2(72f, 40f), TextAnchor.UpperLeft, Color.white)
+            Label(tile.rectTransform, item.Name.Replace(" 수련", ""), 18, new Vector2(0f, 1f), new Vector2(54f, -8f), new Vector2(72f, 40f), TextAnchor.UpperLeft, Color.white)
                 .horizontalOverflow = HorizontalWrapMode.Wrap;
             Pips(tile.rectTransform, lv, item.MaxLevel, new Vector2(8f, -68f), 10f, SkillCol); // 단계는 구슬로 (8개)
             SvHover.Attach(tile, () => Describe(item.Id));
@@ -487,6 +471,7 @@ namespace ParryRL.Survivor
             list.AddOption("화면 흔들림", () => SvSettings.Shake switch { 0 => "끔", 1 => "약하게", _ => "보통" }, d => SvSettings.Shake = (SvSettings.Shake + d + 3) % 3);
             list.AddOption("피해 숫자", () => SvSettings.DamageNumbers ? "켬" : "끔", _ => SvSettings.DamageNumbers = !SvSettings.DamageNumbers);
             list.AddOption("번쩍임 줄이기", () => SvSettings.ReduceFlash ? "켬" : "끔", _ => SvSettings.ReduceFlash = !SvSettings.ReduceFlash);
+            list.AddButton("조작법", () => { var back = _settingsBack; _settingsBack = null; ShowControls(() => OpenSettings(back)); });
             list.AddButton("돌아가기", CloseSettings);
             Label(_settings, "↑↓ 고르기 · ←→ 바꾸기 · Esc 돌아가기", 24, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(900f, 40f), TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.6f));
         }
@@ -607,6 +592,7 @@ namespace ParryRL.Survivor
         public void HandleKeys()
         {
             if (CodexShown) { HandleCodexKeys(); return; }
+            if (ControlsShown) { HandleControlsKeys(); return; }
             if (SettingsShown)
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) { Sfx.Play(SfxId.UiMove); CloseSettings(); return; }

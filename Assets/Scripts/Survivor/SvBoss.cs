@@ -255,7 +255,7 @@ namespace ParryRL.Survivor
             if (_art != null && !SvVfx.Ready) SvFx.Anim(_art.fxBossRoarRing, _enemy.Position, 2f, 7f, transformTime * 0.8f);
             SvFoeVfx.Roar(_enemy.Position, false);
             SvView.Instance?.Punch(0.06f, transformTime * 0.6f);
-            SvGame.Instance?.Hud.Popup("불가살이가 달아오른다!", new Color(1f, 0.7f, 0.3f), 1.6f);
+            SvGame.Instance?.Hud.Popup("불가살이가 달아오른다", new Color(1f, 0.7f, 0.3f), 1.6f);
         }
 
         private void TickTransform()
@@ -364,7 +364,7 @@ namespace ParryRL.Survivor
             _enemy.Stun(groggyTime);
             _enemy.ForcedVelocity = null;
             SvSkillVfx.Stun(_enemy, groggyTime);
-            SvGame.Instance?.Hud.Popup("그로기! 지금 몰아쳐라", new Color(0.7f, 1f, 0.95f), 1.4f);
+            SvGame.Instance?.Hud.Popup("그로기", new Color(0.7f, 1f, 0.95f), 1.2f);
             Sfx.Play(SfxId.BossLand, 0.7f);
         }
 

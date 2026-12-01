@@ -121,7 +121,7 @@ namespace ParryRL.Survivor
             var w = Watches[p];
             var game = SvGame.Instance;
             if (game == null) return;
-            game.Hud.Banner($"{w.Name}  <size=46>{w.Hanja}</size>", w.Sub, "更");
+            game.Hud.Banner($"{w.Name}  <size=46>{w.Hanja}</size>", "", "更"); // 부제는 빼고 화면이 어두워지는 걸로
             Sfx.Play(p >= 3 ? SfxId.BossRoar : SfxId.HeavyCue, p >= 3 ? 0.6f : 0.5f);
             game.Shake(0.12f + 0.06f * p, 0.5f);
             SvView.Instance?.Punch(0.03f, 0.5f);

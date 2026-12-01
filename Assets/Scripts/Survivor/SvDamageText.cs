@@ -68,9 +68,16 @@ namespace ParryRL.Survivor
             _instance.Add(new Vector3(at.x, at.y, 0f) + SvView.Up * height, amount, big, crit);
         }
 
+        /// <summary>회복: 옥빛 "+30" (피해 숫자 설정과 상관없이 — 글 알림 대신).</summary>
+        public static void ShowHeal(Vector2 at, float height, int amount)
+        {
+            if (_instance == null || amount <= 0) return;
+            _instance.Add(new Vector3(at.x, at.y, 0f) + SvView.Up * height, amount, true, false, true);
+        }
+
         public static string LastText { get; private set; } = "";
 
-        private void Add(Vector3 world, int amount, bool big, bool crit)
+        private void Add(Vector3 world, int amount, bool big, bool crit, bool heal = false)
         {
             // 치명타는 자리가 모자라도 가장 오래된 숫자를 밀어내고 띄운다
             if (_live.Count >= Max)
@@ -80,12 +87,12 @@ namespace ParryRL.Survivor
             }
             Text t = _free.Count > 0 ? _free.Pop() : Make();
             t.gameObject.SetActive(true);
-            t.text = crit ? amount + "!!" : amount.ToString();
+            t.text = heal ? "+" + amount : crit ? amount + "!!" : amount.ToString();
             // 크기는 글꼴 크기로 (그림 확대는 글자가 뭉개진다). 치명타는 거친 붓 글꼴
             t.font = crit && SvFonts.Title != null ? SvFonts.Title : _bodyFont ?? t.font;
             t.fontSize = crit ? 66 : big ? 46 : 34;
             LastText = t.text;
-            t.color = crit ? new Color(1f, 0.82f, 0.15f) : big ? new Color(1f, 0.88f, 0.5f) : Color.white;
+            t.color = heal ? new Color(0.55f, 1f, 0.82f) : crit ? new Color(1f, 0.82f, 0.15f) : big ? new Color(1f, 0.88f, 0.5f) : Color.white;
             // 숫자가 겹쳐 쌓이지 않게 조금씩 흩뿌린다
             world += new Vector3(Random.Range(-0.3f, 0.3f), Random.Range(-0.15f, 0.15f), 0f);
             if (crit) t.transform.SetAsLastSibling(); // 다른 숫자 위에

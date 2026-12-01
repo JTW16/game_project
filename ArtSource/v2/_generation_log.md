@@ -599,3 +599,5 @@ No ground cast shadows, no mist, no atmospheric gradient, no horizon, no additio
 | ArtSource/v2/fx14/marks.png | 성공 | 0 | 문양 8칸 (부적 방패 · 금 간 혼 · 작두날 · 귀문 기둥 · 소용돌이 · 부적 별 · 깃털 · 제비), 검정 위 흰색 |
 | ArtSource/v2/fx14/crack.png | 성공 | 0 | 위에서 본 둥근 금, 검정 위 흰색 |
 | ArtSource/v2/fx14/leaves.png | 성공 | 0 | 잎 4 · 꽃잎 4, 투명 (꽃잎은 낙화연격용 예비) |
+| ArtSource/v2/ui/skill_icon_ult.png | 성공 | 1 | 귀문봉인(궁극기) 아이콘 — 2026-12-01 Claude가 codex로 직접, 경공 아이콘을 화풍 참고로 첨부. 부적의 붉은 획은 먹빛 옥색으로 (빨강은 적 공격 경고 전용) |
+| ArtSource/v2/ui/icon_kills.png | 성공 | 1 | 처치 수 아이콘(혼불) — 2026-12-01 Claude가 codex로 직접 |

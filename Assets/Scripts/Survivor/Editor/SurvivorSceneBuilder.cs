@@ -231,6 +231,8 @@ namespace ParryRL.EditorTools
             art.coreFork = coreWin.Length > 1 ? coreWin[1] : null;
             art.coreIcons = Numbered(Frames(ui, "coreicon_"));
             art.iconLeap = Frames(ui, "iconleap_").FirstOrDefault();
+            art.iconUlt = Frames(ui, "iconult_").FirstOrDefault();
+            art.iconKills = Frames(ui, "iconkills_").FirstOrDefault();
             art.itemRiceball = Frames(fx, "riceball_").FirstOrDefault();
             art.fxSummon = Frames(fx, "summon_");
             art.fxWard = Frames(fx, "ward_");
