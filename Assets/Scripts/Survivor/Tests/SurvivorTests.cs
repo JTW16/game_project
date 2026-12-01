@@ -143,6 +143,24 @@ namespace ParryRL.Tests
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator Mob_Variety_Starts_Early()
+        {
+            Assert.AreEqual(80f, Game.Spawner.FirstPack, "꼬마 도깨비 떼 1:20부터 (2026-12-01)");
+            int Count(float t, SvEnemyKind k)
+            {
+                Game.SetElapsed(t);
+                int n = 0;
+                for (int i = 0; i < 2000; i++) if (Game.Spawner.PickKind() == k) n++;
+                return n;
+            }
+            Assert.AreEqual(0, Count(30f, SvEnemyKind.Dokkaebibul), "0:40 전엔 창귀만");
+            Assert.Greater(Count(45f, SvEnemyKind.Dokkaebibul), 100, "0:40부터 도깨비불");
+            Assert.AreEqual(0, Count(130f, SvEnemyKind.Dalgyal), "2:20 전엔 달걀귀신 없음");
+            Assert.Greater(Count(150f, SvEnemyKind.Dalgyal), 40, "2:20부터 달걀귀신");
+            yield break;
+        }
+
         [Test]
         public void Weapons_Start_Weak_And_Triple_By_Level_8()
         {
@@ -192,7 +210,7 @@ namespace ParryRL.Tests
 
                 // 들판에 5개까지만, 그리고 사라지지 않는다
                 for (int i = 0; i < 8; i++) SvPickup.TryDropRiceball(Player.Position + SvGeom.FromAngle(i * 45f) * 9f);
-                Assert.AreEqual(SvPickup.MaxRiceballs, SvPickup.RiceballCount, "최대 5개");
+                Assert.AreEqual(SvPickup.MaxRiceballs, SvPickup.RiceballCount, "들판 최대 개수까지");
                 yield return Wait(5f);
                 Assert.AreEqual(SvPickup.MaxRiceballs, SvPickup.RiceballCount, "시간이 지나도 사라지지 않는다");
             }

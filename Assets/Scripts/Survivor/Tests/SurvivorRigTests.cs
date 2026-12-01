@@ -938,20 +938,22 @@ namespace ParryRL.Tests
         // ---------- 속도감 (보법 · 경공 · 급강하 · 기세)
 
         [UnityTest]
-        public IEnumerator Step_Is_Free_But_Only_Charged_Steps_Are_Invulnerable()
+        public IEnumerator Step_Uses_Charges_And_Waits_To_Refill()
         {
             Player.TryMove(Vector2.right);
             for (int i = 0; i < 2; i++)
             {
                 Assert.IsTrue(Player.TryDash());
-                Assert.IsTrue(Player.Invulnerable, "충전이 있으면 무적");
+                Assert.IsTrue(Player.Invulnerable, "보법은 늘 무적");
                 Assert.IsFalse(Player.TryDash(), "밟는 동안 겹쳐 쓰지는 않는다");
                 yield return Wait(0.3f);
             }
             Assert.AreEqual(0, Player.DashChargesLeft);
+            Assert.IsFalse(Player.TryDash(), "충전이 없으면 못 쓴다 — 남발 막기 (2026-12-01)");
+            yield return Wait(Player.DashRecharge + 0.1f);
             Vector2 at = Player.Position;
-            Assert.IsTrue(Player.TryDash(), "충전이 없어도 움직일 수 있다");
-            Assert.IsFalse(Player.Invulnerable, "대신 무적은 없다");
+            Assert.IsTrue(Player.TryDash(), "다시 차면 쓴다");
+            Assert.IsTrue(Player.Invulnerable);
             yield return Wait(0.3f);
             Assert.Greater((Player.Position - at).magnitude, 3.5f);
             Player.TryMove(Vector2.zero);

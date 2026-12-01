@@ -50,7 +50,7 @@ namespace ParryRL.Survivor
         /// <summary>한 판에 받는 핵심 비급 수 = 큰 귀문 수 (귀문지기를 잡을 때마다 하나).</summary>
         public const int MaxCores = SvGates.SealCount;
         /// <summary>체력이 이 비율 아래일 때 레벨업 카드에 주먹밥이 섞일 확률 (가안).</summary>
-        public const float LowHpLine = 0.5f, LowHpHealChance = 0.5f;
+        public const float LowHpLine = 0.5f, LowHpHealChance = 0.25f; // 2026-12-01 주먹밥 줄이기 (전 50%, 가안)
         /// <summary>테스트용 (null = 원래대로).</summary>
         public static float? LowHpHealChanceOverride;
 

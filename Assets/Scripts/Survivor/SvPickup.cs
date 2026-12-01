@@ -19,8 +19,8 @@ namespace ParryRL.Survivor
         public const float Reach = 0.6f, BigDamage = 0.2f;
         public const int MaxBolts = 40;
         /// <summary>주먹밥: 잡몹이 떨굴 확률 · 들판에 동시에 있을 수 있는 수 · 회복량 (가안).</summary>
-        public const float RiceballChance = 0.01f;
-        public const int MaxRiceballs = 5, RiceballHeal = 25;
+        public const float RiceballChance = 0.004f; // 2026-12-01 사용자 결정 "주먹밥이 너무 많이 떨어진다" (전 1%, 가안)
+        public const int MaxRiceballs = 2, RiceballHeal = 25; // 들판 최대 2개 (2026-12-01, 전 5)
         /// <summary>테스트용: 주먹밥을 떨굴 확률을 덮어쓴다 (null = 원래대로).</summary>
         public static float? RiceballChanceOverride;
         public static int RiceballUses;

@@ -230,8 +230,8 @@ namespace ParryRL.Survivor
             AbilityHover(_dash, () =>
             {
                 var p = SvPlayer.Instance;
-                return $"<size=28><b>보법</b></size>   Shift\n<color=#d8d0c0>땅을 접어 미끄러지듯 나아간다. 쉬지 않고 쓸 수 있고 공중에서도 두 번 밟는다. 무적은 충전된 만큼만</color>\n" +
-                       $"<color=#9fd8c8>무적 {(p != null ? p.DashChargesLeft : 0)}회 · 다시 차는 데 {(p != null ? p.DashRecharge : 0f):0.0}초</color>";
+                return $"<size=28><b>보법</b></size>   Shift\n<color=#d8d0c0>땅을 접어 미끄러지듯 나아간다(무적). 충전된 만큼 쓰고, 공중에서도 두 번 밟는다</color>\n" +
+                       $"<color=#9fd8c8>충전 {(p != null ? p.DashChargesLeft : 0)}회 · 다시 차는 데 {(p != null ? p.DashRecharge : 0f):0.0}초</color>";
             });
             AbilityHover(_parry, () =>
             {
