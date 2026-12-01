@@ -3,7 +3,7 @@ using UnityEngine;
 namespace ParryRL.Survivor
 {
     /// <summary>
-    /// 퇴마사: 8방향 이동 · 경공(2단 점프) · 보법(대시, 자유롭게 — 무적은 충전된 만큼만) · 급강하·내려찍기(A) · 패링(Q, 정예 공격만).
+    /// 퇴마사: 8방향 이동 · 경공(2단 점프) · 보법(대시, 충전된 만큼 — 늘 무적) · 급강하·내려찍기(A) · 패링(Q, 정예 공격만).
     /// 판정 몸은 바닥 평면의 원 하나. 높이 떠 있으면 땅의 잡귀에게 닿지 않는다. 수치는 모두 가안.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
@@ -17,7 +17,7 @@ namespace ParryRL.Survivor
         [SerializeField] private float regenPerSecond = 0f; // 저절로 차는 회복은 없앰 — 주먹밥 · 무녀로만 (2026-11-25 사용자 결정, 전에는 0.3)
 
         [Header("이동")]
-        [SerializeField] private float moveSpeed = 5.5f;
+        [SerializeField] private float moveSpeed = 4.3f; // 2026-12-01 사용자 결정 "기본 이동이 너무 빠르다" → "조금 더 줄이자" (5.5 → 4.6 → 4.3, 가안)
 
         [Header("경공 (점프)")]
         [SerializeField] private float jumpVelocity = 9.5f;
@@ -37,9 +37,9 @@ namespace ParryRL.Survivor
         [Header("보법 (대시)")]
         [SerializeField] private float dashDistance = 4.2f;
         [SerializeField] private float dashTime = 0.18f;
-        [Tooltip("다시 밟을 수 있을 때까지 (아무 때나 쓴다)")]
+        [Tooltip("다시 밟을 수 있을 때까지 (충전이 있을 때)")]
         [SerializeField] private float dashGap = 0.26f;
-        [Tooltip("무적 보법 충전 수 · 한 번 차는 시간 — 다 쓰면 무적 없이 움직이기만 한다")]
+        [Tooltip("보법 충전 수 · 한 번 차는 시간 — 다 쓰면 찰 때까지 못 쓴다 (2026-12-01 사용자 결정 \"남발 막기\", 전에는 무적 없이 움직이기만 했다)")]
         [SerializeField] private int dashCharges = 2;
         [SerializeField] private float dashRecharge = 1.2f;
         [Tooltip("한 번 떠 있는 동안 밟을 수 있는 수 (허공답보)")]
@@ -97,7 +97,7 @@ namespace ParryRL.Survivor
         public int DashChargesLeft { get; private set; }
         public bool Dashing => Time.time < _dashUntil;
         public bool Invulnerable => (Dashing && _dashSafe) || Diving || Time.time < _invulUntil;
-        /// <summary>무적 보법인가 (충전이 없으면 움직이기만 한다).</summary>
+        /// <summary>무적 보법인가 (보법은 충전이 있어야 나가므로 늘 참 — 예전 "움직이기만 하는 보법"의 흔적).</summary>
         public bool DashSafe => _dashSafe;
         /// <summary>높은 데서 내리꽂는 중.</summary>
         public bool Diving { get; private set; }
@@ -265,6 +265,7 @@ namespace ParryRL.Survivor
         public bool TryDash()
         {
             if (Dead || Slamming || Time.time < _dashReadyAt) return false;
+            if (DashChargesLeft <= 0) return false; // 충전제: 다 쓰면 찰 때까지 못 쓴다 (2026-12-01 "보법 남발 막기")
             if (Airborne && Height > 0.05f)
             {
                 if (_airDashUsed >= airDashes + SvSkills.LeapExtraAirDash) return false;

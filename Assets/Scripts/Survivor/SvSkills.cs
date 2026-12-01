@@ -34,9 +34,10 @@ namespace ParryRL.Survivor
         private static float Up(string id, int at, float mul) => Lv(id) >= at ? mul : 1f;
 
         // 1단계는 약 40% 세기로 시작하고 8단계는 그대로 — 단계마다 크게 오른다 (2026-11-25 사용자 결정 "강화 안 한 기술이 쓸모 있으면 의도와 다르다")
+        // 2026-12-01 사용자 결정 "초반→중반을 조금 쉽게": 첫 피해 단계(×1.8)를 ×2.2로 올리고, 다음 단계를 낮춰 최종 세기는 그대로 (가안)
 
         // ---------- 내려찍기 A ----------
-        public static float SlamDamageMul => Up(Slam, 2, 1.8f) * Up(Slam, 6, 2.35f);
+        public static float SlamDamageMul => Up(Slam, 2, 2.2f) * Up(Slam, 6, 1.92f);
         public static float SlamRadiusMul => Up(Slam, 3, 1.3f) * Up(Slam, 7, 1.4f);
         public static float SlamCooldownMul => Up(Slam, 5, 0.48f);
         /// <summary>4단계: 충격파가 두 겹 (바깥 고리가 0.15초 뒤 한 번 더).</summary>
@@ -45,7 +46,7 @@ namespace ParryRL.Survivor
         public static bool SlamAftershock => Lv(Slam) >= 8;
 
         // ---------- 긴 봉 S ----------
-        public static float GiantDamageMul => Up(Giant, 2, 1.8f) * Up(Giant, 6, 2.35f);
+        public static float GiantDamageMul => Up(Giant, 2, 2.2f) * Up(Giant, 6, 1.92f);
         public static float GiantLengthMul => Up(Giant, 3, 1.5f) * Up(Giant, 7, 1.55f);
         public static float GiantCooldownMul => Up(Giant, 5, 0.5f);
         /// <summary>4단계: 폭 ×1.5, 맞은 적을 크게 밀어낸다.</summary>
@@ -56,14 +57,14 @@ namespace ParryRL.Survivor
         // ---------- 궁극기 D ----------
         /// <summary>도력 얻는 배율: 2단계 ×1.5 · 5단계 ×2 · 7단계 ×2.5 · 8단계 ×3 (강화 없이 약 3분에 한 번 → 다 키우면 약 1분에 한 번).</summary>
         public static float UltGaugeMul => Lv(Ult) >= 8 ? 3f : Lv(Ult) >= 7 ? 2.5f : Lv(Ult) >= 5 ? 2f : Lv(Ult) >= 2 ? 1.5f : 1f;
-        public static float UltDamageMul => Up(Ult, 3, 1.8f) * Up(Ult, 6, 2.5f);
+        public static float UltDamageMul => Up(Ult, 3, 2.2f) * Up(Ult, 6, 2.05f);
         /// <summary>4단계: 봉인 뒤 3초 동안 둘레 적이 느려진다.</summary>
         public static bool UltSlow => Lv(Ult) >= 4;
         /// <summary>8단계: 정예 · 보스 피해 +50%.</summary>
         public static float UltBigMul => Up(Ult, 8, 1.5f);
 
         // ---------- 산군 W ----------
-        public static float TigerDamageMul => Up(Tiger, 2, 1.8f) * Up(Tiger, 5, 2.35f);
+        public static float TigerDamageMul => Up(Tiger, 2, 2.2f) * Up(Tiger, 5, 1.92f);
         public static float TigerCooldownMul => Up(Tiger, 3, 0.75f) * Up(Tiger, 7, 0.6f);
         public static float TigerLengthMul => Up(Tiger, 6, 1.3f);
         /// <summary>4단계: 끝까지 달린 뒤 되돌아오며 한 번 더.</summary>
