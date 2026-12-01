@@ -96,6 +96,14 @@ namespace ParryRL.Survivor
 
         private SvProgress Prog => _prog != null ? _prog : _prog = GetComponent<SvProgress>();
         public int Lv(string id) => Prog != null ? Prog.LevelOf(id) : 0;
+
+        /// <summary>이펙트 세기: 1단계 = 0, 최고 단계 = 1 (2026-12-01 교수 피드백 "저레벨 땐 약하게, 레벨업 할수록 화려하게").</summary>
+        public float Tier(string id)
+        {
+            var it = SvItems.Get(id);
+            int max = it != null ? Mathf.Max(2, it.MaxLevel) : 8;
+            return Mathf.Clamp01((Lv(id) - 1f) / (max - 1f));
+        }
         private static int Steps(int lv, params int[] at) { int n = 0; foreach (int a in at) if (lv >= a) n++; return n; }
 
         // ---------- 단계·비급으로 정해지는 수치 ----------
@@ -150,6 +158,8 @@ namespace ParryRL.Survivor
 
         private void Update()
         {
+            SvSkillVfx.TalismanTier = Tier(SvItems.Talisman);
+            SvSkillVfx.OrbitTier = Tier(SvItems.Orbit);
             if (_player.Dead) { HideOrbs(); return; }
             if (SvGame.InputBlocked) return;
             Windup();
@@ -276,7 +286,7 @@ namespace ParryRL.Survivor
             if (SvVfx.Ready)
             {
                 if (HasCore(SvItems.CoreStaff2)) SvSkillVfx.SpinSwing(follow, at, dir, r, _player.Rig != null ? turn : -1f); // 회선봉
-                else SvSkillVfx.Swing(follow, at, dir, r, angle, _player.Rig != null ? turn : -1f, dmgMul > 1f ? 1.4f : 1f);
+                else SvSkillVfx.Swing(follow, at, dir, r, angle, _player.Rig != null ? turn : -1f, dmgMul > 1f ? 1.4f : 1f, Tier(SvItems.Staff));
             }
             bool drawn = SvVfx.Ready || a != null && SvFx.FlatAnim(trail, front, SvGeom.AngleOf(dir) + 180f, r * (lv >= 8 ? 2.1f : 1.8f) * (back ? 0.85f : 1f),
                 back ? 0.15f : FrontTrailTime, follow: follow, mirror: back || flip);
@@ -401,7 +411,7 @@ namespace ParryRL.Survivor
             BellCount++;
             Vector2 at = _player.Position;
             float r = BellRadius;
-            SvSkillVfx.Bell(at, r, echo);
+            SvSkillVfx.Bell(at, r, echo, Tier(SvItems.Bell));
             bool drawn = SvVfx.Ready || Art != null && (SvFx.FlatAnim(Art.fxBellRing, at, Random.value * 360f, r * 2.3f, 0.45f)
                 || SvFx.FlatAnim(Art.fxCounter, at, Random.value * 360f, r * 2.2f, 0.4f, new Color(1f, 0.85f, 0.45f, 0.9f)));
             if (!drawn) SvFx.Ring(at, 0.5f, r, new Color(1f, 0.85f, 0.45f, 0.9f), 0.35f);
