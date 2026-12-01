@@ -37,7 +37,7 @@ namespace ParryRL.Survivor
                 p.Rot = Quaternion.Euler(0f, 0f, a0);
                 p.Size0 = new Vector2(r0, r0 * turn); p.Size1 = new Vector2(r1, r1 * turn);
                 p.Follow = who; p.Delay = delay; p.Jag = 0.05f;
-                p.Reveal0 = -0.02f; p.Reveal1 = 1.1f; p.Tail0 = -0.6f; p.Tail1 = 0.75f;
+                p.Reveal0 = -0.02f; p.Reveal1 = 1.1f; p.Tail0 = -0.6f; p.Tail1 = 0.75f; p.Taper = new Vector2(0.1f, 0f); // 꼬리는 고리가 닫히는 이음매라 줄이지 않는다
                 p.Grain = new Vector2(30f, 2.4f); p.Ink = 0.95f; p.Pop = 0.4f;
                 more?.Invoke(p);
             });

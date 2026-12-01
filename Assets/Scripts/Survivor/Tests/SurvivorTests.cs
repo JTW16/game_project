@@ -2229,20 +2229,34 @@ namespace ParryRL.Tests
 
         private static IEnumerator Capture(string name, int width = 1920, int height = 1080)
         {
+            // 두 번 찍어 겹친다: 게임 화면만 → 그 위에 UI만. 게임처럼 UI가 늘 맨 위다
+            // (UI를 게임 카메라에 같이 그리면 렌더 큐가 높은 그림·이펙트가 메뉴·카드 위로 찍혔다)
+            var cam = Camera.main;
+            var rt = new RenderTexture(width, height, 24);
+            var uiCam = new GameObject("CaptureUiCam").AddComponent<Camera>();
+            uiCam.enabled = false;
+            uiCam.clearFlags = CameraClearFlags.Depth;
+            uiCam.cullingMask = 1 << 5;
+            uiCam.transform.position = new Vector3(0f, 0f, -5000f);
+            uiCam.targetTexture = rt;
             foreach (var canvas in Object.FindObjectsByType<Canvas>())
             {
                 if (!canvas.isRootCanvas) continue;
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                canvas.worldCamera = Camera.main;
+                canvas.worldCamera = uiCam;
                 canvas.planeDistance = 1f;
+                foreach (var t in canvas.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 5;
             }
-            var cam = Camera.main;
-            var rt = new RenderTexture(width, height, 24);
             cam.targetTexture = rt;
             yield return null;
             yield return null;
             Canvas.ForceUpdateCanvases();
+            int mask = cam.cullingMask;
+            cam.cullingMask &= ~(1 << 5);
             cam.Render();
+            cam.cullingMask = mask;
+            uiCam.Render();
+            Object.Destroy(uiCam.gameObject);
             RenderTexture.active = rt;
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);

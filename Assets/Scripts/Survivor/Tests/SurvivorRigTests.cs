@@ -865,6 +865,52 @@ namespace ParryRL.Tests
             Assert.AreEqual(8, Game.Progress.LevelOf(SvItems.Staff));
         }
 
+        /// <summary>봉 휘두르기를 1/30초마다 찍는다 (시작·끝이 끊겨 보이지 않는지). → rig/swing_frames/</summary>
+        [UnityTest]
+        public IEnumerator Capture_Swing_Frames()
+        {
+            Game.Weapons.enabled = false;
+            Game.Progress.HoldLevelUps = true;
+            Player.MaxHp = 100000;
+            Player.Heal(100000);
+            Player.TryMove(Vector2.right);
+            Player.TryMove(Vector2.zero);
+            yield return Wait(0.5f);
+            string dir = Path.Combine(Dir, "swing_frames");
+            Directory.CreateDirectory(dir);
+            var cam = SvView.Instance.Camera;
+            void Shot(string name)
+            {
+                foreach (var c in Object.FindObjectsByType<Canvas>()) c.enabled = false;
+                var rt = new RenderTexture(1280, 720, 24);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                tex.Apply();
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+                Object.Destroy(tex);
+                rt.Release();
+            }
+            Time.captureDeltaTime = 1f / 30f;
+            foreach (int stage in new[] { 1, 8 })
+            {
+                var it = SvItems.Get(SvItems.Staff);
+                for (int k = 0; k < 12 && Game.Progress.LevelOf(SvItems.Staff) < stage; k++) Game.Progress.Take(it, Player, Game.Weapons);
+                yield return Wait(0.8f);
+                Game.Weapons.Swing();
+                for (int f = 0; f < 21; f++)
+                {
+                    yield return null;
+                    Shot($"lv{stage}_{f:00}");
+                }
+            }
+            Time.captureDeltaTime = 0f;
+        }
+
         /// <summary>예전 톤으로 찍기: 장면을 만들기 전에 꺼야 해서 따로 켠다.</summary>
         [UnityTest, Explicit]
         public IEnumerator Capture_Tone_Off()

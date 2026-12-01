@@ -25,7 +25,29 @@ namespace ParryRL.Survivor
         private RectTransform _root, _main, _pause, _settings, _result;
         private SvMenuList _mainList, _pauseList, _settingsList, _resultList;
         private RectTransform _buildRoot;
-        private Text _pauseStats, _resultTitle, _resultStats, _resultDamage;
+        private Text _pauseStats, _resultTitle;
+        private RectTransform _resultStatsRoot, _resultDamageRoot;
+
+        /// <summary>결과 화면 상자 하나: 어두운 바탕 · 왼쪽 색 막대 제목 · 안쪽 여백을 둔 내용 칸(반환).</summary>
+        private RectTransform ResultBox(string title, Vector2 pos, Vector2 size)
+        {
+            var box = UiKit.Image("ResultBox", _result, new Color(0f, 0f, 0f, 0.45f));
+            UiKit.Place(box.rectTransform, new Vector2(0.5f, 1f), pos, size);
+            var bar = UiKit.Image("Accent", box.rectTransform, new Color(Teal.r, Teal.g, Teal.b, 0.85f));
+            bar.sprite = SvSprites.White;
+            UiKit.Place(bar.rectTransform, new Vector2(0f, 1f), new Vector2(28f, -26f), new Vector2(6f, 28f));
+            Label(box.rectTransform, title, 28, new Vector2(0f, 1f), new Vector2(44f, -22f), new Vector2(size.x - 60f, 36f), TextAnchor.UpperLeft, Teal);
+            var root = new GameObject("Rows", typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(box.rectTransform, false);
+            root.anchorMin = Vector2.zero; root.anchorMax = Vector2.one;
+            root.offsetMin = new Vector2(28f, 24f); root.offsetMax = new Vector2(-28f, -76f);
+            return root;
+        }
+
+        private static void Clear(RectTransform rt)
+        {
+            for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
+        }
         private Image _resultEmblem;
         private SurvivorArt _art;
         private System.Action _settingsBack;
@@ -127,11 +149,38 @@ namespace ParryRL.Survivor
             _mainList.AddButton("강화 목록", () => OpenCodex(() => ShowMain(true)));
             _mainList.AddButton("설정", () => OpenSettings(() => ShowMain(true)));
             _mainList.AddButton("끝내기", () => SvGame.Quit());
+            if (keyArt)
+            {
+                // 조작 안내 뒤를 아래에서부터 어둡게 (그림 위에 글자가 그대로 얹혀 읽히지 않았다)
+                var foot = UiKit.Image("FootShade", _main, new Color(0f, 0f, 0f, 0.85f));
+                foot.sprite = FadeUp();
+                foot.raycastTarget = false;
+                foot.rectTransform.anchorMin = Vector2.zero;
+                foot.rectTransform.anchorMax = new Vector2(1f, 0f);
+                foot.rectTransform.pivot = new Vector2(0.5f, 0f);
+                foot.rectTransform.offsetMin = Vector2.zero;
+                foot.rectTransform.offsetMax = new Vector2(0f, 230f);
+            }
             Label(_main, "방향키 이동 · Space 경공(2단) · Shift 보법 · A 내려찍기(공중 = 급강하) · S 긴 봉 · D 궁극기 · Q 패링 (정예·보스의 <color=#ff6a50>빨간 예고</color>만) · W·E 조력자\n봉·부적은 저절로 나간다 — 밤을 버티며 강해지고, 9분에 깨어나는 불가살이를 쓰러뜨려라",
-                26, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1600f, 90f), TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.7f));
+                26, new Vector2(0.5f, 0f), new Vector2(0f, 60f), new Vector2(1600f, 90f), TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.82f));
         }
 
-        private static Sprite _fadeRight;
+        private static Sprite _fadeRight, _fadeUp;
+
+        /// <summary>아래는 짙고 위로 갈수록 투명해지는 띠.</summary>
+        private static Sprite FadeUp()
+        {
+            if (_fadeUp != null) return _fadeUp;
+            const int n = 64;
+            var tex = new Texture2D(1, n, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < n; y++)
+            {
+                float k = 1f - y / (n - 1f);
+                tex.SetPixel(0, y, new Color(1f, 1f, 1f, k * k * (3f - 2f * k)));
+            }
+            tex.Apply();
+            return _fadeUp = Sprite.Create(tex, new Rect(0, 0, 1, n), new Vector2(0.5f, 0.5f), 1f);
+        }
 
         /// <summary>왼쪽은 짙고 오른쪽으로 갈수록 투명해지는 띠 (메인 그림 위 글자 자리).</summary>
         private static Sprite FadeRight()
@@ -169,16 +218,22 @@ namespace ParryRL.Survivor
             var panel = UiKit.Image("Build", _pause, new Color(0.06f, 0.05f, 0.05f, 0.85f));
             if (_art != null && _art.panel != null)
             {
-                // 한지 패널 그림(S3)을 어둡게 눌러 글자가 잘 보이게
-                panel.sprite = _art.panel;
+                // 한지 패널 그림(S3)을 어둡게 눌러 글자가 잘 보이게. 9분할로 늘려 나무 틀 두께가 일정하게
+                panel.sprite = Sliced(_art.panel);
+                panel.type = Image.Type.Sliced;
+                panel.pixelsPerUnitMultiplier = FrameScale;
                 panel.color = new Color(0.3f, 0.27f, 0.25f, 0.97f);
             }
-            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(330f, 20f), new Vector2(900f, 820f));
-            Label(panel.rectTransform, "지금 빌드", 40, new Vector2(0.5f, 1f), new Vector2(0f, -24f), new Vector2(800f, 56f), TextAnchor.UpperCenter, Teal);
+            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(330f, 0f), new Vector2(BuildW + 2f * BuildPad, BuildH + 2f * BuildPad));
+            // 모든 내용은 나무 틀 안쪽(inner)에만 놓는다 (2026-12-01 "액자 밖으로 삐져나감")
+            var inner = new GameObject("Inner", typeof(RectTransform)).GetComponent<RectTransform>();
+            inner.SetParent(panel.rectTransform, false);
+            UiKit.Stretch(inner, BuildPad);
+            Label(inner, "지금 빌드", 40, new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(BuildW, 52f), TextAnchor.UpperCenter, Teal);
             _buildRoot = new GameObject("BuildRoot", typeof(RectTransform)).GetComponent<RectTransform>();
-            _buildRoot.SetParent(panel.rectTransform, false);
+            _buildRoot.SetParent(inner, false);
             UiKit.Stretch(_buildRoot);
-            _pauseStats = Label(panel.rectTransform, "", 24, new Vector2(0f, 0f), new Vector2(44f, 26f), new Vector2(820f, 70f), TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.75f));
+            _pauseStats = Label(inner, "", 24, new Vector2(0f, 0f), Vector2.zero, new Vector2(BuildW, 62f), TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.75f));
         }
 
         public void ShowPause(bool on)
@@ -241,6 +296,18 @@ namespace ParryRL.Survivor
 
         // ---------- 일시 정지: 빌드 칸 (사용자 피드백 2026-11-10 "글만 잔뜩 — 알잘딱하게") ----------
 
+        // 빌드 칸: 안쪽 폭·높이와 틀 두께(그림 140px 테두리를 FrameScale로 줄여 그림 · 안쪽 판자 끝 ≈ 64) + 여백
+        private const float BuildW = 820f, BuildH = 788f, BuildPad = 88f, FrameScale = 1.33f;
+        private static Sprite _sliced;
+
+        /// <summary>나무 틀 그림을 9분할 스프라이트로 (가져오기 설정을 건드리지 않고 런타임에 테두리만 준다).</summary>
+        private static Sprite Sliced(Sprite s)
+        {
+            if (_sliced != null && _sliced.texture == s.texture) return _sliced;
+            const float b = 140f; // 모서리 금속 장식이 다 들어가는 두께
+            return _sliced = Sprite.Create(s.texture, s.rect, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
+        }
+
         private static readonly Color WeaponCol = new(0.93f, 0.66f, 0.22f);
         private static readonly Color PassiveCol = new(0.3f, 0.72f, 0.62f);
         private static readonly Color SkillCol = new(0.6f, 0.68f, 1f);
@@ -269,15 +336,18 @@ namespace ParryRL.Survivor
             foreach (var it in weapons) if (SvWeapons.DamageBy.TryGetValue(it.Id, out int d)) maxDmg = Mathf.Max(maxDmg, d);
 
             // 무기 4줄 · 기술 수련 한 줄(공용 칸이라 최대 6) · 비급 4칸 (2026-11-25 기술 수련 줄을 넣으며 줄 높이를 줄임)
-            Section("무기", WeaponCol, -84f);
+            // 칸은 안쪽 폭(BuildW)에 양끝을 맞춰 고르게 벌린다
+            Section("무기", WeaponCol, -64f);
             for (int i = 0; i < SvItems.WeaponSlots; i++)
-                WeaponRow(i < weapons.Count ? weapons[i] : null, -118f - i * 84f, maxDmg);
-            Section("기술 수련", SkillCol, -462f);
+                WeaponRow(i < weapons.Count ? weapons[i] : null, -100f - i * 84f, maxDmg);
+            Section("기술 수련", SkillCol, -446f);
+            float sk = SvItems.SharedSlots > 1 ? (BuildW - 128f) / (SvItems.SharedSlots - 1) : 0f;
             for (int i = 0; i < SvItems.SharedSlots; i++)
-                SkillTile(i < skills.Count ? skills[i] : null, new Vector2(44f + i * 136f, -496f));
-            Section("비급", PassiveCol, -598f);
+                SkillTile(i < skills.Count ? skills[i] : null, new Vector2(i * sk, -482f));
+            Section("비급", PassiveCol, -590f);
+            float ps = SvItems.PassiveSlots > 1 ? (BuildW - 194f) / (SvItems.PassiveSlots - 1) : 0f;
             for (int i = 0; i < SvItems.PassiveSlots; i++)
-                PassiveTile(i < passives.Count ? passives[i] : null, new Vector2(44f + i * 206f, -632f));
+                PassiveTile(i < passives.Count ? passives[i] : null, new Vector2(i * ps, -626f));
             SvFonts.Apply(_buildRoot);
         }
 
@@ -285,8 +355,8 @@ namespace ParryRL.Survivor
         {
             var bar = UiKit.Image("Section", _buildRoot, new Color(col.r, col.g, col.b, 0.85f));
             bar.sprite = SvSprites.White;
-            UiKit.Place(bar.rectTransform, new Vector2(0f, 1f), new Vector2(44f, y - 6f), new Vector2(8f, 30f));
-            var t = Label(_buildRoot, name, 30, new Vector2(0f, 1f), new Vector2(62f, y), new Vector2(300f, 40f), TextAnchor.UpperLeft, col);
+            UiKit.Place(bar.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y - 6f), new Vector2(8f, 30f));
+            var t = Label(_buildRoot, name, 30, new Vector2(0f, 1f), new Vector2(18f, y), new Vector2(300f, 40f), TextAnchor.UpperLeft, col);
             t.fontStyle = FontStyle.Bold;
         }
 
@@ -294,7 +364,7 @@ namespace ParryRL.Survivor
         {
             var g = Game;
             var row = UiKit.Image("Weapon", _buildRoot, new Color(0f, 0f, 0f, item != null ? 0.42f : 0.18f));
-            UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(44f, y), new Vector2(812f, 78f));
+            UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(BuildW, 78f));
             if (item == null)
             {
                 Label(row.rectTransform, "빈 칸", 22, new Vector2(0f, 0.5f), new Vector2(110f, 0f), new Vector2(300f, 40f), TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.3f));
@@ -459,8 +529,9 @@ namespace ParryRL.Survivor
             _resultEmblem.preserveAspect = true;
             UiKit.Place(_resultEmblem.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(230f, 230f));
             _resultTitle = Label(_result, "", 84, new Vector2(0.5f, 1f), new Vector2(0f, -280f), new Vector2(1400f, 110f), TextAnchor.MiddleCenter, Color.white);
-            _resultStats = Label(_result, "", 32, new Vector2(0.5f, 1f), new Vector2(-380f, -400f), new Vector2(620f, 400f), TextAnchor.UpperLeft, Color.white);
-            _resultDamage = Label(_result, "", 28, new Vector2(0.5f, 1f), new Vector2(330f, -400f), new Vector2(720f, 400f), TextAnchor.UpperLeft, Color.white);
+            // 기록 · 무기별 피해: 가운데를 기준으로 나란한 두 상자 (글 덩어리가 왼쪽에 몰려 있었다)
+            _resultStatsRoot = ResultBox("이번 판", new Vector2(-325f, -400f), new Vector2(560f, 400f));
+            _resultDamageRoot = ResultBox("무기별 준 피해", new Vector2(325f, -400f), new Vector2(640f, 400f));
             _resultList = new SvMenuList(_result, new Vector2(0.5f, 0f), new Vector2(0f, 270f), 440f);
             _resultList.AddButton("다시 하기", () => Game?.Restart());
             _resultList.AddButton("처음 화면으로", () => Game?.ToMain());
@@ -479,28 +550,55 @@ namespace ParryRL.Survivor
             if (g == null) return;
             int t = Mathf.FloorToInt(SvGame.Elapsed);
             var w = SvNight.Watches[Mathf.Clamp(SvNight.Phase, 0, SvNight.Watches.Length - 1)];
-            var sb = new StringBuilder();
-            sb.AppendLine($"버틴 시간   <b>{t / 60:00}:{t % 60:00}</b>  <size=24>({w.Name})</size>");
-            sb.AppendLine($"처치   <b>{g.Kills:N0}</b>");
-            sb.AppendLine($"레벨   <b>{g.Progress.Level}</b>");
-            sb.AppendLine($"패링   <b>{g.Player.ParrySuccesses}</b>");
-            sb.AppendLine($"받은 피해   <b>{g.Player.DamageTaken}</b>");
+            Clear(_resultStatsRoot);
+            Clear(_resultDamageRoot);
+            var stats = new List<(string, string)>
+            {
+                ("버틴 시간", $"{t / 60:00}:{t % 60:00}  <size=22><color=#b0a898>{w.Name}</color></size>"),
+                ("처치", $"{g.Kills:N0}"),
+                ("레벨", $"{g.Progress.Level}"),
+                ("패링", $"{g.Player.ParrySuccesses}"),
+                ("받은 피해", $"{g.Player.DamageTaken:N0}"),
+            };
             if (!won && g.Boss != null && g.Boss.Hp > 0)
-                sb.AppendLine($"\n<color=#ffb070>불가살이 남은 체력 {Mathf.CeilToInt(100f * g.Boss.Hp / g.Boss.MaxHp)}%</color>");
-            _resultStats.text = sb.ToString();
+                stats.Add(("불가살이 남은 체력", $"<color=#ffb070>{Mathf.CeilToInt(100f * g.Boss.Hp / g.Boss.MaxHp)}%</color>"));
+            for (int i = 0; i < stats.Count; i++)
+            {
+                float y = -i * 52f;
+                Label(_resultStatsRoot, stats[i].Item1, 26, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(300f, 44f), TextAnchor.MiddleLeft, new Color(0.82f, 0.8f, 0.74f));
+                var v = Label(_resultStatsRoot, stats[i].Item2, 30, new Vector2(1f, 1f), new Vector2(0f, y), new Vector2(240f, 44f), TextAnchor.MiddleRight, Color.white);
+                v.fontStyle = FontStyle.Bold;
+                if (i < stats.Count - 1)
+                {
+                    var line = UiKit.Image("Line", _resultStatsRoot, new Color(1f, 1f, 1f, 0.07f));
+                    UiKit.Place(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, y - 48f), new Vector2(_resultStatsRoot.rect.width, 1f));
+                }
+            }
 
             // 무기별 준 피해 (많은 순, 막대로)
             var rows = new List<KeyValuePair<string, int>>(SvWeapons.DamageBy);
             rows.Sort((a, b) => b.Value.CompareTo(a.Value));
             int max = rows.Count > 0 ? Mathf.Max(1, rows[0].Value) : 1;
-            var db = new StringBuilder("<color=#9fd8c8>무기별 준 피해</color>\n");
-            foreach (var kv in rows)
+            if (rows.Count == 0)
+                Label(_resultDamageRoot, "기록 없음", 24, new Vector2(0f, 1f), Vector2.zero, new Vector2(300f, 40f), TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.35f));
+            float bw = _resultDamageRoot.rect.width;
+            for (int i = 0; i < rows.Count && i < 6; i++)
             {
+                var kv = rows[i];
                 string name = kv.Key switch { "slam" => "내려찍기", "counter" => "패링 반격", "ultimate" => "귀문봉인", "tiger" => "산군", "shaman" => "무녀", SvPickup.Source => "벽력부", SvItems.Giant => "긴 봉 내리찍기", _ => SvItems.Get(kv.Key)?.Name ?? kv.Key };
-                int bars = Mathf.Max(1, Mathf.RoundToInt(14f * kv.Value / max));
-                db.AppendLine($"{name}  <size=22><color=#888888>{kv.Value:N0}</color></size>\n<color=#7fc8b8>{new string('■', bars)}</color>");
+                float y = -i * 52f;
+                Label(_resultDamageRoot, name, 24, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(bw - 160f, 32f), TextAnchor.MiddleLeft, Color.white);
+                Label(_resultDamageRoot, $"{kv.Value:N0}", 22, new Vector2(1f, 1f), new Vector2(0f, y), new Vector2(160f, 32f), TextAnchor.MiddleRight, new Color(0.75f, 0.72f, 0.66f));
+                var back = UiKit.Image("BarBack", _resultDamageRoot, new Color(1f, 1f, 1f, 0.08f));
+                UiKit.Place(back.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y - 34f), new Vector2(bw, 9f));
+                var fill = UiKit.Image("Bar", back.rectTransform, new Color(0.5f, 0.78f, 0.72f));
+                fill.sprite = SvSprites.White;
+                fill.type = Image.Type.Filled;
+                fill.fillMethod = Image.FillMethod.Horizontal;
+                fill.fillAmount = kv.Value / (float)max;
+                UiKit.Stretch(fill.rectTransform);
             }
-            _resultDamage.text = db.ToString();
+            SvFonts.Apply(_result);
         }
 
         // ---------- 입력 ----------

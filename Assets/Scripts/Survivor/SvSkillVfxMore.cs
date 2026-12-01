@@ -101,7 +101,7 @@ namespace ParryRL.Survivor
                 p.Rot = Quaternion.Euler(0f, 0f, dirAngle - turn * angle * 0.5f);
                 p.Size0 = new Vector2(r0, r0 * turn); p.Size1 = new Vector2(r1, r1 * turn);
                 p.Delay = delay; p.Jag = 0.05f;
-                p.Reveal0 = -0.02f; p.Reveal1 = part * 1.06f; p.Tail0 = -0.25f; p.Tail1 = part * 1.1f;
+                p.Reveal0 = -0.02f; p.Reveal1 = part * 1.06f; p.Tail0 = -0.25f; p.Tail1 = part * 1.1f; p.Taper = new Vector2(part * 0.28f, part * 0.6f);
                 p.Grain = new Vector2(20f, 2.4f); p.Ink = 0.95f; p.Pop = 0.6f; p.Cut0 = cut0; p.Cut1 = cut1;
             });
         }
@@ -122,10 +122,11 @@ namespace ParryRL.Survivor
                 p.Follow = who; p.Delay = delay; p.Jag = 0.05f;
                 p.Reveal0 = -0.02f; p.Reveal1 = part * 1.06f; p.Tail0 = -0.2f; p.Tail1 = part * 1.1f;
                 p.Grain = new Vector2(20f, 2.4f); p.Ink = 0.9f; p.Pop = 0.5f;
+                p.Taper = new Vector2(part * 0.28f, part * 0.6f); // 머리는 짧게, 꼬리는 길게 가늘어진다
                 more?.Invoke(p);
             });
-            if (tier >= 0.3f) Arc(r * 0.9f, r * 0.95f, 0.5f, new Color(0.02f, 0.05f, 0.04f, 0.5f * tier), new Color(0.03f, 0.07f, 0.06f, 0.5f * tier), 0.05f, p => { p.Ink = 0.4f; p.Cut0 = 0.2f; p.Cut1 = 0.8f; p.Tail1 = part * 0.8f; });
-            Arc(r * 0.98f, r * (1.03f + 0.03f * tier), 0.32f, PJade.CoreA(0.75f + 0.25f * tier), PJade.EdgeA(0.8f + 0.2f * tier), 0f, p => { p.Cut0 = -0.16f; p.Cut1 = 0.85f; });
+            if (tier >= 0.3f) Arc(r * 0.9f, r * 0.95f, 0.36f, new Color(0.02f, 0.05f, 0.04f, 0.28f * tier), new Color(0.03f, 0.07f, 0.06f, 0.28f * tier), 0.05f, p => { p.Ink = 0.4f; p.Cut0 = 0.2f; p.Cut1 = 0.8f; p.Tail1 = part * 0.8f; });
+            Arc(r * 0.98f, r * (1.03f + 0.03f * tier), 0.38f, PJade.CoreA(0.75f + 0.25f * tier), PJade.EdgeA(0.8f + 0.2f * tier), 0f, p => { p.Cut0 = -0.16f; p.Cut1 = 0.85f; });
             if (tier >= 0.15f) Arc(r * 1.0f, r * (1.2f + 0.15f * tier + 0.15f * power), 0.36f, PJade.CoreA(0.7f * tier), PJade.EdgeA(0.75f * tier), 0.07f, p => { p.Cut0 = 0.42f; p.Cut1 = 0.95f; p.Pop = 1.2f; });
             SvVfx.Light(at + dir * r * 0.5f, r * 0.9f, PJade.Light(0.25f + 0.5f * tier), 0.28f, who);
             float flat = 0.85f;

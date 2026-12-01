@@ -316,6 +316,8 @@ namespace ParryRL.Survivor
             public Color Core = Color.white, Edge = Color.white;
             public float Life = 0.4f, Delay, Cut0, Cut1 = 1f, Reveal0 = 2f, Reveal1 = 2f, Tail0 = -1f, Tail1 = -1f, Ink = 0.6f, Profile = 1f, Pop = 1f, FadeFrom = 0.6f, Seed;
             public float Jag = 0.22f;
+            /// <summary>머리·꼬리를 뾰족하게 줄이는 길이 (u 단위, 0 = 끔).</summary>
+            public Vector2 Taper;
             public Vector2 Grain = new(6f, 3f), Flow;
             public Vector4 Cell = new(0f, 0f, 1f, 1f);
             public Texture Tex;
@@ -364,7 +366,7 @@ namespace ParryRL.Survivor
                     _b.SetFloat("_Cut", Mathf.Lerp(Cut0, Cut1, t * t) + CutAdd);
                     _b.SetFloat("_Reveal", Mathf.Lerp(Reveal0, Reveal1, Mathf.Clamp01(t * 2.2f)));
                     _b.SetFloat("_Tail", Mathf.Lerp(Tail0, Tail1, t));
-                    _b.SetFloat("_Ink", Ink); _b.SetFloat("_Profile", Profile); _b.SetFloat("_Jag", Jag);
+                    _b.SetFloat("_Ink", Ink); _b.SetFloat("_Profile", Profile); _b.SetFloat("_Jag", Jag); _b.SetVector("_Taper", Taper);
                     _b.SetVector("_Grain", new Vector4(Grain.x, Grain.y, Seed, Seed * 1.7f));
                     _b.SetVector("_Flow", Flow * a);
                     _b.SetVector("_Cell", Cell);
