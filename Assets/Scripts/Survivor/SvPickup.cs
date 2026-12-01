@@ -154,7 +154,7 @@ namespace ParryRL.Survivor
             var game = SvGame.Instance;
             var art = game != null ? game.Art : null;
             if (player != null && art != null) SvFx.Anim(art.fxLevelUp, player.Position, 1.1f, 1.4f, 0.4f, color: new Color(1f, 0.95f, 0.75f));
-            if (player != null) SvDamageText.ShowHeal(player.Position, 1.6f, RiceballHeal); // 글 알림 대신 머리 위 "+30"
+            if (player != null) SvDamageText.ShowHeal(player.Position, 1.6f, RiceballHeal); // 글 알림 대신 머리 위 "+25"
             Sfx.Play(SfxId.LevelUp, 0.4f);
         }
 
