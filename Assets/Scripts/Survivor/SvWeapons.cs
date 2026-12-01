@@ -668,7 +668,7 @@ namespace ParryRL.Survivor
         private System.Collections.IEnumerator SlamLater(Vector2 at, float delay, float inner, float r, int dmg)
         {
             yield return new WaitForSeconds(delay);
-            SvSkillVfx.SlamLand(at, r, inner > 0f ? 0.3f : 0.6f, SlamGrow);
+            SvSkillVfx.SlamLand(at, r, inner > 0f ? 0.3f : 0.6f, SlamGrow, echo: true);
             SvGame.Instance?.Shake(0.18f, 0.18f);
             Sfx.Play(SfxId.SkillSlam, 0.6f);
             SlamHit(at, inner, r, dmg);

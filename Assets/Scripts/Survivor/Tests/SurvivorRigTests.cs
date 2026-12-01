@@ -649,6 +649,13 @@ namespace ParryRL.Tests
             yield return Screen("vfx_swing", 2.2f, i => { if (i is 6 or 26 or 46) Game.Weapons.Swing(); }, () => { Face(Vector2.right); Around(26, 1.4f, 4f, 60); });
             yield return Screen("vfx_slam", 1.8f, i => { if (i == 6) Player.TrySlam(); }, () => { Face(Vector2.right); Around(30, 1.3f, 4.5f); });
             yield return Screen("vfx_dive", 2.4f, i => { if (i is 2 or 9) Player.TryJump(); if (i == 24) Player.TrySlam(); }, () => { Face(Vector2.right); Around(50, 2f, 11f); });
+            // 내려찍기 수련 8단계 (바깥 한 겹 + 여진) — 바닥에 남는 것 점검 (2026-12-01 교수 피드백 "강화하면 자글자글")
+            SvSkills.LevelOverride = 8;
+            yield return Wait(Player.SlamCooldownLeft + 0.2f);
+            yield return Screen("vfx_slam8", 2.6f, i => { if (i == 6) Player.TrySlam(); }, () => { Face(Vector2.right); Around(30, 1.3f, 4.5f); });
+            yield return Wait(Player.SlamCooldownLeft + 0.2f);
+            yield return Screen("vfx_dive8", 3f, i => { if (i is 2 or 9) Player.TryJump(); if (i == 24) Player.TrySlam(); }, () => { Face(Vector2.right); Around(50, 2f, 11f); });
+            SvSkills.LevelOverride = 0;
             yield return Screen("vfx_parry", 1.6f, i => { if (i == 8) { Player.TryParry(); Game.OnParry(Player, SvEnemy.Active.Find(x => x.IsElite)); } }, () =>
             {
                 Face(Vector2.right);

@@ -175,27 +175,37 @@ namespace ParryRL.Survivor
         }
 
         /// <summary>땅이 갈라지며 금빛 기둥이 둥글게 솟고, 돌과 흙이 튄다. grow = 범위 강화 배율 (땅에서 써도 가운데 기둥이 같이 커지게).</summary>
-        public static void SlamLand(Vector2 at, float r, float power, float grow = 1f)
+        /// <param name="echo">수련의 바깥 한 겹 · 여진처럼 같은 자리에 뒤따르는 충격 — 고리와 일렁임만 (금 · 흙기둥 · 돌은 첫 방에만).</param>
+        public static void SlamLand(Vector2 at, float r, float power, float grow = 1f, bool echo = false)
         {
             if (!SvVfx.Ready) return;
             float k = (1f + 0.5f * power) * grow;
+            // 바닥에 남는 것은 줄였다 (2026-12-01 교수 피드백 "강화하면 지면에 남는 효과가 자글자글하다, 점프 연계 때 더")
+            if (echo)
+            {
+                BrushRing(at, 0.6f, r * 1.1f, 0.42f, PGold.Core, PGold.Edge, p => { p.Cut0 = 0.25f; p.Cut1 = 1.22f; p.Pop = 1.4f; });
+                SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.05f), 6, 7f, 0.5f, 1.2f, 0.45f, new Color(0.9f, 0.82f, 0.7f, 0.6f));
+                SvVfx.Light(at, r * 1.2f, PGold.Light(1.4f), 0.35f);
+                if (SvPost.Instance != null) SvPost.Instance.AddShock(SvVfx.P(at), r * 1.3f, 0.6f, 0.4f);
+                return;
+            }
             // 섬광 + 한가운데 큰 기둥
             SvVfx.Shape(3, SvVfx.P(at, 0.7f), SvView.Rotation, Vector2.one * 1.1f * k, Vector2.one * 4.2f * k, 0.14f, Hdr(1f, 1f, 1f, 2f, 0f), Hdr(1f, 0.9f, 0.6f, 1.2f), SvOrder.Overhead + 8, p => { p.Cut1 = 0.7f; p.Ink = 0f; });
             SvVfx.Erupt(at, new Vector2(1.3f, 1.4f) * k, new Vector2(3f, 5f) * k, 0.5f, PGold.Core, PGold.Edge, p => { p.Cut1 = 1.02f; p.Pop = 1.7f; p.Cell = new Vector4(0.25f, 0f, 0.25f, 1f); });
             // 갈라진 금 (사방으로 그어지는 붓 획)
-            int rays = 6 + Mathf.RoundToInt(3 * power);
+            const int rays = 6; // 급강하 세기로 늘리지 않는다 (높이 뛸수록 바닥이 금으로 빽빽해졌다)
             float turn = Random.value * 360f;
             for (int i = 0; i < rays; i++)
             {
                 float a = turn + 360f / rays * i + Random.Range(-12f, 12f), len = r * Random.Range(0.75f, 1.15f);
                 Vector2 d = SvGeom.FromAngle(a);
                 BrushLine(at + d * len * 0.55f, a, new Vector2(len, 0.42f * k), new Vector2(len * 1.08f, 0.26f * k), 0.5f, PGold.Core, PGold.Edge, p => { p.Reveal0 = 0f; p.Reveal1 = 2.4f; p.Cut0 = 0.05f; p.Cut1 = 0.9f; p.Ink = 1f; p.FadeFrom = 0.6f; });
-                BrushLine(at + d * len * 0.55f, a, new Vector2(len, 0.4f * k), new Vector2(len, 0.36f * k), 2.4f, new Color(0.03f, 0.025f, 0.02f, 0.8f), new Color(0.05f, 0.035f, 0.02f, 0.8f), p => { p.Cut0 = 0.15f; p.Cut1 = 0.5f; p.Ink = 0.6f; p.Delay = 0.08f; p.FadeFrom = 0.45f; p.Pop = 0f; });
+                BrushLine(at + d * len * 0.55f, a, new Vector2(len, 0.4f * k), new Vector2(len, 0.36f * k), 1.1f, new Color(0.03f, 0.025f, 0.02f, 0.7f), new Color(0.05f, 0.035f, 0.02f, 0.7f), p => { p.Cut0 = 0.15f; p.Cut1 = 0.5f; p.Ink = 0.6f; p.Delay = 0.08f; p.FadeFrom = 0.3f; p.Pop = 0f; });
             }
             BrushRing(at, 0.6f, r * 1.1f, 0.46f, PGold.Core, PGold.Edge, p => { p.Cut0 = 0.22f; p.Cut1 = 1.22f; p.Pop = 1.5f; });
             BrushRing(at, 0.4f, r * 0.7f, 0.3f, PGold.Edge, PGold.Edge, p => { p.Delay = 0.05f; p.Cut0 = 0.3f; p.Cut1 = 1.22f; p.Pop = 1.3f; });
             // 둘레로 차례로 솟는 흙빛 기둥
-            int n = 9;
+            const int n = 6;
             for (int i = 0; i < n; i++)
             {
                 Vector2 p0 = at + SvGeom.FromAngle(turn + 360f / n * i) * r * 0.78f;
@@ -209,7 +219,7 @@ namespace ParryRL.Survivor
             }
             SvVfx.Light(at, r * 1.4f, PGold.Light(2.2f), 0.6f);
             var q = SvVfx.P(at, 0.12f);
-            SvVfx.Burst(SvP.Stone, q, 12 + (int)(12 * power), 5.2f, 9f, 0.48f, 1f, Color.white);
+            SvVfx.Burst(SvP.Stone, q, 10 + (int)(4 * power), 5.2f, 9f, 0.48f, 1f, Color.white);
             SvVfx.Burst(SvP.Spark, q, 24, 10f, 7f, 0.38f, 0.36f, PGold.A);
             SvVfx.Burst(SvP.Ember, q, 26, 4.5f, 6f, 0.22f, 1f, Gold);
             SvVfx.Burst(SvP.Ink, q, 9, 6.5f, 6f, 0.52f, 0.55f, Ink);
@@ -218,7 +228,7 @@ namespace ParryRL.Survivor
             if (SvPost.Instance != null) SvPost.Instance.AddShock(SvVfx.P(at), r * 1.5f, 0.8f + 0.5f * power, 0.45f);
             SvVfx.During(1f, (t, dt) =>
             {
-                int m = Mathf.RoundToInt(dt * 34f * (1f - t) + Random.value);
+                int m = Mathf.RoundToInt(dt * 14f * (1f - t) + Random.value);
                 for (int i = 0; i < m; i++) SvVfx.Emit(SvP.Ember, SvVfx.P(at + Random.insideUnitCircle * r, 0.1f), SvView.Up * Random.Range(0.8f, 2.4f), Random.Range(0.12f, 0.22f), Random.Range(0.6f, 1.1f), Gold);
             }, 0.2f);
         }

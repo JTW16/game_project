@@ -184,30 +184,31 @@ namespace ParryRL.Survivor
             SvVfx.Crack(at, turn, r * 2.1f, seconds, PGold.CoreA(0.9f), PEarth.Edge, p =>
             {
                 p.Cut0 = 0.04f; p.Cut1 = 0.45f; p.Pop = 10f; p.FadeFrom = 0.8f; p.Ink = 0f;
-                p.Tick = (x, t) => { x.Pos = new Vector3(at.x, at.y, -0.04f) + (Vector3)(Random.insideUnitCircle * 0.05f); x.CutAdd = 0.1f * Mathf.Sin(t * 9f); };
+                // 매 프레임 무작위로 떨던 것을 뺐다 — 금이 자글자글 떨려 보였다 (2026-12-01 교수 피드백). 가장자리만 천천히 숨 쉰다
+                p.Tick = (x, t) => { x.CutAdd = 0.05f * Mathf.Sin(t * 3f); };
             });
             SvVfx.Light(at, r * 1.2f, PEarth.Light(1.1f), seconds, null, 0f, 0.75f);
             void Pulse(float k)
             {
                 BrushRing(at, r * 0.3f, r * 1.1f, 0.5f, PEarth.CoreA(0.7f * k), PEarth.EdgeA(0.8f * k), p => { p.Cut0 = 0.3f; p.Cut1 = 1.2f; p.Pop = 1.1f; });
-                SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.05f), 10, 7f, 0.4f, 1.1f, 0.55f, Dirt);
-                for (int i = 0; i < 9; i++)
+                SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.05f), 5, 7f, 0.4f, 1.1f, 0.5f, Dirt);
+                for (int i = 0; i < 4; i++)
                 {
-                    Vector2 p0 = at + SvGeom.FromAngle(40f * i + Random.Range(-18f, 18f)) * r * Random.Range(0.25f, 0.95f);
+                    Vector2 p0 = at + SvGeom.FromAngle(90f * i + Random.Range(-25f, 25f)) * r * Random.Range(0.3f, 0.9f);
                     SvVfx.Emit(SvP.Stone, SvVfx.P(p0, 0.08f), (Vector3)(Random.insideUnitCircle * 0.8f) + SvView.Up * Random.Range(3f, 6f) * k, Random.Range(0.26f, 0.46f), 0.8f, Color.white);
-                    if (i % 3 == 0) SvVfx.Erupt(p0, new Vector2(0.4f, 0.3f), new Vector2(0.9f, 1.3f) * k, 0.36f, PEarth.Core, PEarth.Edge, p => { p.Cut1 = 1.05f; p.Pop = 1.7f; });
+                    if (i % 2 == 0) SvVfx.Erupt(p0, new Vector2(0.4f, 0.3f), new Vector2(0.9f, 1.3f) * k, 0.36f, PEarth.Core, PEarth.Edge, p => { p.Cut1 = 1.05f; p.Pop = 1.7f; });
                 }
                 if (SvPost.Instance != null) SvPost.Instance.AddShock(SvVfx.P(at), r * 1.1f, 0.35f * k, 0.4f);
             }
-            for (float t = 0f; t < seconds - 0.1f; t += 0.6f) { float k = Mathf.Lerp(1f, 0.65f, t / seconds); SvVfx.After(t, () => Pulse(k)); }
+            for (float t = 0f; t < seconds - 0.1f; t += 1f) { float k = Mathf.Lerp(1f, 0.65f, t / seconds); SvVfx.After(t, () => Pulse(k)); }
             SvVfx.During(seconds, (t, dt) =>
             {
-                int n = Mathf.RoundToInt(dt * 26f + Random.value * 0.8f);
+                int n = Mathf.RoundToInt(dt * 10f + Random.value * 0.6f);
                 for (int i = 0; i < n; i++)
                 {
                     Vector2 p0 = at + Random.insideUnitCircle * r;
                     SvVfx.Emit(SvP.Ember, SvVfx.P(p0, 0.08f), SvView.Up * Random.Range(0.8f, 2.2f), Random.Range(0.12f, 0.2f), Random.Range(0.5f, 0.9f), PEarth.B);
-                    if (Random.value < 0.4f) SvVfx.Emit(SvP.Stone, SvVfx.P(p0, 0.05f), SvView.Up * Random.Range(1.5f, 3f), Random.Range(0.14f, 0.24f), 0.5f, Color.white);
+                    if (Random.value < 0.15f) SvVfx.Emit(SvP.Stone, SvVfx.P(p0, 0.05f), SvView.Up * Random.Range(1.5f, 3f), Random.Range(0.14f, 0.24f), 0.5f, Color.white);
                 }
             });
         }
