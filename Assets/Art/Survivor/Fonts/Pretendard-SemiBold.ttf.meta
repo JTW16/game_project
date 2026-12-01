@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 484bc54391afdf94baaead2c69182b17
+guid: 34c2e92013d7c954792b690878b9854e
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Song Myung
+  - Pretendard
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0

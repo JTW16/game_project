@@ -480,7 +480,7 @@ MonoBehaviour:
   ultFrame: {fileID: 21300000, guid: 73ee24122e290f647bb00f195582f63b, type: 3}
   ultFill: {fileID: 21300000, guid: c76215bae165982458853685331fdda4, type: 3}
   fontTitle: {fileID: 12800000, guid: 54819612e9f711249bb23990e90eaa5a, type: 3}
-  fontBody: {fileID: 12800000, guid: 484bc54391afdf94baaead2c69182b17, type: 3}
+  fontBody: {fileID: 12800000, guid: 34c2e92013d7c954792b690878b9854e, type: 3}
   fxSlash:
   - {fileID: 21300000, guid: 3064286b5baa2c1439a96ad8f07980f5, type: 3}
   - {fileID: 21300000, guid: 8b37f1b8ca3e0c64091111e0232e938c, type: 3}

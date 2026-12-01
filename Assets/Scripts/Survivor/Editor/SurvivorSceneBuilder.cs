@@ -259,8 +259,8 @@ namespace ParryRL.EditorTools
             // 결계 셋째 조각(석상)은 벅수 대신 사자 석상이 나와 쓰지 않는다 (S6 로그)
             art.boundWard = Frames(props, "boundw_").Take(2).ToArray();
 
-            art.fontTitle = ImportFont($"{ArtRoot}/Fonts/EastSeaDokdo-Regular.ttf");
-            art.fontBody = ImportFont($"{ArtRoot}/Fonts/SongMyung-Regular.ttf");
+            art.fontTitle = ImportFont($"{ArtRoot}/Fonts/EastSeaDokdo-Regular.ttf", "Batang", "바탕");
+            art.fontBody = ImportFont($"{ArtRoot}/Fonts/Pretendard-SemiBold.ttf", "Malgun Gothic", "맑은 고딕");
             art.floorTile = AssetDatabase.LoadAssetAtPath<Texture2D>(FloorPath);
             art.floorTileSize = FloorTileSize;
             EditorUtility.SetDirty(art);
@@ -369,13 +369,14 @@ namespace ParryRL.EditorTools
         /// <summary>
         /// 글꼴: 동적 글꼴로, 글꼴에 없는 글자(한자·◀▶■)는 Windows 기본 글꼴로 채운다 (바탕 → 맑은 고딕).
         /// </summary>
-        private static Font ImportFont(string path)
+        /// <summary>fallback = 이 글꼴에 없는 글자(한자 등)를 채울 Windows 글꼴.</summary>
+        private static Font ImportFont(string path, params string[] fallback)
         {
             AssetDatabase.Refresh();
             if (AssetImporter.GetAtPath(path) is not TrueTypeFontImporter fi) return null;
             fi.fontTextureCase = FontTextureCase.Dynamic;
             fi.includeFontData = true;
-            fi.fontNames = new[] { "Batang", "바탕", "Malgun Gothic", "맑은 고딕", "Arial" };
+            fi.fontNames = fallback.Concat(new[] { "Malgun Gothic", "맑은 고딕", "Arial" }).Distinct().ToArray();
             fi.fontRenderingMode = FontRenderingMode.Smooth;
             fi.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Font>(path);
