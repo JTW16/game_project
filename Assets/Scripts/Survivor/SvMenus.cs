@@ -25,7 +25,7 @@ namespace ParryRL.Survivor
         private RectTransform _root, _main, _pause, _settings, _result;
         private SvMenuList _mainList, _pauseList, _settingsList, _resultList;
         private RectTransform _buildRoot;
-        private Text _pauseStats, _resultTitle;
+        private Text _resultTitle;
         private RectTransform _resultStatsRoot, _resultDamageRoot;
 
         /// <summary>결과 화면 상자 하나: 어두운 바탕 · 왼쪽 색 막대 제목 · 안쪽 여백을 둔 내용 칸(반환).</summary>
@@ -218,11 +218,9 @@ namespace ParryRL.Survivor
             var inner = new GameObject("Inner", typeof(RectTransform)).GetComponent<RectTransform>();
             inner.SetParent(panel.rectTransform, false);
             UiKit.Stretch(inner, BuildPad);
-            Label(inner, "지금 빌드", 40, new Vector2(0.5f, 1f), new Vector2(0f, 0f), new Vector2(BuildW, 52f), TextAnchor.UpperCenter, Teal);
             _buildRoot = new GameObject("BuildRoot", typeof(RectTransform)).GetComponent<RectTransform>();
             _buildRoot.SetParent(inner, false);
             UiKit.Stretch(_buildRoot);
-            _pauseStats = Label(inner, "", 24, new Vector2(0f, 0f), Vector2.zero, new Vector2(BuildW, 62f), TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.75f));
         }
 
         public void ShowPause(bool on)
@@ -231,14 +229,6 @@ namespace ParryRL.Survivor
             if (!on) return;
             _pauseList.Select(0);
             RebuildBuild();
-            var g = Game;
-            if (g != null)
-            {
-                int t = Mathf.FloorToInt(SvGame.Elapsed);
-                var w = SvNight.Watches[Mathf.Clamp(SvNight.Phase, 0, SvNight.Watches.Length - 1)];
-                _pauseStats.text = $"{t / 60:00}:{t % 60:00} · {w.Name}   처치 {g.Kills}   레벨 {g.Progress.Level}   패링 {g.Player.ParrySuccesses}\n" +
-                                   $"<size=20>체력 {g.Player.Hp}/{g.Player.MaxHp} · 이동 속도 {g.Player.MoveSpeed:0.0} · 줍는 범위 {g.Progress.MagnetRadius:0.0} · 치명타 {SvWeapons.CritChance:P0} · 내려찍기 피해 {g.Weapons.SlamDamage}</size>";
-            }
         }
 
         /// <summary>무기·비급 한 줄 수치 (일시 정지 빌드 화면·마우스 설명이 같이 쓴다).</summary>
@@ -286,7 +276,7 @@ namespace ParryRL.Survivor
         // ---------- 일시 정지: 빌드 칸 (사용자 피드백 2026-11-10 "글만 잔뜩 — 알잘딱하게") ----------
 
         // 빌드 칸: 안쪽 폭·높이와 틀 두께(그림 140px 테두리를 FrameScale로 줄여 그림 · 안쪽 판자 끝 ≈ 64) + 여백
-        private const float BuildW = 820f, BuildH = 788f, BuildPad = 88f, FrameScale = 1.33f;
+        private const float BuildW = 820f, BuildH = 676f, BuildPad = 88f, FrameScale = 1.33f;
         private static Sprite _sliced;
 
         /// <summary>나무 틀 그림을 9분할 스프라이트로 (가져오기 설정을 건드리지 않고 런타임에 테두리만 준다).</summary>
@@ -325,43 +315,32 @@ namespace ParryRL.Survivor
             foreach (var it in weapons) if (SvWeapons.DamageBy.TryGetValue(it.Id, out int d)) maxDmg = Mathf.Max(maxDmg, d);
 
             // 무기 4줄 · 기술 수련 한 줄(공용 칸이라 최대 6) · 비급 4칸 (2026-11-25 기술 수련 줄을 넣으며 줄 높이를 줄임)
-            // 칸은 안쪽 폭(BuildW)에 양끝을 맞춰 고르게 벌린다
-            Section("무기", WeaponCol, -64f);
+            // 칸 이름 · 글 없이 아이콘 격자 (2026-12-01 스팀 스크린샷 확인 — Hades · Halls of Torment · Ravenswatch).
+            // 종류는 칸 테두리 색(무기 금 · 기술 남 · 비급 옥), 이름 · 수치는 마우스를 올리면.
             for (int i = 0; i < SvItems.WeaponSlots; i++)
-                WeaponRow(i < weapons.Count ? weapons[i] : null, -100f - i * 84f, maxDmg);
-            Section("기술 수련", SkillCol, -446f);
+                WeaponRow(i < weapons.Count ? weapons[i] : null, -i * 80f, maxDmg);
             float sk = SvItems.SharedSlots > 1 ? (BuildW - 128f) / (SvItems.SharedSlots - 1) : 0f;
             for (int i = 0; i < SvItems.SharedSlots; i++)
-                SkillTile(i < skills.Count ? skills[i] : null, new Vector2(i * sk, -482f));
-            Section("비급", PassiveCol, -590f);
+                SkillTile(i < skills.Count ? skills[i] : null, new Vector2(i * sk, -340f));
             float ps = SvItems.PassiveSlots > 1 ? (BuildW - 194f) / (SvItems.PassiveSlots - 1) : 0f;
             for (int i = 0; i < SvItems.PassiveSlots; i++)
-                PassiveTile(i < passives.Count ? passives[i] : null, new Vector2(i * ps, -626f));
+                PassiveTile(i < passives.Count ? passives[i] : null, new Vector2(i * ps, -452f));
+            StatRow(g, -566f);
             SvFonts.Apply(_buildRoot);
-        }
-
-        private void Section(string name, Color col, float y)
-        {
-            var bar = UiKit.Image("Section", _buildRoot, new Color(col.r, col.g, col.b, 0.85f));
-            bar.sprite = SvSprites.White;
-            UiKit.Place(bar.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y - 6f), new Vector2(8f, 30f));
-            var t = Label(_buildRoot, name, 30, new Vector2(0f, 1f), new Vector2(18f, y), new Vector2(300f, 40f), TextAnchor.UpperLeft, col);
-            t.fontStyle = FontStyle.Bold;
         }
 
         private void WeaponRow(SvItem item, float y, int maxDmg)
         {
             var g = Game;
             var row = UiKit.Image("Weapon", _buildRoot, new Color(0f, 0f, 0f, item != null ? 0.42f : 0.18f));
-            UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(BuildW, 78f));
+            UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(BuildW, 74f));
             if (item == null)
             {
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
             Icon(row.rectTransform, item, new Vector2(10f, 0f), 64f, WeaponCol);
-            Label(row.rectTransform, item.Name, 26, new Vector2(0f, 1f), new Vector2(90f, -10f), new Vector2(300f, 34f), TextAnchor.UpperLeft, Color.white);
-            Pips(row.rectTransform, lv, item.MaxLevel, new Vector2(92f, -48f), 14f, WeaponCol); // 수치는 마우스를 올리면
+            Pips(row.rectTransform, lv, item.MaxLevel, new Vector2(92f, -32f), 14f, WeaponCol); // 이름 · 수치는 마우스를 올리면
             // 오른쪽: 준 피해 막대 (가장 많이 준 무기 기준)
             int dmg = SvWeapons.DamageBy.TryGetValue(item.Id, out int d) ? d : 0;
             var back = UiKit.Image("DmgBack", row.rectTransform, new Color(1f, 1f, 1f, 0.08f));
@@ -386,10 +365,8 @@ namespace ParryRL.Survivor
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
-            Icon(tile.rectTransform, item, new Vector2(10f, 10f), 46f, PassiveCol, top: true);
-            Label(tile.rectTransform, item.Name, 20, new Vector2(0f, 1f), new Vector2(64f, -10f), new Vector2(126f, 44f), TextAnchor.UpperLeft, Color.white)
-                .horizontalOverflow = HorizontalWrapMode.Wrap;
-            Pips(tile.rectTransform, lv, item.MaxLevel, new Vector2(12f, -66f), 12f, PassiveCol);
+            Icon(tile.rectTransform, item, new Vector2((194f - 52f) * 0.5f, 8f), 52f, PassiveCol, top: true);
+            Pips(tile.rectTransform, lv, item.MaxLevel, new Vector2(PipsStart(194f, item.MaxLevel, 12f), -68f), 12f, PassiveCol);
             SvHover.Attach(tile, () => Describe(item.Id));
         }
 
@@ -404,10 +381,8 @@ namespace ParryRL.Survivor
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
-            Icon(tile.rectTransform, item, new Vector2(8f, 8f), 40f, SkillCol, top: true);
-            Label(tile.rectTransform, item.Name.Replace(" 수련", ""), 18, new Vector2(0f, 1f), new Vector2(54f, -8f), new Vector2(72f, 40f), TextAnchor.UpperLeft, Color.white)
-                .horizontalOverflow = HorizontalWrapMode.Wrap;
-            Pips(tile.rectTransform, lv, item.MaxLevel, new Vector2(8f, -68f), 10f, SkillCol); // 단계는 구슬로 (8개)
+            Icon(tile.rectTransform, item, new Vector2((128f - 52f) * 0.5f, 8f), 52f, SkillCol, top: true);
+            Pips(tile.rectTransform, lv, item.MaxLevel, new Vector2(PipsStart(128f, item.MaxLevel, 10f), -72f), 10f, SkillCol); // 단계는 구슬로
             SvHover.Attach(tile, () => Describe(item.Id));
         }
 
@@ -432,6 +407,52 @@ namespace ParryRL.Survivor
                 UiKit.Stretch(glyph.rectTransform);
                 glyph.text = item.Glyph ?? item.Name.Substring(0, 1);
                 glyph.color = new Color(0.95f, 0.88f, 0.7f);
+            }
+        }
+
+        private static float PipsStart(float w, int n, float size) => (w - (n * (size + 5f) - 5f)) * 0.5f;
+
+        /// <summary>
+        /// 아래 능력치 줄: 아이콘 + 숫자 (글 이름 없음 — 2026-12-01 스팀 스크린샷 확인: Ravenswatch · HoloCure · Halls of Torment 오른쪽 줄).
+        /// 아이콘은 그 능력치를 올리는 비급 그림을 그대로 쓴다. 마우스를 올리면 이름.
+        /// </summary>
+        private void StatRow(SvGame g, float y)
+        {
+            var p = g.Player;
+            int t = Mathf.FloorToInt(SvGame.Elapsed);
+            var hud = g.Hud;
+            Sprite Of(string id) => SvHud.IconFor(SvItems.Get(id));
+            var stats = new (Sprite Icon, string Glyph, string Value, string Tip)[]
+            {
+                (null, "", $"{t / 60:00}:{t % 60:00}", "버틴 시간"),
+                (null, "", $"Lv {g.Progress.Level}", "레벨"),
+                (_art != null ? _art.iconKills : null, "", $"{g.Kills:N0}", "처치"),
+                (Of(SvItems.Vital), "", $"{p.Hp}/{p.MaxHp}", "체력"),
+                (Of(SvItems.Move), "", $"{p.MoveSpeed:0.0}", "이동 속도"),
+                (Of(SvItems.Magnet), "", $"{g.Progress.MagnetRadius:0.0}", "줍는 범위"),
+                (Of(SvItems.Eye), "眼", $"{SvWeapons.CritChance:P0}", "치명타 확률"),
+                (hud != null ? hud.IconSprite(1) : null, "", $"{g.Weapons.SlamDamage}", "내려찍기 피해"),
+            };
+            const int perRow = 4; // 두 줄 (한 줄이면 숫자끼리 붙었다)
+            float w = BuildW / perRow;
+            for (int i = 0; i < stats.Length; i++)
+            {
+                var s = stats[i];
+                var cell = UiKit.Image("Stat", _buildRoot, new Color(0f, 0f, 0f, 0.001f));
+                UiKit.Place(cell.rectTransform, new Vector2(0f, 1f), new Vector2(i % perRow * w, y - i / perRow * 50f), new Vector2(w - 6f, 42f));
+                bool icon = s.Icon != null;
+                if (icon)
+                {
+                    var im = UiKit.Image("Icon", cell.rectTransform, Color.white);
+                    im.sprite = s.Icon;
+                    im.preserveAspect = true;
+                    im.raycastTarget = false;
+                    UiKit.Place(im.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(38f, 38f));
+                }
+                var v = Label(cell.rectTransform, s.Value, 26, new Vector2(0f, 0.5f), new Vector2(icon ? 46f : 0f, 0f), new Vector2(w - (icon ? 48f : 4f), 40f), TextAnchor.MiddleLeft, new Color(0.95f, 0.92f, 0.85f));
+                v.raycastTarget = false;
+                string tip = s.Tip;
+                SvHover.Attach(cell, () => tip);
             }
         }
 

@@ -895,8 +895,11 @@ namespace ParryRL.Survivor
                 _cardTitle.text = coreWindow ? "핵심 비급" : "레벨 업";
                 _cardTitle.color = coreWindow ? (_art != null && _art.coreBanner != null ? new Color(1f, 0.9f, 0.6f) : CoreCol) : Teal;
                 // 핵심 비급 창: 제목은 띠의 자줏빛 천 위에만 (금빛 구름 장식에 겹치지 않게), 카드는 띠 아래로 조금 내린다
-                _cardTitle.fontSize = coreWindow ? 44 : 46;
-                _cardTitle.rectTransform.anchoredPosition = new Vector2(0f, coreWindow ? CoreBannerY - 47f : 350f);
+                // 핵심 비급 제목은 띠에 맞춰 크게, 붓글씨로 (2026-12-01 "칸에 비해 작다 · 붓글씨로")
+                _cardTitle.font = coreWindow && SvFonts.Title != null ? SvFonts.Title : SvFonts.Body != null ? SvFonts.Body : _cardTitle.font;
+                _cardTitle.fontSize = coreWindow ? 88 : 46;
+                _cardTitle.rectTransform.sizeDelta = new Vector2(900f, coreWindow ? 110f : 70f);
+                _cardTitle.rectTransform.anchoredPosition = new Vector2(0f, coreWindow ? CoreBannerY - 30f : 350f);
             }
             if (_coreBanner != null) _coreBanner.rectTransform.anchoredPosition = new Vector2(0f, CoreBannerY);
             float cardY = coreWindow ? -40f : -10f;
