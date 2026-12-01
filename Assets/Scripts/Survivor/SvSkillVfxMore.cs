@@ -122,9 +122,12 @@ namespace ParryRL.Survivor
                 p.Grain = new Vector2(20f, 2.4f); p.Ink = 0.9f; p.Pop = 0.5f;
                 more?.Invoke(p);
             });
-            Arc(r * 0.9f, r * 0.95f, 0.5f, new Color(0.02f, 0.05f, 0.04f, 0.5f), new Color(0.03f, 0.07f, 0.06f, 0.5f), 0.05f, p => { p.Ink = 0.4f; p.Cut0 = 0.2f; p.Cut1 = 0.8f; p.Tail1 = part * 0.8f; });
-            Arc(r * 0.98f, r * 1.06f, 0.32f, PJade.Core, PJade.Edge, 0f, p => { p.Cut0 = -0.16f; p.Cut1 = 0.85f; });
-            Arc(r * 1.0f, r * (1.35f + 0.15f * power), 0.36f, PJade.CoreA(0.7f), PJade.EdgeA(0.75f), 0.07f, p => { p.Cut0 = 0.42f; p.Cut1 = 0.95f; p.Pop = 1.2f; });
+            // 크고 진한 초승달을 겹쳐 친다 (2026-12-01 "신데리아 느낌" — 바랜 화면에서 기술만 강하게, 가안):
+            // 짙은 먹 바탕이 넓게 깔리고 → 굵은 옥빛 몸통 → 살짝 늦게 한 겹 더 → 바깥으로 터지는 끝
+            Arc(r * 0.82f, r * 1.0f, 0.55f, new Color(0.02f, 0.05f, 0.04f, 0.72f), new Color(0.03f, 0.07f, 0.06f, 0.7f), 0.03f, p => { p.Ink = 0.6f; p.Cut0 = 0.05f; p.Cut1 = 0.9f; p.Tail1 = part * 0.85f; });
+            Arc(r * 0.92f, r * 1.12f, 0.38f, PJade.Core, PJade.Edge, 0f, p => { p.Cut0 = -0.3f; p.Cut1 = 0.88f; });
+            Arc(r * 0.8f, r * 0.96f, 0.34f, PJade.CoreA(0.85f), PJade.EdgeA(0.9f), 0.045f, p => { p.Cut0 = -0.1f; p.Cut1 = 0.8f; p.Reveal1 = part * 0.95f; });
+            Arc(r * 1.04f, r * (1.45f + 0.15f * power), 0.4f, PJade.CoreA(0.8f), PJade.EdgeA(0.85f), 0.07f, p => { p.Cut0 = 0.38f; p.Cut1 = 0.96f; p.Pop = 1.3f; });
             SvVfx.Light(at + dir * r * 0.5f, r * 0.9f, PJade.Light(0.75f), 0.28f, who);
             float flat = 0.85f;
             SvVfx.During(0.15f, (t, dt) =>

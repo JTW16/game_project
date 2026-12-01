@@ -1,4 +1,4 @@
-// 빛 번짐(밝은 곳만) + 충격 일렁임. 화면 글자·버튼은 이 뒤에 그려져 영향을 받지 않는다.
+// 빛 번짐(밝은 곳만) + 충격 일렁임 + 색 보정(바랜 세상, 강조색만 제 색). 화면 글자·버튼은 이 뒤에 그려져 영향을 받지 않는다.
 Shader "Hidden/Survivor/Post"
 {
     Properties { _MainTex ("", 2D) = "white" {} }
@@ -7,6 +7,8 @@ Shader "Hidden/Survivor/Post"
     sampler2D _MainTex, _Bloom;
     float4 _MainTex_TexelSize;
     float _Threshold, _Intensity, _Aspect;
+    float _Grade, _GradeSat, _GradeContrast, _GradeVig, _GradeLift;
+    float4 _GradeTint;
     float4 _Shock[4], _ShockB[4];
     struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
     v2f vert (appdata_img v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord; return o; }
@@ -47,6 +49,20 @@ Shader "Hidden/Survivor/Post"
             uv -= n * m;
         }
         half3 c = tex2D(_MainTex, uv).rgb + tex2D(_Bloom, uv).rgb * _Intensity;
+        // 색 보정: 세상은 차갑고 바래게, 빨간 경고(적)와 옥빛(퇴마사)·밝은 기술 빛만 제 색을 지킨다
+        half l = dot(c, half3(0.299, 0.587, 0.114));
+        half red = saturate((c.r - max(c.g, c.b)) * 4) * saturate(c.r * 1.5);
+        half hot = saturate((max(c.r, max(c.g, c.b)) - 0.95) * 4);
+        half jade = saturate((c.g - c.r) * 3) * saturate((c.g - 0.35) * 3);
+        half keep = max(max(red, hot), jade);
+        half3 g = lerp(l.xxx, c, lerp(_GradeSat, 1.0, keep));
+        g *= lerp(half3(1, 1, 1), _GradeTint.rgb, 1 - keep);
+        g = max(0, (g - 0.2) * _GradeContrast + 0.2);
+        g += _GradeLift * half3(0.8, 0.9, 1.0) * (1 - saturate(l * 3));
+        // 가장자리를 눌러 가운데로 시선을 모은다 (밤의 둘레와 별개로 늘 깔린다)
+        float2 v = (i.uv - 0.5) * float2(_Aspect, 1) / max(_Aspect, 1);
+        g *= 1 - _GradeVig * smoothstep(0.22, 0.72, length(v) * 1.15);
+        c = lerp(c, g, _Grade);
         return half4(c, 1);
     }
     ENDCG

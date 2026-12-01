@@ -116,6 +116,8 @@ namespace ParryRL.Survivor
         public int SwingDamage => Mathf.RoundToInt(swingDamage * DamageScale(Lv(SvItems.Staff), 2, 5) * DamageMul);
         public float SwingRadius => swingRadius * (1f + 0.15f * Steps(Lv(SvItems.Staff), 3, 7)) * AreaMul * (HasCore(SvItems.CoreStaff2) ? 0.9f : 1f);
         // 회선봉(핵심 비급): 한 바퀴 360°
+        /// <summary>휘두르기 궤적 그림의 배율 (판정은 그대로, 가안).</summary>
+        public const float SwingVfxScale = 1.35f;
         public float SwingAngle => HasCore(SvItems.CoreStaff2) ? 360f : Lv(SvItems.Staff) >= 8 ? 180f : swingAngle;
         public float SwingCooldown => swingCooldown * (Lv(SvItems.Staff) >= 6 ? 0.85f : 1f) * CooldownMul;
         public bool SwingBack => Lv(SvItems.Staff) >= 4 && !HasCore(SvItems.CoreStaff2); // 회선봉이면 이미 한 바퀴
@@ -276,7 +278,8 @@ namespace ParryRL.Survivor
             if (SvVfx.Ready)
             {
                 if (HasCore(SvItems.CoreStaff2)) SvSkillVfx.SpinSwing(follow, at, dir, r, _player.Rig != null ? turn : -1f); // 회선봉
-                else SvSkillVfx.Swing(follow, at, dir, r, angle, _player.Rig != null ? turn : -1f, dmgMul > 1f ? 1.4f : 1f);
+                // 그림만 판정보다 크게 친다 (2026-12-01 "신데리아 느낌" — 기술이 화면의 주인공, 가안 ×1.35)
+                else SvSkillVfx.Swing(follow, at, dir, r * SwingVfxScale, angle, _player.Rig != null ? turn : -1f, dmgMul > 1f ? 1.4f : 1f);
             }
             bool drawn = SvVfx.Ready || a != null && SvFx.FlatAnim(trail, front, SvGeom.AngleOf(dir) + 180f, r * (lv >= 8 ? 2.1f : 1.8f) * (back ? 0.85f : 1f),
                 back ? 0.15f : FrontTrailTime, follow: follow, mirror: back || flip);

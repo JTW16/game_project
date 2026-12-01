@@ -15,6 +15,17 @@ namespace ParryRL.Survivor
         [SerializeField] private float intensity = 0.34f;
         [SerializeField, Range(2, 6)] private int levels = 5;
 
+        // 색 보정 (2026-12-01 사용자 "신데리아 느낌" — 바랜 차가운 세상 + 가장자리 어둠 + 강조색 하나, 수치는 모두 가안)
+        [SerializeField, Range(0f, 1f)] private float gradeSat = 0.55f;
+        [SerializeField] private Color gradeTint = new(0.88f, 0.94f, 1f);
+        [SerializeField, Range(0.5f, 1.5f)] private float gradeContrast = 0.96f;
+        [SerializeField, Range(0f, 1f)] private float gradeVig = 0.45f;
+        /// <summary>어두운 곳을 차가운 회청색으로 살짝 띄운다 (바닥 질감이 검게 뭉개지지 않게).</summary>
+        [SerializeField, Range(0f, 0.1f)] private float gradeLift = 0.035f;
+
+        /// <summary>끄면 예전 색 (전후 비교용).</summary>
+        public static bool Grade { get; set; } = true;
+
         private struct Shock { public Vector3 At; public float Start, Life, Radius, Power; }
 
         private readonly Shock[] _shocks = new Shock[4];
@@ -79,6 +90,12 @@ namespace ParryRL.Survivor
             _mat.SetFloat("_Aspect", src.width / (float)src.height);
             _mat.SetFloat("_Threshold", threshold);
             _mat.SetFloat("_Intensity", intensity * (SvSettings.ReduceFlash ? 0.4f : 1f));
+            _mat.SetFloat("_Grade", Grade ? 1f : 0f);
+            _mat.SetFloat("_GradeSat", gradeSat);
+            _mat.SetColor("_GradeTint", gradeTint);
+            _mat.SetFloat("_GradeContrast", gradeContrast);
+            _mat.SetFloat("_GradeVig", gradeVig);
+            _mat.SetFloat("_GradeLift", gradeLift);
 
             int w = src.width / 2, h = src.height / 2;
             var fmt = RenderTextureFormat.ARGBHalf;

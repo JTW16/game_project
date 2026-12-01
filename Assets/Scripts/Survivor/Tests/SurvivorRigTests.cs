@@ -794,6 +794,76 @@ namespace ParryRL.Tests
             }
         }
 
+        /// <summary>색 보정 전후: 같은 프레임을 보정 끄고 한 번, 켜고 한 번 찍는다 (휘두르는 순간 포함). → rig/mood/</summary>
+        [UnityTest]
+        public IEnumerator Capture_Mood()
+        {
+            Game.Weapons.enabled = false;
+            Game.Progress.MagnetRadius = 0f;
+            Game.Progress.HoldLevelUps = true;
+            Player.MaxHp = 100000;
+            Player.Heal(100000);
+            var kinds = new[] { SvEnemyKind.Changgwi, SvEnemyKind.SmallDokkaebi, SvEnemyKind.Dalgyal, SvEnemyKind.Changgwi, SvEnemyKind.Dokkaebibul };
+            for (int i = 0; i < 30; i++)
+            {
+                var e = Game.Spawner.Spawn(kinds[i % kinds.Length], SvGeom.FromAngle(i * 137.5f) * (2.6f + (i % 10) * 0.75f));
+                if (i % 7 == 3) e.MakeFierce();
+                e.Speed = 0.01f;
+            }
+            var elite = Game.Spawner.Spawn(SvEnemyKind.Elite, new Vector2(4.4f, 1.2f));
+            elite.Speed = 0.01f;
+            for (int i = 0; i < 8; i++) SvGem.Drop(SvGeom.FromAngle(i * 45f) * 4.2f, i % 3 == 0 ? 3 : 1);
+            yield return Wait(1f);
+            string dir = Path.Combine(Dir, "mood");
+            Directory.CreateDirectory(dir);
+            var night = GameObject.Find("Night").GetComponent<Canvas>();
+            var cam = SvView.Instance.Camera;
+            void Shot(string name)
+            {
+                foreach (var c in Object.FindObjectsByType<Canvas>()) if (c.name != "Night") c.enabled = false;
+                night.renderMode = RenderMode.ScreenSpaceCamera;
+                night.worldCamera = cam;
+                night.planeDistance = 1f;
+                night.sortingOrder = 32000;
+                var rt = new RenderTexture(1280, 720, 24);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                tex.Apply();
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                night.renderMode = RenderMode.ScreenSpaceOverlay;
+                File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+                Object.Destroy(tex);
+                rt.Release();
+            }
+            void Both(string name)
+            {
+                SvPost.Grade = false; Shot(name + "_off");
+                SvPost.Grade = true; Shot(name + "_on");
+            }
+            foreach (int w in new[] { 0, 2, 4 })
+            {
+                Game.SetElapsed(SvNight.Watches[w].At + 1f);
+                yield return null;
+                Game.Night.Snap();
+                yield return null;
+                Both($"watch{w}");
+            }
+            // 휘두르는 순간 (두 시점), 그다음 정예의 빨간 경고
+            Game.Weapons.Swing();
+            yield return Wait(0.06f);
+            Both("swing_a");
+            yield return Wait(0.08f);
+            Both("swing_b");
+            elite.GetComponent<SvEliteAttack>().BeginWindup();
+            yield return Wait(0.6f);
+            Both("warn");
+            Assert.IsTrue(SvPost.Grade);
+        }
+
         /// <summary>예전 톤으로 찍기: 장면을 만들기 전에 꺼야 해서 따로 켠다.</summary>
         [UnityTest, Explicit]
         public IEnumerator Capture_Tone_Off()
