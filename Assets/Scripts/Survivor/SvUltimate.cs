@@ -52,7 +52,6 @@ namespace ParryRL.Survivor
             Gauge = Mathf.Min(maxGauge, Gauge + amount);
             if (!was && Ready)
             {
-                SvGame.Instance?.Hud.Popup("궁극기 준비 — D", new Color(0.6f, 1f, 0.9f), 1.2f);
                 Sfx.Play(SfxId.LevelUp, 0.5f);
             }
         }
@@ -86,7 +85,6 @@ namespace ParryRL.Survivor
             _player.PlayAction(art != null && SurvivorArt.Ok(art.heroUltimate) ? art.heroUltimate : art?.heroSlam, windup + 0.4f, _player.Facing);
             SvView.Instance?.Punch(0.12f, windup + 0.3f);
             game?.Hud.Flash(new Color(0.75f, 1f, 0.95f), 0.25f, windup);
-            game?.Hud.Popup("귀문봉인!", new Color(0.7f, 1f, 0.9f), 1.4f);
             Sfx.Play(SfxId.HeavyParry);
             SvSkillVfx.UltGather(_player.transform, _player.Position, windup);
             if (art != null && !SvVfx.Ready) SvFx.Anim(art.fxLevelUp, _player.Position, 1.6f, 3.2f, windup);

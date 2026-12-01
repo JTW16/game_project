@@ -20,7 +20,7 @@ namespace ParryRL.Survivor
             public RectTransform Root;
             public Image Back, Fill, Lag;
             public SvEnemy Enemy;
-            public float LastHit, LagAmount;
+            public float LastHit, LagAmount, Born;
         }
 
         private readonly List<Bar> _live = new();
@@ -66,8 +66,9 @@ namespace ParryRL.Survivor
                 b = _free.Pop();
                 b.Enemy = e;
                 b.LagAmount = 1f;
+                b.Born = Time.unscaledTime;
                 b.Root.gameObject.SetActive(true);
-                b.Root.sizeDelta = e.IsGate ? new Vector2(180f, 16f) : e.IsElite ? new Vector2(120f, 14f) : new Vector2(64f, 11f);
+                b.Root.sizeDelta = e.IsGate ? new Vector2(180f, 16f) : e.IsElite ? new Vector2(110f, 12f) : new Vector2(54f, 8f); // 잡몹은 가늘게 (무리 속에서 막대가 화면을 덮지 않게)
                 _by[e] = b;
                 _live.Add(b);
             }
@@ -92,7 +93,7 @@ namespace ParryRL.Survivor
                 f.sprite = SvSprites.White;
                 f.type = Image.Type.Filled;
                 f.fillMethod = Image.FillMethod.Horizontal;
-                UiKit.Stretch(f.rectTransform, 2f);
+                UiKit.Stretch(f.rectTransform, 1.5f);
                 f.raycastTarget = false;
                 return f;
             }
@@ -123,6 +124,7 @@ namespace ParryRL.Survivor
                 b.Root.gameObject.SetActive(true);
                 b.Root.anchoredPosition = new Vector2(sp.x * k, sp.y * k - 14f);
                 float a = age > Show - Fade ? (Show - age) / Fade : 1f;
+                a *= Mathf.Clamp01((Time.unscaledTime - b.Born) / 0.08f); // 툭 튀어나오지 않게 짧게 번진다
                 SetAlpha(b.Back, 0.85f * a);
                 SetAlpha(b.Fill, a);
                 SetAlpha(b.Lag, 0.55f * a);

@@ -376,7 +376,11 @@ namespace ParryRL.Survivor
             _actionPose = pose;
             _actionStart = Time.time;
             _actionDur = duration;
-            _actionLeft = Mathf.Abs(dir.x) > 0.05f ? dir.x < 0f : _art != null && _art.FacingLeft;
+            // 자동 공격(봉 휘두르기 · 부적 던지기)은 달리는 동안 몸을 적 쪽으로 돌리지 않는다 — 궤적만 적을 향한다.
+            // 칠 때마다 좌우로 뒤집혔다 돌아오던 것이 "쓸데없는 모션"이었다 (2026-12-01 교수 피드백)
+            bool auto = _artSet != null && (frames == _artSet.heroSwing || frames == _artSet.heroThrow) && pose == null;
+            bool keep = auto && MoveInput.sqrMagnitude > 0.01f;
+            _actionLeft = !keep && Mathf.Abs(dir.x) > 0.05f ? dir.x < 0f : _art != null && _art.FacingLeft;
             if (_rig == null) return;
             var a = _artSet;
             var act = frames == a.heroSwing ? SvHeroAct.Swing : frames == a.heroUltimate ? SvHeroAct.Ultimate : frames == a.heroSummon ? SvHeroAct.Summon

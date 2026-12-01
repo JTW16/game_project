@@ -118,7 +118,7 @@ namespace ParryRL.Survivor
                 { "피해 +80%", "범위 +30%", "충격파가 두 겹으로 퍼진다", "쿨타임 -52%", "피해 ×2.35", "범위 +40%", "0.4초 뒤 여진이 한 번 더" } },
             new() { Id = SvSkills.Giant, Name = "긴 봉 수련", Kind = SvItemKind.Skill, MaxLevel = 7, Icon = 19, Levels = new[]
                 { "피해 +80%", "길이 +50%", "폭 ×1.5, 맞은 적을 크게 밀어낸다", "쿨타임 -50%", "피해 ×2.35", "길이 +55%", "내리찍은 줄에 2초 동안 균열 (지속 피해)" } },
-            new() { Id = SvSkills.Ult, Name = "귀문봉인 수련", Kind = SvItemKind.Skill, MaxLevel = 7, Glyph = "封", Levels = new[]
+            new() { Id = SvSkills.Ult, Name = "귀문봉인 수련", Kind = SvItemKind.Skill, MaxLevel = 7, Icon = SvHud.UltIcon, Glyph = "封", Levels = new[]
                 { "도력 얻는 양 ×1.5", "피해 +80%", "봉인 뒤 3초 동안 적이 느려진다", "도력 얻는 양 ×2", "피해 ×2.5", "도력 얻는 양 ×2.5", "도력 얻는 양 ×3, 정예 · 보스 피해 +50%" } },
             new() { Id = SvSkills.Tiger, Name = "산군 수련", Kind = SvItemKind.Skill, MaxLevel = 7, Icon = 36, Glyph = "虎", Levels = new[]
                 { "피해 +80%", "쿨타임 -25%", "끝까지 달린 뒤 되돌아오며 한 번 더", "피해 ×2.35", "길이 +30%", "쿨타임 -40%", "맞은 적 1초 기절 (보스 제외)" } },

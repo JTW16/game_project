@@ -649,6 +649,13 @@ namespace ParryRL.Tests
             yield return Screen("vfx_swing", 2.2f, i => { if (i is 6 or 26 or 46) Game.Weapons.Swing(); }, () => { Face(Vector2.right); Around(26, 1.4f, 4f, 60); });
             yield return Screen("vfx_slam", 1.8f, i => { if (i == 6) Player.TrySlam(); }, () => { Face(Vector2.right); Around(30, 1.3f, 4.5f); });
             yield return Screen("vfx_dive", 2.4f, i => { if (i is 2 or 9) Player.TryJump(); if (i == 24) Player.TrySlam(); }, () => { Face(Vector2.right); Around(50, 2f, 11f); });
+            // 내려찍기 수련 8단계 (바깥 한 겹 + 여진) — 바닥에 남는 것 점검 (2026-12-01 교수 피드백 "강화하면 자글자글")
+            SvSkills.LevelOverride = 8;
+            yield return Wait(Player.SlamCooldownLeft + 0.2f);
+            yield return Screen("vfx_slam8", 2.6f, i => { if (i == 6) Player.TrySlam(); }, () => { Face(Vector2.right); Around(30, 1.3f, 4.5f); });
+            yield return Wait(Player.SlamCooldownLeft + 0.2f);
+            yield return Screen("vfx_dive8", 3f, i => { if (i is 2 or 9) Player.TryJump(); if (i == 24) Player.TrySlam(); }, () => { Face(Vector2.right); Around(50, 2f, 11f); });
+            SvSkills.LevelOverride = 0;
             yield return Screen("vfx_parry", 1.6f, i => { if (i == 8) { Player.TryParry(); Game.OnParry(Player, SvEnemy.Active.Find(x => x.IsElite)); } }, () =>
             {
                 Face(Vector2.right);
@@ -792,6 +799,130 @@ namespace ParryRL.Tests
                 Object.Destroy(tex);
                 rt.Release();
             }
+        }
+
+        /// <summary>무기 이펙트를 1단계와 최고 단계로 같은 자리에서 찍는다 (휘두르기 · 부적 · 방울). → rig/fx_tier/</summary>
+        [UnityTest]
+        public IEnumerator Capture_Fx_Tiers()
+        {
+            Game.Weapons.enabled = false;
+            Game.Progress.MagnetRadius = 0f;
+            Game.Progress.HoldLevelUps = true;
+            Player.MaxHp = 100000;
+            Player.Heal(100000);
+            for (int i = 0; i < 24; i++)
+            {
+                var e = Game.Spawner.Spawn(i % 4 == 0 ? SvEnemyKind.SmallDokkaebi : SvEnemyKind.Changgwi, Player.Position + SvGeom.FromAngle(i * 137.5f) * (1.6f + (i % 8) * 0.5f));
+                e.Speed = 0f;
+                e.SetHealth(100000);
+            }
+            Player.TryMove(Vector2.right);
+            Player.TryMove(Vector2.zero);
+            yield return Wait(0.5f);
+            string dir = Path.Combine(Dir, "fx_tier");
+            Directory.CreateDirectory(dir);
+            var cam = SvView.Instance.Camera;
+            void Shot(string name)
+            {
+                foreach (var c in Object.FindObjectsByType<Canvas>()) c.enabled = false;
+                var rt = new RenderTexture(1280, 720, 24);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                tex.Apply();
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+                Object.Destroy(tex);
+                rt.Release();
+            }
+            void Raise(string id, int to)
+            {
+                var it = SvItems.Get(id);
+                for (int k = 0; k < 12 && Game.Progress.LevelOf(id) < to; k++) Game.Progress.Take(it, Player, Game.Weapons);
+            }
+            foreach (int stage in new[] { 1, 8 })
+            {
+                Raise(SvItems.Staff, stage);
+                Raise(SvItems.Talisman, stage);
+                Raise(SvItems.Bell, stage);
+                string tag = stage == 1 ? "lv1" : "max";
+                yield return Wait(0.8f);
+                Game.Weapons.Swing();
+                yield return Wait(0.09f);
+                Shot($"swing_{tag}");
+                yield return Wait(0.8f);
+                Game.Weapons.Ring();
+                yield return Wait(0.12f);
+                Shot($"bell_{tag}");
+                yield return Wait(0.8f);
+                Game.Weapons.Throw();
+                yield return Wait(0.25f);
+                Shot($"talisman_{tag}");
+            }
+            Assert.AreEqual(8, Game.Progress.LevelOf(SvItems.Staff));
+        }
+
+        /// <summary>봉 휘두르기를 1/30초마다 찍는다 (시작·끝이 끊겨 보이지 않는지). → rig/swing_frames/</summary>
+        [UnityTest]
+        public IEnumerator Capture_Swing_Frames()
+        {
+            Game.Weapons.enabled = false;
+            Game.Progress.HoldLevelUps = true;
+            Player.MaxHp = 100000;
+            Player.Heal(100000);
+            Player.TryMove(Vector2.right);
+            Player.TryMove(Vector2.zero);
+            yield return Wait(0.5f);
+            string dir = Path.Combine(Dir, "swing_frames");
+            Directory.CreateDirectory(dir);
+            var cam = SvView.Instance.Camera;
+            void Shot(string name)
+            {
+                foreach (var c in Object.FindObjectsByType<Canvas>()) c.enabled = false;
+                var rt = new RenderTexture(1280, 720, 24);
+                cam.targetTexture = rt;
+                cam.Render();
+                RenderTexture.active = rt;
+                var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+                tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                tex.Apply();
+                RenderTexture.active = null;
+                cam.targetTexture = null;
+                File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG());
+                Object.Destroy(tex);
+                rt.Release();
+            }
+            Time.captureDeltaTime = 1f / 30f;
+            foreach (int stage in new[] { 1, 8 })
+            {
+                var it = SvItems.Get(SvItems.Staff);
+                for (int k = 0; k < 12 && Game.Progress.LevelOf(SvItems.Staff) < stage; k++) Game.Progress.Take(it, Player, Game.Weapons);
+                yield return Wait(0.8f);
+                Game.Weapons.Swing();
+                for (int f = 0; f < 21; f++)
+                {
+                    yield return null;
+                    Shot($"lv{stage}_{f:00}");
+                }
+                if (stage != 8) continue;
+                // 방울 · 부적도 같은 방식으로 (최고 단계)
+                foreach (var w in new[] { SvItems.Bell, SvItems.Talisman })
+                {
+                    var wi = SvItems.Get(w);
+                    for (int k = 0; k < 12 && Game.Progress.LevelOf(w) < 8; k++) Game.Progress.Take(wi, Player, Game.Weapons);
+                    yield return Wait(0.8f);
+                    if (w == SvItems.Bell) Game.Weapons.Ring(); else Game.Weapons.Throw();
+                    for (int f = 0; f < 21; f++)
+                    {
+                        yield return null;
+                        Shot($"{w}_{f:00}");
+                    }
+                }
+            }
+            Time.captureDeltaTime = 0f;
         }
 
         /// <summary>예전 톤으로 찍기: 장면을 만들기 전에 꺼야 해서 따로 켠다.</summary>

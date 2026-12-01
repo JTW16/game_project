@@ -114,7 +114,6 @@ namespace ParryRL.Survivor
             }
             SvSkillVfx.TigerStart(_tigerFrom, _tigerDir, TigerLength + 2f, tigerWidth);
             Sfx.Play(SfxId.BossDash, 0.6f);
-            SvGame.Instance?.Hud.Popup("산군!", new Color(1f, 0.8f, 0.45f), 0.8f);
             return true;
         }
 
@@ -258,7 +257,6 @@ namespace ParryRL.Survivor
             _wardGlow.transform.localScale = new Vector3(WardRadius * 2.4f, WardRadius * 2.4f * 0.8f, 1f);
             _wardGlow.gameObject.SetActive(true);
             Sfx.Play(SfxId.DefendStart, 0.7f);
-            SvGame.Instance?.Hud.Popup("무녀!", new Color(0.6f, 1f, 0.9f), 0.8f);
             return true;
         }
 

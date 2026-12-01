@@ -138,7 +138,7 @@ namespace ParryRL.Survivor
         [Tooltip("새 핵심 비급 아이콘 15개 (요청서 6S14-1 순서: 회선봉 … 제비 걸음)")]
         public Sprite[] coreIcons;
         [Tooltip("경공 기술 아이콘 · 주먹밥 아이템")]
-        public Sprite iconLeap, itemRiceball;
+        public Sprite iconLeap, iconUlt, iconKills, itemRiceball;
         [Header("S9 — 전용 동작 · 상태 · 메뉴 부품 (없으면 있는 그림으로 대신)")]
         [Tooltip("퇴마사: 긴 봉 소환·내리찍기 6장 · 조력자 부르기 4장")]
         public Sprite[] heroGiantSummon, heroSummon;

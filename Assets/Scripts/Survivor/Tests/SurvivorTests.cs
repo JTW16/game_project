@@ -1509,6 +1509,7 @@ namespace ParryRL.Tests
             Game.Progress.AddExp(Game.Progress.ExpToNext);
             yield return null;
             yield return null;
+            yield return WaitReal(0.5f); // 카드가 차례로 떠오르는 연출이 끝난 뒤
             yield return Capture("survivor_levelup");
         }
 
@@ -1760,7 +1761,7 @@ namespace ParryRL.Tests
                 Assert.AreEqual(1, Game.Progress.CoreRewardsPending, "귀문지기를 잡으면 핵심 비급 창 하나");
             }
             finally { SvWeapons.CritOverride = null; }
-            yield return WaitReal(0.3f);
+            yield return WaitReal(0.5f);
             Assert.IsTrue(Game.Hud.CardsShown);
             Assert.IsTrue(Game.Offer.Count > 0 && Game.Offer.TrueForAll(o => o.Kind == SvItemKind.Core), "핵심 비급만 — 봉 1단계여도 나온다");
             yield return Capture("survivor_core_window");
@@ -1902,6 +1903,7 @@ namespace ParryRL.Tests
             Assert.AreEqual(Game.Art.cardPassive, cards.Find("Card1").GetComponent<UnityEngine.UI.Image>().sprite, "비급 = 옥빛 비단");
             Assert.AreEqual(Game.Art.cardHeal, cards.Find("Card2").GetComponent<UnityEngine.UI.Image>().sprite, "회복 = 한지");
             Assert.IsFalse(cards.Find("Card0/Ribbon").gameObject.activeSelf, "글자 띠는 그림이 있으면 쓰지 않는다");
+            yield return WaitReal(0.5f);
             yield return Capture("survivor_cards");
             offer = new System.Collections.Generic.List<SvItem> { SvItems.Get(SvItems.Orbit), SvItems.Get(SvItems.Talisman), SvItems.Get(SvItems.Ink) };
             Game.Progress.Take(SvItems.Get(SvItems.Ink), Player, Game.Weapons);
@@ -2072,6 +2074,22 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
+        public IEnumerator Controls_Show_Then_Continue()
+        {
+            var menus = Game.Hud.Menus;
+            bool done = false;
+            menus.ShowControls(() => done = true);
+            Assert.IsTrue(menus.ControlsShown);
+            Assert.IsTrue(menus.AnyShown, "메뉴로 친다 (게임 입력은 막힌다)");
+            yield return WaitReal(0.3f);
+            yield return Capture("survivor_controls");
+            menus.CloseControls();
+            Assert.IsFalse(menus.ControlsShown);
+            Assert.IsTrue(done, "닫히면 이어서 (처음 시작이면 판이 열린다)");
+            Assert.IsTrue(SvMenus.ControlsSeen, "한 번 보면 다음부터는 바로 시작");
+        }
+
+        [UnityTest]
         public IEnumerator Codex_Shows_All_Upgrades()
         {
             var menus = Game.Hud.Menus;
@@ -2203,7 +2221,7 @@ namespace ParryRL.Tests
             var cards = Game.Hud.transform.Find("Cards");
             Assert.IsTrue(cards.Find("Halo0").gameObject.activeSelf, "핵심 비급 카드 뒤 자줏빛 빛무리");
             Assert.IsFalse(cards.Find("Halo1").gameObject.activeSelf);
-            yield return WaitReal(0.3f);
+            yield return WaitReal(0.5f);
             yield return Capture("survivor_cards_core");
             Game.Hud.HideCards();
         }
@@ -2247,20 +2265,34 @@ namespace ParryRL.Tests
 
         private static IEnumerator Capture(string name, int width = 1920, int height = 1080)
         {
+            // 두 번 찍어 겹친다: 게임 화면만 → 그 위에 UI만. 게임처럼 UI가 늘 맨 위다
+            // (UI를 게임 카메라에 같이 그리면 렌더 큐가 높은 그림·이펙트가 메뉴·카드 위로 찍혔다)
+            var cam = Camera.main;
+            var rt = new RenderTexture(width, height, 24);
+            var uiCam = new GameObject("CaptureUiCam").AddComponent<Camera>();
+            uiCam.enabled = false;
+            uiCam.clearFlags = CameraClearFlags.Depth;
+            uiCam.cullingMask = 1 << 5;
+            uiCam.transform.position = new Vector3(0f, 0f, -5000f);
+            uiCam.targetTexture = rt;
             foreach (var canvas in Object.FindObjectsByType<Canvas>())
             {
                 if (!canvas.isRootCanvas) continue;
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
-                canvas.worldCamera = Camera.main;
+                canvas.worldCamera = uiCam;
                 canvas.planeDistance = 1f;
+                foreach (var t in canvas.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = 5;
             }
-            var cam = Camera.main;
-            var rt = new RenderTexture(width, height, 24);
             cam.targetTexture = rt;
             yield return null;
             yield return null;
             Canvas.ForceUpdateCanvases();
+            int mask = cam.cullingMask;
+            cam.cullingMask &= ~(1 << 5);
             cam.Render();
+            cam.cullingMask = mask;
+            uiCam.Render();
+            Object.Destroy(uiCam.gameObject);
             RenderTexture.active = rt;
             var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
             tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);

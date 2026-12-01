@@ -15,6 +15,7 @@ Shader "Survivor/VfxStroke"
         _Grain ("Grain", Vector) = (6,3,0,0)
         _Cell ("Cell", Vector) = (0,0,1,1)
         _Jag ("Jag", Float) = 0.22
+        _Taper ("Taper head/tail", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -29,7 +30,7 @@ Shader "Survivor/VfxStroke"
             #include "UnityCG.cginc"
             struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
             sampler2D _MainTex;
-            float4 _Core, _Edge, _Flow, _Grain, _Cell;
+            float4 _Core, _Edge, _Flow, _Grain, _Cell, _Taper;
             float _Cut, _Reveal, _Tail, _Ink, _Profile, _Jag;
 
             float hash(float2 p)
@@ -71,6 +72,11 @@ Shader "Survivor/VfxStroke"
                 float jag = (n - 0.5) * _Jag;
                 d -= smoothstep(_Reveal - 0.27 * _Jag, _Reveal + 0.18 * _Jag, uv.x + jag) * 2;
                 d -= (1 - smoothstep(_Tail - 0.27 * _Jag, _Tail + 0.22 * _Jag, uv.x + jag)) * 2;
+                // 붓처럼 머리·꼬리로 갈수록 폭이 좁아져 뾰족하게 끝난다 (끝이 칼로 자른 듯 반듯하면 이펙트가 끊겨 보인다)
+                float tp = 1;
+                if (_Taper.x > 0) tp *= saturate((_Reveal - uv.x) / _Taper.x);
+                if (_Taper.y > 0) tp *= saturate((uv.x - max(_Tail, 0)) / _Taper.y);
+                d -= (1 - tp) * (1 - tp) * 1.1; // 가운데는 거의 그대로, 끝에서 빠르게 좁아진다
                 // 두 단으로 끊는다 (먹 테두리 → 제 색 → 하얀 속) — 매끈한 네온이 아니라 그린 그림처럼
                 float a = smoothstep(0.0, 0.03, d);
                 float body = smoothstep(0.10, 0.14, d), mid = smoothstep(0.30, 0.36, d), hot = smoothstep(0.56, 0.66, d);

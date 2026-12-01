@@ -91,6 +91,7 @@ namespace ParryRL.Tests
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = Camera.main;
                 canvas.planeDistance = 1f;
+                canvas.sortingOrder += 20000; // 화면 공간 오버레이처럼 UI가 늘 맨 위 (안 그러면 앞쪽 이펙트가 메뉴 위로 찍힌다)
             }
             Time.captureFramerate = Fps;
 
@@ -189,6 +190,7 @@ namespace ParryRL.Tests
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = Camera.main;
                 canvas.planeDistance = 1f;
+                canvas.sortingOrder += 20000; // 화면 공간 오버레이처럼 UI가 늘 맨 위 (안 그러면 앞쪽 이펙트가 메뉴 위로 찍힌다)
             }
             Time.captureFramerate = Fps;
             _stills = Path.Combine(Directory.GetCurrentDirectory(), "Captures", "survivor", "gates_groggy");
@@ -303,6 +305,7 @@ namespace ParryRL.Tests
                 canvas.renderMode = RenderMode.ScreenSpaceCamera;
                 canvas.worldCamera = Camera.main;
                 canvas.planeDistance = 1f;
+                canvas.sortingOrder += 20000; // 화면 공간 오버레이처럼 UI가 늘 맨 위 (안 그러면 앞쪽 이펙트가 메뉴 위로 찍힌다)
             }
             {
                 // 자막은 따로 맨 위 층에 (게임 화면 층 순서와 상관없이 늘 보이게)

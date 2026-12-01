@@ -4,14 +4,16 @@ using UnityEngine.UI;
 namespace ParryRL.Survivor
 {
     /// <summary>
-    /// 화면 글꼴 (2026-11-10 사용자 요청 "붓글씨 느낌"): 큰 글자 = 동해 독도(거친 붓), 나머지 = 송명(붓 느낌 바탕체).
+    /// 화면 글꼴: 제목만 동해 독도(거친 붓, 2026-11-10 "붓글씨 느낌"), 나머지는 Pretendard SemiBold
+    /// (2026-12-01 교수 피드백 "글이 안 읽힌다 — 붓글씨는 제목에만 조금, 전체는 깔끔한 글꼴").
+    /// 제목 = 게임 이름 · 메뉴 제목 · 경/보스 띠 · 컷신 이름 · 카드 한자처럼 아주 큰 글자뿐이다.
     /// 글자는 <c>UiKit</c>(기존 코드)이 만들므로 여기서 다 만든 뒤 한꺼번에 갈아 끼운다.
     /// 붓글씨는 같은 크기에서 작아 보여서 키운다. 글꼴이 없으면 손대지 않는다 (시스템 글꼴 그대로).
     /// </summary>
     public static class SvFonts
     {
         /// <summary>이 크기 이상이면 제목 글꼴.</summary>
-        public const int TitleFrom = 48;
+        public const int TitleFrom = 60;
         private const float TitleScale = 1.3f;
 
         public static Font Title => Art != null ? Art.fontTitle : null;

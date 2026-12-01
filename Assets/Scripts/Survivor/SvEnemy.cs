@@ -86,6 +86,7 @@ namespace ParryRL.Survivor
         /// </summary>
         public bool Fierce { get; private set; }
         private Color _baseTint;
+        public static Color MobShade = new(0.8f, 0.78f, 0.82f);
 
         /// <summary>큰 귀문을 부수면 나오는 귀문지기 (중간 보스 자리, 잡으면 핵심 비급 창 — 2026-11-26 사용자 결정).</summary>
         public bool IsGateKeeper { get; private set; }
@@ -258,7 +259,9 @@ namespace ParryRL.Survivor
                 // 그림이 있으면 네모 대신 그림 (스프라이트가 이미 몸 높이에 맞춰 들어옴)
                 Art = SvBillboard.Create(transform, "Art", _mob.idle, Vector2.zero);
                 size = new Vector2(size.x, _mob.height);
-                _tint = Color.white;
+                // 잡몹은 한 단계 어둡고 탁하게 — 퇴마사 · 이펙트 · 정예 · 보스가 무리 위로 떠 보이게
+                // (2026-12-01 스팀 스크린샷 확인: Brotato · 20MTD · Death Must Die는 몹 채도를 낮춰 주인공을 띄운다. 값은 가안)
+                _tint = IsBig || kind == SvEnemyKind.Gate ? Color.white : MobShade;
             }
             else
             {

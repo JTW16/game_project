@@ -28,7 +28,7 @@ namespace ParryRL.Survivor
 
         private RectTransform _root;
         private Image _expFill, _hpFill, _bossFill, _flash;
-        private Text _level, _timer, _watch, _kills, _hp, _debug, _help, _popup, _bannerTitle, _bannerSub;
+        private Text _level, _timer, _watch, _kills, _hp, _debug, _help, _popup, _bannerTitle, _bannerSub, _bannerSeal;
         private RectTransform _cardRoot, _bossRoot;
         private Text _bossName;
         private Color _bossFillColor;
@@ -47,7 +47,12 @@ namespace ParryRL.Survivor
         private readonly Image[] _momentum = new Image[3];
         private Text _momentumName;
         private Ability _slam, _dash, _parry, _ult, _tiger, _shaman, _giant, _leap;
-        private Image _ultFill, _bannerBg;
+        private Image _ultFill, _bannerBg, _popupBack, _killIcon;
+        private RectTransform _gateRow;
+        private readonly List<Image> _gatePips = new();
+        private int _momStage;
+        private float _momAt = -99f;
+        private const float PopupY = 395f; // 밤 띠(110~350)와 위쪽 시간·보스 바(445~) 사이
         private readonly List<Image> _arrows = new();
         private readonly List<SvEnemy> _bigs = new();
 
@@ -55,11 +60,13 @@ namespace ParryRL.Survivor
 
         private class Card
         {
-            public Image Bg, Icon, Mask, Back, Frame, Emblem, Stamp, Ribbon, Halo;
+            public Image Bg, Icon, Mask, Back, Frame, Emblem, Stamp, Ribbon, Halo, IconGlow;
             public Text Glyph, Kind, Name, Desc, Key, StampText;
             public RectTransform[] Pips;
             public SvItem Item;
             public int Lv;
+            public CanvasGroup Group;
+            public float BaseY;
         }
 
         // 카드 종류 색 (빨강은 적 경고 전용이라 무기 = 금빛)
@@ -126,9 +133,21 @@ namespace ParryRL.Survivor
             _watch = UiKit.Text("Watch", _root, 22, TextAnchor.UpperCenter);
             UiKit.Place(_watch.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -62f), new Vector2(560f, 30f));
             _watch.color = new Color(0.75f, 0.82f, 1f, 0.85f);
+            _watch.gameObject.SetActive(false); // 글 대신 아래 표식 (2026-12-01 출시 퀄리티 기준: 타이머 밑 설명 문장 없음)
+            _gateRow = new GameObject("GatePips", typeof(RectTransform)).GetComponent<RectTransform>();
+            _gateRow.SetParent(_root, false);
+            UiKit.Place(_gateRow, new Vector2(0.5f, 1f), new Vector2(0f, -70f), new Vector2(200f, 18f));
 
             _kills = UiKit.Text("Kills", _root, 28, TextAnchor.UpperRight);
             UiKit.Place(_kills.rectTransform, new Vector2(1f, 1f), new Vector2(-28f, -18f), new Vector2(150f, 40f));
+            if (_art != null && _art.iconKills != null)
+            {
+                _killIcon = UiKit.Image("KillIcon", _root, Color.white);
+                _killIcon.sprite = _art.iconKills;
+                _killIcon.preserveAspect = true;
+                _killIcon.raycastTarget = false;
+                UiKit.Place(_killIcon.rectTransform, new Vector2(1f, 1f), new Vector2(-90f, -18f), new Vector2(34f, 34f));
+            }
             _debug = UiKit.Text("Debug", _root, 18, TextAnchor.UpperRight);
             UiKit.Place(_debug.rectTransform, new Vector2(1f, 1f), new Vector2(-28f, -62f), new Vector2(700f, 30f));
             _debug.color = new Color(1f, 1f, 1f, 0.6f);
@@ -146,7 +165,8 @@ namespace ParryRL.Survivor
             var hpBg = UiKit.Image("HpBg", hpEdge.rectTransform, new Color(0.18f, 0.06f, 0.06f, 0.9f));
             UiKit.Stretch(hpBg.rectTransform, 3f);
             _hpFill = Fill(hpBg.rectTransform, HpGreen);
-            _hp = UiKit.Text("Hp", hpEdge.rectTransform, 19, TextAnchor.MiddleCenter);
+            _hp = UiKit.Text("Hp", hpEdge.rectTransform, 20, TextAnchor.MiddleCenter);
+            _hp.fontStyle = FontStyle.Bold;
             UiKit.Stretch(_hp.rectTransform);
 
             // 기세: 체력 바 바로 위의 가는 세 칸 (단계가 오르면 칸이 차고 이름이 뜬다)
@@ -176,7 +196,8 @@ namespace ParryRL.Survivor
             _slam = MakeAbility(-168f, 1, "A", "내려찍기");
             _giant = MakeAbility(-84f, 19, "S", "긴 봉");
             _ult = MakeAbility(0f, -1, "D", "궁극기");
-            _ult.Glyph.text = "封";
+            if (_art != null && _art.iconUlt != null) { _ult.Icon.sprite = _art.iconUlt; _ult.Icon.enabled = true; _ult.Glyph.text = ""; }
+            else _ult.Glyph.text = "封";
             _parry = MakeAbility(84f, 4, "Q", "패링");
             _tiger = MakeAbility(168f, -1, "W", "산군");
             _shaman = MakeAbility(252f, -1, "E", "무녀");
@@ -244,8 +265,13 @@ namespace ParryRL.Survivor
             }
             BuildArrows();
 
-            _popup = UiKit.Text("Popup", _root, 56, TextAnchor.MiddleCenter);
-            UiKit.Place(_popup.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 90f), new Vector2(1000f, 80f));
+            // 알림은 주인공 머리 위가 아니라 화면 위쪽에, 뒤에 옅은 먹 받침을 깔아 어떤 바닥에서도 읽히게
+            _popupBack = UiKit.Image("PopupBack", _root, Color.clear);
+            _popupBack.sprite = SvSprites.Glow;
+            _popupBack.raycastTarget = false;
+            UiKit.Place(_popupBack.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, PopupY), new Vector2(900f, 150f));
+            _popup = UiKit.Text("Popup", _root, 48, TextAnchor.MiddleCenter);
+            UiKit.Place(_popup.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, PopupY), new Vector2(1500f, 70f));
             _popup.text = "";
 
             if (_art != null && _art.banner != null)
@@ -254,11 +280,15 @@ namespace ParryRL.Survivor
                 _bannerBg = UiKit.Image("BannerBg", _root, new Color(1f, 1f, 1f, 0f));
                 _bannerBg.sprite = _art.banner;
                 UiKit.Place(_bannerBg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 230f), new Vector2(1100f, 240f));
+                // 그림 오른쪽 끝 남빛 네모는 도장 자리 — 비워 두면 빈 색 상자로 보인다
+                _bannerSeal = UiKit.Text("BannerSeal", _bannerBg.rectTransform, 72, TextAnchor.MiddleCenter, outline: false);
+                UiKit.Place(_bannerSeal.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(429f, -16f), new Vector2(110f, 118f));
+                _bannerSeal.color = Color.clear;
             }
             _bannerTitle = UiKit.Text("BannerTitle", _root, 92, TextAnchor.MiddleCenter, outline: _bannerBg == null);
-            UiKit.Place(_bannerTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 260f), new Vector2(1400f, 120f));
+            UiKit.Place(_bannerTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 266f), new Vector2(1400f, 120f));
             _bannerSub = UiKit.Text("BannerSub", _root, 36, TextAnchor.MiddleCenter, outline: _bannerBg == null);
-            UiKit.Place(_bannerSub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 185f), new Vector2(1400f, 50f));
+            UiKit.Place(_bannerSub.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 196f), new Vector2(1400f, 50f)); // 띠 아래쪽 붓 자국에 걸리지 않게
             _bannerTitle.gameObject.SetActive(false);
             _bannerSub.gameObject.SetActive(false);
 
@@ -320,6 +350,8 @@ namespace ParryRL.Survivor
         }
 
         /// <summary>0~5 = 기술 그림(ui/skill_icons), 6~17 = 무기·비급 그림(ui/icons2), 18~19 = ui/icons3 (매의 눈 · 긴 봉 내리찍기).</summary>
+        public const int UltIcon = 50;
+
         public Sprite IconSprite(int index)
         {
             if (_art == null || index < 0) return null;
@@ -327,6 +359,7 @@ namespace ParryRL.Survivor
             {
                 if (index <= 34) return SurvivorArt.Ok(_art.coreIcons) && index - 20 < _art.coreIcons.Length ? _art.coreIcons[index - 20] : null;
                 if (index == 35) return _art.iconLeap;
+                if (index == UltIcon) return _art.iconUlt;
                 return SurvivorArt.Ok(_art.helperIcons) && index - 36 < _art.helperIcons.Length ? _art.helperIcons[index - 36] : null;
             }
             if (index < 6) return SurvivorArt.Ok(_art.skillIcons) && index < _art.skillIcons.Length ? _art.skillIcons[index] : null;
@@ -349,8 +382,9 @@ namespace ParryRL.Survivor
         private void BuildBuildSlots()
         {
             // 윗줄 = 봉(고정) + 공용 6칸(무기 · 기술 수련), 아랫줄 = 비급 4칸 (2026-11-25)
-            for (int i = 0; i < 1 + SvItems.SharedSlots; i++) _weaponSlots.Add(MakeSlot(new Vector2(22f + i * 60f, -22f), 52f, 28, _art != null ? _art.slotWeapon : null));
-            for (int i = 0; i < SvItems.PassiveSlots; i++) _passiveSlots.Add(MakeSlot(new Vector2(22f + i * 46f, -84f), 40f, 22, _art != null ? _art.slotPassive : null));
+            // 틀 그림이 칸보다 10% 넓게 그려지므로 칸 사이를 그만큼 띄운다 (붙어서 한 줄 띠처럼 보였다)
+            for (int i = 0; i < 1 + SvItems.SharedSlots; i++) _weaponSlots.Add(MakeSlot(new Vector2(22f + i * 64f, -22f), 52f, 28, _art != null ? _art.slotWeapon : null));
+            for (int i = 0; i < SvItems.PassiveSlots; i++) _passiveSlots.Add(MakeSlot(new Vector2(22f + i * 50f, -92f), 40f, 22, _art != null ? _art.slotPassive : null));
         }
 
         private Slot MakeSlot(Vector2 pos, float size, int glyphSize, Sprite frameSprite)
@@ -371,7 +405,7 @@ namespace ParryRL.Survivor
                 frame.sprite = frameSprite;
                 UiKit.Stretch(frame.rectTransform, -size * 0.1f);
             }
-            var lv = UiKit.Text("Lv", bg.rectTransform, Mathf.RoundToInt(size * 0.34f), TextAnchor.LowerRight);
+            var lv = UiKit.Text("Lv", bg.rectTransform, Mathf.Max(17, Mathf.RoundToInt(size * 0.34f)), TextAnchor.LowerRight); // 1080p 최소 글자 크기 근처 (XAG 101 18px)
             UiKit.Stretch(lv.rectTransform, 2f);
             var core = UiKit.Image("Core", bg.rectTransform, Color.white);
             core.sprite = _art != null && _art.coreBadge != null ? _art.coreBadge : SvSprites.Circle;
@@ -381,7 +415,7 @@ namespace ParryRL.Survivor
             UiKit.Place(core.rectTransform, new Vector2(0f, 1f), new Vector2(-6f, 6f), new Vector2(size * 0.38f, size * 0.38f));
             core.gameObject.SetActive(false);
             var slot = new Slot { Bg = bg, Icon = icon, Glyph = glyph, Lv = lv, Core = core, Frame = frame };
-            SvHover.Attach(bg, () => slot.Id != null ? SvMenus.Describe(slot.Id) : "<color=#a0a0a0>빈 칸</color>");
+            SvHover.Attach(bg, () => slot.Id != null ? SvMenus.Describe(slot.Id) : ""); // 빈 칸은 설명 없음
             return slot;
         }
 
@@ -398,10 +432,13 @@ namespace ParryRL.Survivor
                 if (k >= list.Count) continue;
                 var slot = list[k];
                 slot.Id = id;
+                // 막 받은 칸은 한 번 튀었다 제자리로
+                float pop = id == _slotPopId ? Mathf.Clamp01(1f - (Time.unscaledTime - _slotPopAt) / 0.28f) : 0f;
+                slot.Bg.rectTransform.localScale = Vector3.one * (1f + 0.3f * pop * pop);
                 PaintIcon(slot.Icon, slot.Glyph, item);
                 int lv = prog.LevelOf(id);
                 // 기술 수련은 단계(기본 1 + 받은 장수)로 보여 준다
-                slot.Lv.text = lv >= item.MaxLevel ? "<color=#ffd36a>최대</color>" : SvItems.StageOf(prog, id).ToString();
+                slot.Lv.text = lv >= item.MaxLevel ? "<color=#ffd36a>★</color>" : SvItems.StageOf(prog, id).ToString();
                 // 칸 틀: 봉(고정) · 기술 · 무기 (S14 그림, 없으면 기술 칸은 남빛 바탕으로 구분)
                 bool skillSlot = item.Kind == SvItemKind.Skill;
                 slot.Bg.color = skillSlot && (_art == null || _art.slotSkill == null) ? new Color(0.08f, 0.1f, 0.2f, 0.92f) : new Color(0.1f, 0.09f, 0.08f, 0.9f);
@@ -479,8 +516,40 @@ namespace ParryRL.Survivor
         private static void SetAbility(Ability a, float left, float total, string info, bool off = false)
         {
             a.Cover.fillAmount = off ? 1f : total > 0f ? Mathf.Clamp01(left / total) : 0f;
-            a.Info.text = off ? "<size=20>꺼짐</size>" : info;
+            a.Info.text = off ? "" : info; // 꺼진 칸은 흐리게만
             a.Icon.color = off ? new Color(0.5f, 0.5f, 0.5f) : Color.white;
+        }
+
+        /// <summary>시계 밑 큰 귀문 표식: 부순 것 = 옥빛 마름모, 열려 있는 것 = 맥박, 아직 = 흐린 틀. 보스가 나오면 숨긴다.</summary>
+        private void UpdateGatePips(SvGame g)
+        {
+            int n = SvGates.SealCount;
+            bool show = n > 0 && !(g.Boss != null && g.Boss.Hp > 0);
+            _gateRow.gameObject.SetActive(show);
+            if (!show) return;
+            while (_gatePips.Count < n)
+            {
+                var pip = UiKit.Image("Gate", _gateRow, Color.white);
+                pip.sprite = SvSprites.White;
+                pip.raycastTarget = false;
+                pip.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                var edge = pip.gameObject.AddComponent<Outline>();
+                edge.effectColor = new Color(0f, 0f, 0f, 0.8f);
+                edge.effectDistance = new Vector2(1.5f, -1.5f);
+                _gatePips.Add(pip);
+            }
+            int broken = SvGates.BrokenCount, open = SvGates.OpenCount;
+            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 5f);
+            for (int i = 0; i < _gatePips.Count; i++)
+            {
+                var pip = _gatePips[i];
+                pip.gameObject.SetActive(i < n);
+                if (i >= n) continue;
+                UiKit.Place(pip.rectTransform, new Vector2(0.5f, 0.5f), new Vector2((i - (n - 1) * 0.5f) * 24f, 0f), new Vector2(11f, 11f));
+                pip.color = i < broken ? new Color(0.55f, 1f, 0.88f)
+                          : i < open ? new Color(0.55f, 1f, 0.88f, 0.35f + 0.5f * pulse)
+                          : new Color(1f, 1f, 1f, 0.18f);
+            }
         }
 
         /// <summary>"· 다음 3:00" — 아직 안 열린 큰 귀문이 남았으면 다음 시각.</summary>
@@ -633,12 +702,17 @@ namespace ParryRL.Survivor
                 _bossFill = Fill(bg.rectTransform, bossColor);
                 _bossRoot = bg.rectTransform;
             }
-            var name = UiKit.Text("BossName", _bossRoot, 30, TextAnchor.LowerCenter);
-            name.rectTransform.anchorMin = new Vector2(0f, 0.8f);
-            name.rectTransform.anchorMax = new Vector2(1f, 1.15f);
-            name.rectTransform.offsetMin = name.rectTransform.offsetMax = Vector2.zero;
+            // 이름은 바 안(채움 위) 가운데에 — 틀 위쪽 테두리에 걸쳐 있으면 나무 틀과 글자가 겹쳐 지저분했다
+            var name = UiKit.Text("BossName", _bossRoot, 28, TextAnchor.MiddleCenter);
+            var fr = _bossFill.rectTransform;
+            name.rectTransform.anchorMin = fr.anchorMin;
+            name.rectTransform.anchorMax = fr.anchorMax;
+            name.rectTransform.pivot = fr.pivot;
+            name.rectTransform.anchoredPosition = fr.anchoredPosition;
+            name.rectTransform.sizeDelta = fr.sizeDelta + new Vector2(0f, 16f);
             name.text = "불가살이";
-            name.color = new Color(1f, 0.85f, 0.6f);
+            name.color = Color.white;
+            name.fontStyle = FontStyle.Bold;
             _bossName = name;
             _bossFillColor = _bossFill.color;
             _bossRoot.gameObject.SetActive(false);
@@ -656,6 +730,7 @@ namespace ParryRL.Survivor
         {
             var dim = UiKit.Image("Cards", _root, new Color(0f, 0f, 0f, 0.6f));
             dim.raycastTarget = true;
+            SvFadeIn.Add(dim.gameObject, 0.15f);
             UiKit.Stretch(dim.rectTransform);
             _cardRoot = dim.rectTransform;
             // 핵심 비급 창일 때만 제목 뒤에 자줏빛 띠 (S14 core_window)
@@ -663,7 +738,7 @@ namespace ParryRL.Survivor
             _coreBanner.sprite = _art != null ? _art.coreBanner : null;
             _coreBanner.preserveAspect = true;
             _coreBanner.raycastTarget = false;
-            UiKit.Place(_coreBanner.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 350f), new Vector2(1100f, 190f));
+            UiKit.Place(_coreBanner.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, CoreBannerY), new Vector2(1200f, 215f));
             _coreBanner.gameObject.SetActive(false);
             // 같은 대상의 두 갈래가 나란히 뜨면 둘 사이 위에 "갈림길" 장식 (S14 core_window 둘째 조각)
             _coreFork = UiKit.Image("CoreFork", _cardRoot, Color.white);
@@ -673,13 +748,14 @@ namespace ParryRL.Survivor
             _coreFork.gameObject.SetActive(false);
             var title = UiKit.Text("Title", _cardRoot, 52, TextAnchor.MiddleCenter);
             UiKit.Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, 350f), new Vector2(900f, 70f));
-            title.text = "레벨 업! 하나를 고르세요";
+            title.text = "레벨 업";
             _cardTitle = title;
             title.color = Teal;
             var hint = UiKit.Text("Hint", _cardRoot, 24, TextAnchor.MiddleCenter);
             UiKit.Place(hint.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0f, -355f), new Vector2(900f, 40f));
             hint.text = "←→ 고르기 · Enter 확인 · 1/2/3 바로 고르기";
             hint.color = new Color(1f, 1f, 1f, 0.6f);
+            hint.gameObject.SetActive(false); // 카드 아래 1 · 2 · 3 배지와 고른 카드 빛이 안내를 대신한다
             for (int i = 0; i < 3; i++)
             {
                 int idx = i;
@@ -687,7 +763,7 @@ namespace ParryRL.Survivor
                 UiKit.Place((RectTransform)btn.transform, new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 400f, -10f), new Vector2(350f, CardH));
                 btn.onClick.AddListener(() => SvGame.Instance?.ChooseCard(idx));
                 var bg = btn.GetComponent<Image>();
-                var c = new Card { Bg = bg };
+                var c = new Card { Bg = bg, Group = btn.gameObject.AddComponent<CanvasGroup>() };
                 // 핵심 비급 카드 뒤의 빛무리 (카드보다 뒤에 그려지게 카드의 형제로, 카드 바로 앞 순서)
                 c.Halo = UiKit.Image($"Halo{i}", _cardRoot, CoreCol);
                 c.Halo.sprite = SvSprites.Glow;
@@ -695,6 +771,10 @@ namespace ParryRL.Survivor
                 UiKit.Place(c.Halo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 400f, -10f), new Vector2(560f, 760f));
                 c.Halo.transform.SetSiblingIndex(btn.transform.GetSiblingIndex());
                 c.Halo.gameObject.SetActive(false);
+                // 아이콘 뒤 빛 (고른 카드만) — 장식은 누르고 빛은 아이콘에만 (2026-12-01 교수 피드백 "시선이 아이콘·글씨에 꽂히게")
+                c.IconGlow = UiKit.Image("IconGlow", bg.rectTransform, Color.white);
+                c.IconGlow.sprite = SvSprites.GlowRing; // 가운데가 빈 고리 — 두꺼운 틀 바깥으로만 번진다
+                c.IconGlow.raycastTarget = false;
                 // 아이콘: 틀 모양대로 오려 낸다 (네모 / 둥근) — 그 위에 놋쇠·옥·나무 틀
                 c.Mask = UiKit.Image("IconMask", bg.rectTransform, Color.white);
                 c.Mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
@@ -723,9 +803,14 @@ namespace ParryRL.Survivor
                 c.StampText.text = "新";
                 c.StampText.color = new Color(0.95f, 0.9f, 0.8f);
                 // 족자 위 글자는 테두리 없이 (밝은 비단·한지 위에서 먹 테두리가 번져 보인다)
-                c.Name = UiKit.Text("Name", bg.rectTransform, 48, TextAnchor.MiddleCenter, outline: false);
+                c.Name = UiKit.Text("Name", bg.rectTransform, 52, TextAnchor.MiddleCenter, outline: false);
                 c.Desc = UiKit.Text("Desc", bg.rectTransform, 24, TextAnchor.UpperCenter, outline: false);
                 c.Desc.horizontalOverflow = HorizontalWrapMode.Wrap;
+                // 글자는 족자 종이 안에서만 — 길면 줄여서 맞춘다 (2026-12-01 "카드 밖으로 삐져나감")
+                c.Name.horizontalOverflow = HorizontalWrapMode.Wrap; c.Name.verticalOverflow = VerticalWrapMode.Truncate;
+                c.Name.resizeTextForBestFit = true; c.Name.resizeTextMinSize = 30; c.Name.resizeTextMaxSize = 52;
+                c.Desc.verticalOverflow = VerticalWrapMode.Truncate;
+                c.Desc.resizeTextForBestFit = true; c.Desc.resizeTextMinSize = 17; c.Desc.resizeTextMaxSize = 24;
                 // 단계 구슬 (무기 8 · 비급 5 · 맑은 방울·되받아치기 3)
                 c.Pips = new RectTransform[8];
                 for (int p = 0; p < c.Pips.Length; p++)
@@ -748,6 +833,8 @@ namespace ParryRL.Survivor
         }
 
         private const float CardH = 580f;
+        /// <summary>족자에서 글을 쓸 수 있는 종이 폭 (카드 폭 비율) — 둘레 장식·두루마리 축을 뺀 안쪽.</summary>
+        private const float PaperW = 0.7f;
 
         /// <summary>족자 그림 한 종류의 배치 (카드 높이에 대한 비율, 위에서부터). 창 = 족자에 그려진 빈 네모 칸.</summary>
         private struct CardLook
@@ -773,14 +860,15 @@ namespace ParryRL.Survivor
                     // S8 족자는 창이 조금 아래 (위에서 22~48%)
                     Aspect = a != null && a.cardCore != null ? 0.652f : 0.64f, WindowY = a != null && a.cardCore != null ? 0.345f : 0.355f,
                     WindowW = a != null && a.cardCore != null ? 0.44f : 0.47f, NameY = 0.56f, DescY = 0.68f, PipY = 0.86f, KeyY = 0.9f,
-                    NameCol = new Color(1f, 0.7f, 0.95f), DescCol = cream,
+                    NameCol = new Color(1f, 0.84f, 0.97f), DescCol = new Color(0.97f, 0.9f, 0.74f, 0.78f),
                 },
                 // 기술 수련: S14 남빛 족자(card_skill), 없으면 무기 족자를 남빛으로 물들여 쓴다 (ShowCards)
                 SvItemKind.Weapon or SvItemKind.Skill => new CardLook
                 {
                     Scroll = kind == SvItemKind.Skill && a != null && a.cardSkill != null ? a.cardSkill : a?.cardWeapon, Frame = a?.frameWeapon, Emblem = Em(0), Pip = a?.pipGold, Round = false,
                     Aspect = 0.64f, WindowY = 0.355f, WindowW = 0.47f, NameY = 0.545f, DescY = 0.67f, PipY = 0.855f, KeyY = 0.915f,
-                    NameCol = new Color(1f, 0.85f, 0.5f), DescCol = cream,
+                    // 이름은 금빛 장식과 섞이지 않게 밝은 미색, 설명은 한 단계 옅게
+                    NameCol = new Color(1f, 0.96f, 0.86f), DescCol = new Color(0.97f, 0.9f, 0.74f, 0.78f),
                 },
                 SvItemKind.Passive => new CardLook
                 {
@@ -798,6 +886,7 @@ namespace ParryRL.Survivor
         }
 
         private Text _cardTitle;
+        private const float CoreBannerY = 365f;
         private Image _coreBanner, _coreFork;
 
         /// <summary>레벨업 카드를 띄운다. coreWindow = 핵심 비급 전용 창 (귀문지기를 잡은 보상).</summary>
@@ -806,17 +895,26 @@ namespace ParryRL.Survivor
             _cardRoot.gameObject.SetActive(true);
             if (_cardTitle != null)
             {
-                _cardTitle.text = coreWindow ? "핵심 비급 — 이번 판의 길을 고르세요" : "레벨 업! 하나를 고르세요";
+                _cardTitle.text = coreWindow ? "핵심 비급" : "레벨 업";
                 _cardTitle.color = coreWindow ? (_art != null && _art.coreBanner != null ? new Color(1f, 0.9f, 0.6f) : CoreCol) : Teal;
+                // 핵심 비급 창: 제목은 띠의 자줏빛 천 위에만 (금빛 구름 장식에 겹치지 않게), 카드는 띠 아래로 조금 내린다
+                // 핵심 비급 제목은 띠에 맞춰 크게, 붓글씨로 (2026-12-01 "칸에 비해 작다 · 붓글씨로")
+                _cardTitle.font = coreWindow && SvFonts.Title != null ? SvFonts.Title : SvFonts.Body != null ? SvFonts.Body : _cardTitle.font;
+                _cardTitle.fontSize = coreWindow ? 88 : 46;
+                _cardTitle.rectTransform.sizeDelta = new Vector2(900f, coreWindow ? 110f : 70f);
+                _cardTitle.rectTransform.anchoredPosition = new Vector2(0f, coreWindow ? CoreBannerY - 30f : 350f);
             }
+            if (_coreBanner != null) _coreBanner.rectTransform.anchoredPosition = new Vector2(0f, CoreBannerY);
+            float cardY = coreWindow ? -40f : -10f;
             if (_coreBanner != null) _coreBanner.gameObject.SetActive(coreWindow && _coreBanner.sprite != null);
             // 카드가 3장보다 적으면 가운데로 모은다 (핵심 비급 창은 후보가 1~2장일 때가 있다)
             int count = Mathf.Min(offer.Count, _cards.Count);
             for (int i = 0; i < count; i++)
             {
                 float x = (i - (count - 1) * 0.5f) * 400f;
-                ((RectTransform)_cards[i].Bg.transform).anchoredPosition = new Vector2(x, -10f);
-                _cards[i].Halo.rectTransform.anchoredPosition = new Vector2(x, -10f);
+                ((RectTransform)_cards[i].Bg.transform).anchoredPosition = new Vector2(x, cardY);
+                _cards[i].BaseY = cardY;
+                _cards[i].Halo.rectTransform.anchoredPosition = new Vector2(x, cardY);
             }
             if (_coreFork != null)
             {
@@ -829,7 +927,7 @@ namespace ParryRL.Survivor
                 {
                     float mid = (pair + 0.5f - (count - 1) * 0.5f) * 400f;
                     // 두 구슬이 두 카드 위에 오게 (카드 사이 400 → 장식 폭 470, 그림 비율 704:269)
-                    UiKit.Place(_coreFork.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(mid, -10f + CardH * 0.5f + 30f), new Vector2(470f, 180f));
+                    UiKit.Place(_coreFork.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(mid, cardY + CardH * 0.5f + 30f), new Vector2(470f, 180f));
                     // 띠 바로 위 · 제목 글자와 카드 아래에 그린다 (글자를 가리지 않게)
                     _coreFork.transform.SetSiblingIndex(_coreBanner.transform.GetSiblingIndex() + 1);
                 }
@@ -860,6 +958,8 @@ namespace ParryRL.Survivor
                 UiKit.Place(c.Mask.rectTransform, new Vector2(0.5f, 1f), At(look.WindowY) + new Vector2(0f, win * 0.4f), new Vector2(win * 0.8f, win * 0.8f));
                 c.Mask.sprite = look.Round ? SvSprites.Circle : SvSprites.White;
                 UiKit.Place(c.Frame.rectTransform, new Vector2(0.5f, 1f), At(look.WindowY) + new Vector2(0f, win * 0.54f), new Vector2(win * 1.08f, win * 1.08f));
+                UiKit.Place(c.IconGlow.rectTransform, new Vector2(0.5f, 1f), At(look.WindowY) + new Vector2(0f, win * 1.2f), new Vector2(win * 2.4f, win * 2.4f));
+                c.IconGlow.color = GlowFor(item.Kind);
                 c.Frame.sprite = look.Frame;
                 c.Frame.enabled = look.Frame != null;
                 c.Emblem.sprite = look.Emblem;
@@ -874,10 +974,10 @@ namespace ParryRL.Survivor
                 c.Stamp.gameObject.SetActive(item.Kind != SvItemKind.Heal && lv == 0);
                 c.StampText.text = item.Kind == SvItemKind.Core ? "核" : "新";
                 c.Halo.gameObject.SetActive(item.Kind == SvItemKind.Core);
-                UiKit.Place(c.Name.rectTransform, new Vector2(0.5f, 1f), At(look.NameY), new Vector2(w - 40f, 72f));
+                UiKit.Place(c.Name.rectTransform, new Vector2(0.5f, 1f), At(look.NameY), new Vector2(w * PaperW, 72f));
                 c.Name.text = item.Name;
                 c.Name.color = art ? look.NameCol : Color.white;
-                UiKit.Place(c.Desc.rectTransform, new Vector2(0.5f, 1f), At(look.DescY), new Vector2(w - 70f, 120f));
+                UiKit.Place(c.Desc.rectTransform, new Vector2(0.5f, 1f), At(look.DescY), new Vector2(w * PaperW - 16f, 100f));
                 c.Desc.text = item.DescFor(lv + 1);
                 c.Desc.color = art ? look.DescCol : Color.white;
                 UiKit.Place(c.Key.rectTransform, new Vector2(0.5f, 1f), At(look.KeyY), new Vector2(60f, 30f));
@@ -902,15 +1002,38 @@ namespace ParryRL.Survivor
         }
 
         private float _cardsShownAt;
+        /// <summary>카드가 뜬 뒤 지난 시간 (막 뜬 카드를 전투 중 누르던 키로 잘못 고르지 않게).</summary>
+        public float CardsAge => Time.unscaledTime - _cardsShownAt;
+        private const float CardRise = 0.22f, CardStagger = 0.06f; // 가안
+
+        /// <summary>아이콘 뒤 빛 색 (종류마다).</summary>
+        private static Color GlowFor(SvItemKind kind) => kind switch
+        {
+            SvItemKind.Core => new Color(1f, 0.6f, 0.95f, 0.9f),
+            SvItemKind.Passive => new Color(0.6f, 1f, 0.92f, 0.85f),
+            SvItemKind.Heal => new Color(1f, 0.88f, 0.62f, 0.85f),
+            _ => new Color(1f, 0.88f, 0.6f, 0.8f),
+        };
 
         /// <summary>카드가 떠 있는 동안: 이번에 오를 단계 구슬이 숨 쉬듯 반짝인다.</summary>
         private void AnimateCards()
         {
             if (_cardRoot == null || !_cardRoot.gameObject.activeSelf) return;
             float t = Time.unscaledTime - _cardsShownAt;
+            for (int ci = 0; ci < _cards.Count; ci++)
+            {
+                var cc = _cards[ci];
+                if (cc.Group == null) continue;
+                float e = Mathf.Clamp01((t - CardStagger * ci) / CardRise);
+                float k = 1f - (1f - e) * (1f - e) * (1f - e);
+                cc.Group.alpha = k;
+                var rt = cc.Bg.rectTransform;
+                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, cc.BaseY - 70f * (1f - k));
+            }
             foreach (var c in _cards)
             {
                 if (!c.Bg.gameObject.activeSelf || c.Item == null) continue;
+                if (c.IconGlow != null && c.IconGlow.enabled) c.IconGlow.rectTransform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(t * 2.5f));
                 if (c.Item.Kind == SvItemKind.Core)
                 {
                     // 핵심 비급: 뒤의 자줏빛 빛무리가 천천히 숨 쉰다
@@ -941,8 +1064,13 @@ namespace ParryRL.Survivor
                 // 고른 카드는 크게 + 밝게, 나머지는 살짝 어둡게 (어둡게 할 때 글자·틀도 같이 — 그룹 색)
                 var g = _cards[k].Bg.GetComponent<CanvasGroup>();
                 if (g == null) g = _cards[k].Bg.gameObject.AddComponent<CanvasGroup>();
-                g.alpha = on ? 1f : 0.78f;
-                _cards[k].Bg.color = _cards[k].Bg.sprite != null ? (on ? Color.white : new Color(0.62f, 0.62f, 0.62f)) : _cards[k].Bg.color;
+                g.alpha = on ? 1f : 0.62f;
+                // 족자·틀·배지는 한 단계 눌러 두고(고른 카드도), 아이콘·이름은 그대로 밝게 — 시선이 장식이 아니라 아이콘·글씨로
+                var c = _cards[k];
+                c.Bg.color = c.Bg.sprite != null ? (on ? new Color(0.74f, 0.74f, 0.74f) : new Color(0.46f, 0.46f, 0.46f)) : c.Bg.color;
+                c.Frame.color = on ? new Color(0.68f, 0.68f, 0.68f) : new Color(0.5f, 0.5f, 0.5f);
+                c.Emblem.color = new Color(1f, 1f, 1f, on ? 0.8f : 0.5f);
+                if (c.IconGlow != null) c.IconGlow.enabled = on;
                 _cards[k].Bg.rectTransform.localScale = Vector3.one * (on ? 1.06f : 0.95f);
             }
         }
@@ -951,6 +1079,60 @@ namespace ParryRL.Survivor
 
         public void HideCards() => _cardRoot.gameObject.SetActive(false);
 
+        // ---------- 고른 카드 → 칸으로 날아가기 (2026-12-01 출시 퀄리티 기준 "확정하면 고른 항목이 HUD 칸으로") ----------
+
+        private Image _flyIcon;
+        private string _flyId;
+        private float _flyAt = -99f;
+        private Vector3 _flyFrom;
+        private const float FlyTime = 0.38f; // 가안
+
+        public void FlyChosen(int index)
+        {
+            if (index < 0 || index >= _cards.Count) return;
+            var c = _cards[index];
+            if (c.Item == null || c.Item.Kind == SvItemKind.Heal || c.Icon.sprite == null) return;
+            if (_flyIcon == null)
+            {
+                _flyIcon = UiKit.Image("FlyIcon", _root, Color.white);
+                _flyIcon.preserveAspect = true;
+                _flyIcon.raycastTarget = false;
+            }
+            _flyIcon.sprite = c.Icon.sprite;
+            _flyIcon.rectTransform.SetAsLastSibling();
+            _flyIcon.rectTransform.sizeDelta = c.Icon.rectTransform.rect.size;
+            _flyFrom = c.Icon.rectTransform.position;
+            _flyIcon.rectTransform.position = _flyFrom;
+            _flyIcon.gameObject.SetActive(true);
+            _flyId = c.Item.Kind == SvItemKind.Core ? c.Item.For : c.Item.Id;
+            _flyAt = Time.unscaledTime;
+        }
+
+        private void UpdateFly()
+        {
+            if (_flyIcon == null || !_flyIcon.gameObject.activeSelf) return;
+            float k = Mathf.Clamp01((Time.unscaledTime - _flyAt) / FlyTime);
+            Slot target = null;
+            foreach (var s in _weaponSlots) if (s.Id == _flyId) target = s;
+            foreach (var s in _passiveSlots) if (s.Id == _flyId) target = s;
+            Vector3 to = target != null ? target.Bg.rectTransform.position : _flyFrom;
+            float e = k * k * (3f - 2f * k);
+            // 살짝 위로 휘어 날아가며 칸 크기로 줄어든다
+            var p = Vector3.Lerp(_flyFrom, to, e) + Vector3.up * Mathf.Sin(k * Mathf.PI) * 60f * _root.lossyScale.y;
+            _flyIcon.rectTransform.position = p;
+            var size = target != null ? target.Bg.rectTransform.rect.size : Vector2.one * 52f;
+            _flyIcon.rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, size.x / Mathf.Max(1f, _flyIcon.rectTransform.rect.width), e);
+            _flyIcon.color = new Color(1f, 1f, 1f, k < 0.85f ? 1f : (1f - k) / 0.15f);
+            if (k >= 1f)
+            {
+                _flyIcon.gameObject.SetActive(false);
+                if (target != null) { _slotPopId = _flyId; _slotPopAt = Time.unscaledTime; }
+            }
+        }
+
+        private string _slotPopId;
+        private float _slotPopAt = -99f;
+
         // ---------- 알림 ----------
 
         public void Popup(string text, Color color, float seconds = 0.9f)
@@ -958,11 +1140,14 @@ namespace ParryRL.Survivor
             _popup.text = text;
             _popup.color = color;
             _popupUntil = Time.unscaledTime + seconds;
+            _popupBack.rectTransform.sizeDelta = new Vector2(Mathf.Min(1700f, _popup.preferredWidth + 320f), 150f);
         }
 
         /// <summary>경이 바뀔 때 가운데 위에 크게 띄우는 이름 (천천히 나타났다 사라짐).</summary>
-        public void Banner(string title, string sub)
+        public void Banner(string title, string sub, string seal = "鬼")
         {
+            if (_bannerSeal != null) _bannerSeal.text = seal;
+            _bannerTitle.rectTransform.anchoredPosition = new Vector2(0f, string.IsNullOrEmpty(sub) ? 240f : 266f);
             _bannerTitle.text = title;
             _bannerSub.text = sub;
             _bannerAt = Time.unscaledTime;
@@ -1017,6 +1202,7 @@ namespace ParryRL.Survivor
             var g = SvGame.Instance;
             var p = SvPlayer.Instance;
             AnimateCards();
+            UpdateFly();
             if (g == null || p == null) return;
             var prog = g.Progress;
             SetFill(_expFill, prog.Exp / (float)prog.ExpToNext);
@@ -1024,12 +1210,16 @@ namespace ParryRL.Survivor
             int t = Mathf.FloorToInt(SvGame.Elapsed);
             _timer.text = $"{t / 60:00}:{t % 60:00}";
             var watch = SvNight.Watches[Mathf.Clamp(SvNight.Phase, 0, SvNight.Watches.Length - 1)];
-            _watch.text = g.Boss != null && g.Boss.Hp > 0 ? "" : $"{watch.Name} {watch.Hanja}   <color=#b8fff0>귀문 {SvGates.BrokenCount}/{SvGates.SealCount}{GateNextText(g)}</color>";
-            _kills.text = $"처치 {g.Kills}";
+            UpdateGatePips(g);
+            _kills.text = _killIcon != null ? $"{g.Kills:N0}" : $"처치 {g.Kills:N0}";
+            if (_killIcon != null) _killIcon.rectTransform.anchoredPosition = new Vector2(-28f - _kills.preferredWidth - 8f, -20f);
             SetFill(_hpFill, p.Hp / (float)p.MaxHp);
             float hb = (Time.unscaledTime - _hurtAt) / HpBlinkTime;
-            _hpFill.color = hb < 1f ? Color.Lerp(Color.white, HpGreen, hb * hb) : HpGreen;
-            _hp.text = $"체력 {p.Hp} / {p.MaxHp}";
+            float hpK = p.Hp / (float)Mathf.Max(1, p.MaxHp);
+            // 체력이 낮으면 막대가 맥박친다 (글 대신)
+            var hpCol = hpK < 0.3f ? Color.Lerp(HpGreen, new Color(1f, 0.95f, 0.8f), 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 9f)) : HpGreen;
+            _hpFill.color = hb < 1f ? Color.Lerp(Color.white, hpCol, hb * hb) : hpCol;
+            _hp.text = ""; // 막대가 곧 체력 — 숫자는 일시 정지 화면에
             var boss = g.Boss;
             bool bossOn = boss != null && boss.isActiveAndEnabled && boss.Hp > 0 && !g.Over;
             if (_bossRoot.gameObject.activeSelf != bossOn) _bossRoot.gameObject.SetActive(bossOn);
@@ -1039,7 +1229,7 @@ namespace ParryRL.Survivor
                 // 그로기 동안은 이름 옆에 남은 시간, 체력 바가 옥빛으로 맥박친다 (지금 몰아칠 때라는 걸 알게)
                 var ai = boss.TryGetComponent(out SvBoss b) ? b : null;
                 bool groggy = ai != null && ai.Groggy;
-                _bossName.text = groggy ? $"불가살이 <color=#b8fff0>· 그로기 {ai.GroggyLeft:0.0}</color>" : "불가살이";
+                _bossName.text = "불가살이"; // 그로기는 막대 맥박으로
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f);
                 _bossFill.color = groggy ? Color.Lerp(_bossFillColor, new Color(0.6f, 1f, 0.92f), 0.35f + 0.4f * pulse) : _bossFillColor;
             }
@@ -1059,8 +1249,12 @@ namespace ParryRL.Survivor
                     _momentum[i].color = mo.Stage > i ? Color.Lerp(MomentumColor, Color.white, 0.35f + 0.2f * Mathf.Sin(Time.unscaledTime * 6f)) : MomentumColor;
                     from = SvMomentum.Steps[i];
                 }
-                _momentumName.text = SvMomentum.Names[mo.Stage];
-                _momentumName.color = mo.Stage >= 3 ? new Color(0.9f, 1f, 0.97f) : new Color(0.6f, 0.92f, 0.82f, 0.9f);
+                // 이름은 단계가 바뀐 순간에만 잠깐 (늘 떠 있으면 글이 많아 보였다)
+                if (mo.Stage != _momStage) { _momStage = mo.Stage; _momAt = Time.unscaledTime; }
+                float ma = Mathf.Clamp01(1.6f - (Time.unscaledTime - _momAt));
+                _momentumName.text = mo.Stage > 0 ? SvMomentum.Names[mo.Stage] : "";
+                var mc = mo.Stage >= 3 ? new Color(0.9f, 1f, 0.97f) : new Color(0.6f, 0.92f, 0.82f);
+                _momentumName.color = new Color(mc.r, mc.g, mc.b, ma);
             }
             SetAbility(_parry, p.ParryCooldownLeft, p.ParryCooldown, p.ParryCooldownLeft > 0f ? $"{p.ParryCooldownLeft:0.0}" : "", false);
             var wpn = g.Weapons;
@@ -1075,7 +1269,7 @@ namespace ParryRL.Survivor
             if (ult != null)
             {
                 // 도력이 찰수록 덮개가 걷히고, 다 차면 빛나며 "준비"
-                SetAbility(_ult, ult.MaxGauge - ult.Gauge, ult.MaxGauge, ult.Ready ? "<size=22>준비</size>" : $"<size=20>{Mathf.FloorToInt(100f * ult.Gauge / ult.MaxGauge)}%</size>");
+                SetAbility(_ult, ult.MaxGauge - ult.Gauge, ult.MaxGauge, ""); // 둘레 고리가 차고, 다 차면 빛난다 (숫자·"준비" 글자 없음)
                 float glow = ult.Ready ? 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f) : 1f;
                 if (_ultFill != null)
                 {
@@ -1098,12 +1292,13 @@ namespace ParryRL.Survivor
             }
 
             float left = _popupUntil - Time.unscaledTime;
-            if (left <= 0f) _popup.text = "";
+            if (left <= 0f) { _popup.text = ""; _popupBack.color = Color.clear; }
             else
             {
                 var c = _popup.color;
-                c.a = Mathf.Clamp01(left / 0.3f);
+                c.a = Mathf.Clamp01(left / 0.3f) * (Menus != null && Menus.AnyShown ? 0f : 1f);
                 _popup.color = c;
+                _popupBack.color = new Color(0f, 0f, 0f, 0.62f * c.a);
             }
 
             float bt = Time.unscaledTime - _bannerAt;
@@ -1113,16 +1308,19 @@ namespace ParryRL.Survivor
                 if (bt > inT + hold + outT)
                 {
                     if (_bannerBg != null) _bannerBg.color = new Color(1f, 1f, 1f, 0f);
+                    if (_bannerSeal != null) _bannerSeal.color = Color.clear;
                     _bannerTitle.gameObject.SetActive(false);
                     _bannerSub.gameObject.SetActive(false);
                 }
                 else
                 {
                     float a = bt < inT ? bt / inT : bt > inT + hold ? 1f - (bt - inT - hold) / outT : 1f;
+                    if (Menus != null && Menus.AnyShown) a = 0f; // 메뉴 뒤로 띠가 회색 덩어리처럼 비쳤다
                     bool paper = _bannerBg != null;
                     _bannerTitle.color = paper ? new Color(0.1f, 0.08f, 0.1f, a) : new Color(0.86f, 0.92f, 1f, a);
                     _bannerSub.color = paper ? new Color(0.22f, 0.16f, 0.3f, a) : new Color(0.75f, 0.82f, 1f, a * 0.85f);
                     if (paper) _bannerBg.color = new Color(1f, 1f, 1f, a * 0.95f);
+                    if (_bannerSeal != null) _bannerSeal.color = new Color(0.97f, 0.9f, 0.76f, a);
                     // 처음엔 조금 크게 나타나 제자리로
                     _bannerTitle.rectTransform.localScale = Vector3.one * (1f + 0.12f * Mathf.Clamp01(1f - bt / inT));
                 }

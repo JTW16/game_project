@@ -101,7 +101,7 @@ namespace ParryRL.Survivor
                 p.Rot = Quaternion.Euler(0f, 0f, dirAngle - turn * angle * 0.5f);
                 p.Size0 = new Vector2(r0, r0 * turn); p.Size1 = new Vector2(r1, r1 * turn);
                 p.Delay = delay; p.Jag = 0.05f;
-                p.Reveal0 = -0.02f; p.Reveal1 = part * 1.06f; p.Tail0 = -0.25f; p.Tail1 = part * 1.1f;
+                p.Reveal0 = -0.02f; p.Reveal1 = part * 1.06f; p.Tail0 = -0.25f; p.Tail1 = part * 1.1f; p.Taper = new Vector2(part * 0.28f, part * 0.6f);
                 p.Grain = new Vector2(20f, 2.4f); p.Ink = 0.95f; p.Pop = 0.6f; p.Cut0 = cut0; p.Cut1 = cut1;
             });
         }
@@ -109,9 +109,11 @@ namespace ParryRL.Survivor
         // ---------- 봉 휘두르기 ----------
 
         /// <summary>쓸고 지나가는 붓 궤적: 큰 옥빛 초승달 → 바깥으로 밀려나는 칼바람 → 남는 먹. turn = 세계에서 도는 쪽(+1 = 반시계).</summary>
-        public static void Swing(Transform who, Vector2 at, Vector2 dir, float r, float angle, float turn, float power)
+        /// <param name="tier">무기 단계 세기 (1단계 0 → 최고 1): 낮으면 옥빛 초승달 하나와 붓 입자 조금, 오를수록 바깥 호 · 빛 · 불씨 · 먹이 붙는다.</param>
+        public static void Swing(Transform who, Vector2 at, Vector2 dir, float r, float angle, float turn, float power, float tier = 1f)
         {
             if (!SvVfx.Ready) return;
+            float rich = 0.3f + 0.7f * tier;
             float a0 = SvGeom.AngleOf(dir) - turn * angle * 0.5f, part = angle / 360f;
             void Arc(float r0, float r1, float life, Color core, Color edge, float delay, System.Action<SvVfx.Piece> more) => SvVfx.Ring(at, 1f, 1f, life, core, edge, p =>
             {
@@ -120,18 +122,19 @@ namespace ParryRL.Survivor
                 p.Follow = who; p.Delay = delay; p.Jag = 0.05f;
                 p.Reveal0 = -0.02f; p.Reveal1 = part * 1.06f; p.Tail0 = -0.2f; p.Tail1 = part * 1.1f;
                 p.Grain = new Vector2(20f, 2.4f); p.Ink = 0.9f; p.Pop = 0.5f;
+                p.Taper = new Vector2(part * 0.28f, part * 0.6f); // 머리는 짧게, 꼬리는 길게 가늘어진다
                 more?.Invoke(p);
             });
-            Arc(r * 0.9f, r * 0.95f, 0.5f, new Color(0.02f, 0.05f, 0.04f, 0.5f), new Color(0.03f, 0.07f, 0.06f, 0.5f), 0.05f, p => { p.Ink = 0.4f; p.Cut0 = 0.2f; p.Cut1 = 0.8f; p.Tail1 = part * 0.8f; });
-            Arc(r * 0.98f, r * 1.06f, 0.32f, PJade.Core, PJade.Edge, 0f, p => { p.Cut0 = -0.16f; p.Cut1 = 0.85f; });
-            Arc(r * 1.0f, r * (1.35f + 0.15f * power), 0.36f, PJade.CoreA(0.7f), PJade.EdgeA(0.75f), 0.07f, p => { p.Cut0 = 0.42f; p.Cut1 = 0.95f; p.Pop = 1.2f; });
-            SvVfx.Light(at + dir * r * 0.5f, r * 0.9f, PJade.Light(0.75f), 0.28f, who);
+            if (tier >= 0.3f) Arc(r * 0.9f, r * 0.95f, 0.36f, new Color(0.02f, 0.05f, 0.04f, 0.28f * tier), new Color(0.03f, 0.07f, 0.06f, 0.28f * tier), 0.05f, p => { p.Ink = 0.4f; p.Cut0 = 0.2f; p.Cut1 = 0.8f; p.Tail1 = part * 0.8f; });
+            Arc(r * 0.98f, r * (1.03f + 0.03f * tier), 0.38f, PJade.CoreA(0.75f + 0.25f * tier), PJade.EdgeA(0.8f + 0.2f * tier), 0f, p => { p.Cut0 = -0.16f; p.Cut1 = 0.85f; });
+            if (tier >= 0.15f) Arc(r * 1.0f, r * (1.2f + 0.15f * tier + 0.15f * power), 0.36f, PJade.CoreA(0.7f * tier), PJade.EdgeA(0.75f * tier), 0.07f, p => { p.Cut0 = 0.42f; p.Cut1 = 0.95f; p.Pop = 1.2f; });
+            SvVfx.Light(at + dir * r * 0.5f, r * 0.9f, PJade.Light(0.25f + 0.5f * tier), 0.28f, who);
             float flat = 0.85f;
             SvVfx.During(0.15f, (t, dt) =>
             {
                 if (who == null) return;
                 Vector2 c = who.position;
-                int n = Mathf.Max(1, Mathf.RoundToInt(dt * 190f * power));
+                int n = Mathf.Max(1, Mathf.RoundToInt(dt * 190f * power * rich));
                 for (int i = 0; i < n; i++)
                 {
                     float a = a0 + turn * angle * Mathf.Clamp01(t * 1.05f + Random.Range(-0.06f, 0.06f));
@@ -140,15 +143,16 @@ namespace ParryRL.Survivor
                     var q = SvVfx.P(c + d * rr, Random.Range(0.15f, 0.7f));
                     Vector2 v = tan * Random.Range(5f, 11f) + d * Random.Range(1f, 4f);
                     SvVfx.Emit(SvP.Brush, q, Flat(v) * flat, Random.Range(0.18f, 0.34f), 0.18f, Jade);
-                    if (i % 2 == 0) SvVfx.Emit(SvP.Spark, q, Flat(v) + SvView.Up * 2f, 0.26f, 0.26f, Pale);
-                    if (i % 3 == 0) SvVfx.Emit(SvP.Ember, q, Flat(v) * 0.35f + SvView.Up * Random.Range(0.5f, 2f), Random.Range(0.12f, 0.22f), Random.Range(0.4f, 0.8f), Jade);
-                    if (i % 4 == 0) SvVfx.Emit(SvP.Ink, q, Flat(v) * 0.6f + SvView.Up * 2f, 0.32f, 0.4f, Ink);
+                    if (i % 2 == 0 && tier >= 0.3f) SvVfx.Emit(SvP.Spark, q, Flat(v) + SvView.Up * 2f, 0.26f, 0.26f, Pale);
+                    if (i % 3 == 0 && tier >= 0.5f) SvVfx.Emit(SvP.Ember, q, Flat(v) * 0.35f + SvView.Up * Random.Range(0.5f, 2f), Random.Range(0.12f, 0.22f), Random.Range(0.4f, 0.8f), Jade);
+                    if (i % 4 == 0 && tier >= 0.3f) SvVfx.Emit(SvP.Ink, q, Flat(v) * 0.6f + SvView.Up * 2f, 0.32f, 0.4f, Ink);
                 }
             });
             // 끝에 흙먼지가 밀려난다
-            for (int i = 0; i < 5; i++)
+            int dusts = Mathf.RoundToInt(1f + 4f * tier);
+            for (int i = 0; i < dusts; i++)
             {
-                Vector2 d = SvGeom.FromAngle(a0 + turn * angle * (i + 0.5f) / 5f);
+                Vector2 d = SvGeom.FromAngle(a0 + turn * angle * (i + 0.5f) / dusts);
                 SvVfx.Emit(SvP.Dust, SvVfx.P(at + d * r * 0.85f, 0.06f), Flat(d * 4f), Random.Range(0.6f, 0.9f), 0.42f, new Color(0.86f, 0.82f, 0.74f, 0.45f));
             }
         }
@@ -175,27 +179,37 @@ namespace ParryRL.Survivor
         }
 
         /// <summary>땅이 갈라지며 금빛 기둥이 둥글게 솟고, 돌과 흙이 튄다. grow = 범위 강화 배율 (땅에서 써도 가운데 기둥이 같이 커지게).</summary>
-        public static void SlamLand(Vector2 at, float r, float power, float grow = 1f)
+        /// <param name="echo">수련의 바깥 한 겹 · 여진처럼 같은 자리에 뒤따르는 충격 — 고리와 일렁임만 (금 · 흙기둥 · 돌은 첫 방에만).</param>
+        public static void SlamLand(Vector2 at, float r, float power, float grow = 1f, bool echo = false)
         {
             if (!SvVfx.Ready) return;
             float k = (1f + 0.5f * power) * grow;
+            // 바닥에 남는 것은 줄였다 (2026-12-01 교수 피드백 "강화하면 지면에 남는 효과가 자글자글하다, 점프 연계 때 더")
+            if (echo)
+            {
+                BrushRing(at, 0.6f, r * 1.1f, 0.42f, PGold.Core, PGold.Edge, p => { p.Cut0 = 0.25f; p.Cut1 = 1.22f; p.Pop = 1.4f; });
+                SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.05f), 6, 7f, 0.5f, 1.2f, 0.45f, new Color(0.9f, 0.82f, 0.7f, 0.6f));
+                SvVfx.Light(at, r * 1.2f, PGold.Light(1.4f), 0.35f);
+                if (SvPost.Instance != null) SvPost.Instance.AddShock(SvVfx.P(at), r * 1.3f, 0.6f, 0.4f);
+                return;
+            }
             // 섬광 + 한가운데 큰 기둥
             SvVfx.Shape(3, SvVfx.P(at, 0.7f), SvView.Rotation, Vector2.one * 1.1f * k, Vector2.one * 4.2f * k, 0.14f, Hdr(1f, 1f, 1f, 2f, 0f), Hdr(1f, 0.9f, 0.6f, 1.2f), SvOrder.Overhead + 8, p => { p.Cut1 = 0.7f; p.Ink = 0f; });
             SvVfx.Erupt(at, new Vector2(1.3f, 1.4f) * k, new Vector2(3f, 5f) * k, 0.5f, PGold.Core, PGold.Edge, p => { p.Cut1 = 1.02f; p.Pop = 1.7f; p.Cell = new Vector4(0.25f, 0f, 0.25f, 1f); });
             // 갈라진 금 (사방으로 그어지는 붓 획)
-            int rays = 6 + Mathf.RoundToInt(3 * power);
+            const int rays = 6; // 급강하 세기로 늘리지 않는다 (높이 뛸수록 바닥이 금으로 빽빽해졌다)
             float turn = Random.value * 360f;
             for (int i = 0; i < rays; i++)
             {
                 float a = turn + 360f / rays * i + Random.Range(-12f, 12f), len = r * Random.Range(0.75f, 1.15f);
                 Vector2 d = SvGeom.FromAngle(a);
                 BrushLine(at + d * len * 0.55f, a, new Vector2(len, 0.42f * k), new Vector2(len * 1.08f, 0.26f * k), 0.5f, PGold.Core, PGold.Edge, p => { p.Reveal0 = 0f; p.Reveal1 = 2.4f; p.Cut0 = 0.05f; p.Cut1 = 0.9f; p.Ink = 1f; p.FadeFrom = 0.6f; });
-                BrushLine(at + d * len * 0.55f, a, new Vector2(len, 0.4f * k), new Vector2(len, 0.36f * k), 2.4f, new Color(0.03f, 0.025f, 0.02f, 0.8f), new Color(0.05f, 0.035f, 0.02f, 0.8f), p => { p.Cut0 = 0.15f; p.Cut1 = 0.5f; p.Ink = 0.6f; p.Delay = 0.08f; p.FadeFrom = 0.45f; p.Pop = 0f; });
+                BrushLine(at + d * len * 0.55f, a, new Vector2(len, 0.4f * k), new Vector2(len, 0.36f * k), 1.1f, new Color(0.03f, 0.025f, 0.02f, 0.7f), new Color(0.05f, 0.035f, 0.02f, 0.7f), p => { p.Cut0 = 0.15f; p.Cut1 = 0.5f; p.Ink = 0.6f; p.Delay = 0.08f; p.FadeFrom = 0.3f; p.Pop = 0f; });
             }
             BrushRing(at, 0.6f, r * 1.1f, 0.46f, PGold.Core, PGold.Edge, p => { p.Cut0 = 0.22f; p.Cut1 = 1.22f; p.Pop = 1.5f; });
             BrushRing(at, 0.4f, r * 0.7f, 0.3f, PGold.Edge, PGold.Edge, p => { p.Delay = 0.05f; p.Cut0 = 0.3f; p.Cut1 = 1.22f; p.Pop = 1.3f; });
             // 둘레로 차례로 솟는 흙빛 기둥
-            int n = 9;
+            const int n = 6;
             for (int i = 0; i < n; i++)
             {
                 Vector2 p0 = at + SvGeom.FromAngle(turn + 360f / n * i) * r * 0.78f;
@@ -209,7 +223,7 @@ namespace ParryRL.Survivor
             }
             SvVfx.Light(at, r * 1.4f, PGold.Light(2.2f), 0.6f);
             var q = SvVfx.P(at, 0.12f);
-            SvVfx.Burst(SvP.Stone, q, 12 + (int)(12 * power), 5.2f, 9f, 0.48f, 1f, Color.white);
+            SvVfx.Burst(SvP.Stone, q, 10 + (int)(4 * power), 5.2f, 9f, 0.48f, 1f, Color.white);
             SvVfx.Burst(SvP.Spark, q, 24, 10f, 7f, 0.38f, 0.36f, PGold.A);
             SvVfx.Burst(SvP.Ember, q, 26, 4.5f, 6f, 0.22f, 1f, Gold);
             SvVfx.Burst(SvP.Ink, q, 9, 6.5f, 6f, 0.52f, 0.55f, Ink);
@@ -218,7 +232,7 @@ namespace ParryRL.Survivor
             if (SvPost.Instance != null) SvPost.Instance.AddShock(SvVfx.P(at), r * 1.5f, 0.8f + 0.5f * power, 0.45f);
             SvVfx.During(1f, (t, dt) =>
             {
-                int m = Mathf.RoundToInt(dt * 34f * (1f - t) + Random.value);
+                int m = Mathf.RoundToInt(dt * 14f * (1f - t) + Random.value);
                 for (int i = 0; i < m; i++) SvVfx.Emit(SvP.Ember, SvVfx.P(at + Random.insideUnitCircle * r, 0.1f), SvView.Up * Random.Range(0.8f, 2.4f), Random.Range(0.12f, 0.22f), Random.Range(0.6f, 1.1f), Gold);
             }, 0.2f);
         }
@@ -280,17 +294,20 @@ namespace ParryRL.Survivor
 
         // ---------- 부적 ----------
 
+        /// <summary>부적 · 호신부 단계 세기 (1단계 0 → 최고 1) — 무기가 매 프레임 넣는다.</summary>
+        public static float TalismanTier = 1f, OrbitTier = 1f;
+
         /// <summary>날아가는 부적 뒤의 노란 불티와 붓 꼬리 (매 프레임).</summary>
         public static void TalismanTrail(Vector2 pos, Vector2 dir, float h, ref float acc, float dt)
         {
             if (!SvVfx.Ready) return;
-            acc += dt * 46f;
+            acc += dt * 46f * (0.3f + 0.7f * TalismanTier);
             while (acc >= 1f)
             {
                 acc -= 1f;
                 var q = SvVfx.P(pos - dir * Random.Range(0f, 0.5f), h + Random.Range(-0.16f, 0.16f));
                 SvVfx.Emit(SvP.Ember, q, Flat(-dir * Random.Range(0.5f, 2f)), Random.Range(0.12f, 0.2f), Random.Range(0.25f, 0.45f), PTal.B);
-                if (Random.value < 0.3f)
+                if (Random.value < 0.3f * TalismanTier)
                     SvVfx.Wind(SvVfx.P(pos - dir * 0.7f, h), SvGeom.AngleOf(new Vector2(dir.x, dir.y * 0.77f)), new Vector2(1.5f, 0.3f), 0.2f, PTal.CoreA(0.75f), PTal.EdgeA(0.8f), SvOrder.Overhead - 2, Flat(dir * 5f));
             }
         }
@@ -300,10 +317,11 @@ namespace ParryRL.Survivor
             if (!SvVfx.Ready || Busy(16)) return;
             var q = SvVfx.P(at, h);
             SvVfx.Shape(7, q, SvView.Rotation * Quaternion.Euler(0f, 0f, Random.value * 360f), Vector2.one * 0.4f, Vector2.one * 1.7f, 0.22f, PTal.Core, PTal.Edge, SvOrder.Overhead + 5, p => { p.Grain = new Vector2(7f, 7f); p.Cut0 = 0.1f; p.Cut1 = 1.22f; p.Ink = 0.7f; p.Pop = 1.4f; });
-            SvVfx.Emit(SvP.Fork, q, Vector3.zero, 1.2f, 0.14f, PTal.A);
-            SvVfx.Burst(SvP.Spark, q, 8, 8f, 3f, 0.28f, 0.24f, PTal.A, dir, 120f);
-            SvVfx.Burst(SvP.Ember, q, 6, 3f, 3f, 0.18f, 0.6f, PTal.B);
-            SvVfx.Burst(SvP.Paper, q, 3, 3f, 3f, 0.3f, 0.8f, new Color(1f, 0.95f, 0.7f));
+            float t = TalismanTier;
+            if (t >= 0.5f) SvVfx.Emit(SvP.Fork, q, Vector3.zero, 1.2f, 0.14f, PTal.A);
+            SvVfx.Burst(SvP.Spark, q, Mathf.RoundToInt(3 + 5 * t), 8f, 3f, 0.28f, 0.24f, PTal.A, dir, 120f);
+            if (t >= 0.25f) SvVfx.Burst(SvP.Ember, q, Mathf.RoundToInt(2 + 4 * t), 3f, 3f, 0.18f, 0.6f, PTal.B);
+            if (t >= 0.5f) SvVfx.Burst(SvP.Paper, q, 3, 3f, 3f, 0.3f, 0.8f, new Color(1f, 0.95f, 0.7f));
         }
 
         /// <summary>폭렬부: 글자처럼 갈라지는 번개와 불기둥.</summary>
@@ -330,6 +348,7 @@ namespace ParryRL.Survivor
         {
             if (!SvVfx.Ready) return;
             Vector2 d = SvGeom.FromAngle(a), tan = new(-d.y, d.x);
+            dt *= 0.3f + 0.7f * OrbitTier; // 단계가 낮으면 꼬리가 옅다
             if (Random.value < dt * (pulse ? 70f : 26f))
                 SvVfx.Emit(SvP.Ember, SvVfx.P(pos - tan * 0.1f, 0.75f + Random.Range(-0.15f, 0.15f)), Flat(-tan * Random.Range(0.4f, 1.4f)) + SvView.Up * 0.4f, Random.Range(0.12f, 0.2f), Random.Range(0.35f, 0.6f), PTeal.B);
             if (Random.value < dt * (pulse ? 24f : 9f))
@@ -353,19 +372,21 @@ namespace ParryRL.Survivor
         // ---------- 방울 ----------
 
         /// <summary>놋쇠빛 소리의 고리 셋이 잇따라 퍼지고, 공기가 떨린다.</summary>
-        public static void Bell(Vector2 at, float r, bool echo)
+        /// <param name="tier">방울 단계 세기 (1단계 0 → 최고 1): 고리 1 → 3겹, 불꽃 · 별빛 · 일렁임이 붙는다.</param>
+        public static void Bell(Vector2 at, float r, bool echo, float tier = 1f)
         {
             if (!SvVfx.Ready) return;
-            for (int i = 0; i < 3; i++)
+            int rings = 1 + Mathf.RoundToInt(2f * tier);
+            for (int i = 0; i < rings; i++)
             {
                 int k = i;
-                BrushRing(at, 0.5f, r * (1.06f - 0.2f * k), 0.55f - 0.07f * k, PBrass.CoreA(1f - 0.2f * k), PBrass.EdgeA(1f - 0.15f * k), p => { p.Delay = 0.08f * k; p.Cut0 = 0.36f + 0.1f * k; p.Cut1 = 1.2f; p.Pop = 1.3f; p.Ink = 0.7f; });
+                BrushRing(at, 0.5f, r * (1.06f - 0.2f * k), 0.55f - 0.07f * k, PBrass.CoreA(1f - 0.2f * k), PBrass.EdgeA(1f - 0.15f * k), p => { p.Delay = 0.08f * k; p.Cut0 = 0.36f + 0.1f * k; p.Cut1 = 1.2f; p.Pop = 1.3f; p.Ink = 0.25f; p.FadeFrom = 0.4f; }); // 먹 테두리가 검은 얼룩으로 남지 않게 녹으며 함께 옅어진다
             }
             // 허공의 소리 고리 (머리 위에서 퍼진다)
             var q = SvVfx.P(at, 1.7f);
-            SvVfx.Shape(7, q, SvView.Rotation, Vector2.one * 0.4f, Vector2.one * 2.2f, 0.34f, PBrass.Core, PBrass.Edge, SvOrder.Overhead + 6, p => { p.Grain = new Vector2(7f, 7f); p.Cut0 = 0.2f; p.Cut1 = 1.22f; p.Ink = 0.5f; p.Pop = 1.3f; });
-            SvVfx.Emit(SvP.Star, q, Vector3.zero, 1.2f, 0.16f, PBrass.A, 0f);
-            int n = 14;
+            if (tier >= 0.4f) SvVfx.Shape(7, q, SvView.Rotation, Vector2.one * 0.4f, Vector2.one * 2.2f, 0.34f, PBrass.Core, PBrass.Edge, SvOrder.Overhead + 6, p => { p.Grain = new Vector2(7f, 7f); p.Cut0 = 0.2f; p.Cut1 = 1.22f; p.Ink = 0.5f; p.Pop = 1.3f; });
+            if (tier >= 0.7f) SvVfx.Emit(SvP.Star, q, Vector3.zero, 1.2f, 0.16f, PBrass.A, 0f);
+            int n = Mathf.RoundToInt(5 + 9 * tier);
             float turn = Random.value * 360f;
             for (int i = 0; i < n; i++)
             {
@@ -374,8 +395,8 @@ namespace ParryRL.Survivor
                 SvVfx.Emit(SvP.Ember, SvVfx.P(at + d * r * Random.Range(0.4f, 0.95f), 0.2f), SvView.Up * Random.Range(0.8f, 2f), Random.Range(0.14f, 0.24f), Random.Range(0.5f, 0.9f), PBrass.B);
             }
             SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.05f), 8, r * 2.6f, 0.3f, 0.8f, 0.4f, new Color(0.9f, 0.84f, 0.7f, 0.4f));
-            SvVfx.Light(at, r * 0.9f, PBrass.Light(0.8f), 0.4f);
-            if (SvPost.Instance != null && !echo) SvPost.Instance.AddShock(SvVfx.P(at), r, 0.45f, 0.4f);
+            SvVfx.Light(at, r * 0.9f, PBrass.Light(0.3f + 0.5f * tier), 0.4f);
+            if (SvPost.Instance != null && !echo && tier >= 0.5f) SvPost.Instance.AddShock(SvVfx.P(at), r, 0.45f, 0.4f);
         }
 
         // ---------- W 산군 ----------

@@ -207,16 +207,18 @@ namespace ParryRL.Survivor
             if (act == SvHeroAct.Giant || act == SvHeroAct.Ultimate || act == SvHeroAct.Counter || power > 1.1f) _shoutUntil = _time + duration;
         }
 
-        private bool _snap;
+        private bool _snap, _cut;
         private int _key;
 
         public void Tick(in SvHeroState s, float dt, float flipTarget)
         {
             _time += dt;
-            // 돌아서기: 종이처럼 순식간에 (0.08초)
             PickView(s, dt);
-            _flip = Mathf.MoveTowards(_flip, flipTarget, dt * 26f);
-            float flip = Mathf.Abs(_flip) < 0.12f ? (_flip < 0f ? -0.12f : 0.12f) : _flip;
+            // 돌아서기는 한 프레임에 뒤집는다 — 종이처럼 납작해지며 넘어가던 연출(0.08초)과 천·자세가 반대편으로 쓸리던 것을 뺐다
+            // (2026-12-01 교수 피드백 "방향 전환 때 촥 넘어가는 것 지우기")
+            bool turned = _flip * flipTarget < 0f;
+            _flip = flipTarget;
+            float flip = _flip;
             float face = flipTarget;
 
             // 뿌리(발)의 세계 자리 → 천 물리용 px
@@ -231,6 +233,13 @@ namespace ParryRL.Survivor
                 _velSlow = Vector2.Lerp(_velSlow, _rootVel, 1f - Mathf.Exp(-dt * 4f));
             }
             _prevRoot = _rootPx;
+            if (turned)
+            {
+                foreach (var c in _cF) c.Mirror(_rootPx.x);
+                foreach (var c in _cB) c.Mirror(_rootPx.x);
+                foreach (var c in new[] { _cTailA, _cTailB, _cRibbon, _cStrA, _cStrB, _cHair, _cPouch, _cBell }) c?.Mirror(_rootPx.x);
+                _cut = true; // 자세도 이어 붙이지 않고 새 쪽에서 바로 시작
+            }
 
             Compose(s, dt, face);
             Draw(s, dt, flip, face);
@@ -245,8 +254,8 @@ namespace ParryRL.Survivor
             var want = SvHeroView.Quarter;
             if (!big)
             {
-                // 서서 치고 던질 때는 노린 쪽, 움직일 때는 가는 쪽
-                Vector2 look = aim || _act is SvHeroAct.Swing or SvHeroAct.Throw && s.Move.sqrMagnitude < 0.01f ? _actDir : s.Diving ? s.DiveDir : s.Facing;
+                // 자동 공격(휘두르기 · 던지기)은 몸을 뒤·앞으로 돌리지 않고 가던 쪽 그림 그대로 (칠 때마다 빙글 돌던 것을 뺐다, 2026-12-01)
+                Vector2 look = aim ? _actDir : s.Diving ? s.DiveDir : s.Facing;
                 float a = Mathf.Atan2(look.y, Mathf.Max(0.0001f, Mathf.Abs(look.x))) * Mathf.Rad2Deg;
                 // 지금 그림 쪽으로 조금 붙잡아 두어 경계에서 깜빡이지 않게
                 float b = _view == SvHeroView.Back ? 62f : 70f, q = _view is SvHeroView.BackQuarter or SvHeroView.Back ? 14f : 22f, f = _view == SvHeroView.Front ? -62f : -70f;
@@ -401,6 +410,7 @@ namespace ParryRL.Survivor
                 _snap = false;
                 for (int i = 0; i < N; i++) _off[i] = i == YAW ? Mathf.DeltaAngle(_raw[i], _last[i]) : _last[i] - _raw[i];
             }
+            if (_cut) { _cut = false; System.Array.Clear(_off, 0, N); }
             float decay = Mathf.Exp(-dt * 30f);
             for (int i = 0; i < N; i++)
             {

@@ -238,6 +238,8 @@ PIECES = [
     ('corewin', 'ui/core_window.png', 2, 'Ui', 1024, 'autogreen'),
     ('coreicon', 'ui/core_icons.png', 15, 'Ui', 256),
     ('iconleap', 'ui/skill_icon_leap.png', 1, 'Ui', 256),
+    ('iconult', 'ui/skill_icon_ult.png', 1, 'Ui', 256),  # 2026-12-01 귀문봉인
+    ('iconkills', 'ui/icon_kills.png', 1, 'Ui', 128),  # 2026-12-01 처치 수
     ('riceball', 'items/riceball.png', 1, 'Fx', 384),
 ]
 
