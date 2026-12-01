@@ -43,17 +43,21 @@ namespace ParryRL.Survivor
         [SerializeField] private float keeperHpMul = 1.5f, keeperScale = 1.3f;
 
         [Header("꼬마 도깨비 떼 (가안)")]
-        [SerializeField] private float firstPack = 150f;
+        [SerializeField] private float firstPack = 80f; // 2026-12-01 사용자 결정 "몹 종류가 다양해지는 때를 앞당기기" (전 150, 가안)
         [SerializeField] private float packInterval = 15f;
         [SerializeField] private Vector2Int packSize = new(5, 7);
 
+        [Header("도깨비불 (가안)")]
+        [Tooltip("도깨비불이 섞이기 시작하는 시각(초) — 2026-12-01 앞당김 (전 120)")]
+        [SerializeField] private float fireFrom = 40f;
+
         [Header("달걀귀신 (가안)")]
-        [SerializeField] private float dalgyalFrom = 240f;
+        [SerializeField] private float dalgyalFrom = 140f; // 2026-12-01 앞당김 (전 240, 가안)
         [SerializeField] private float dalgyalMaxShare = 0.15f;
 
         [Header("스탯")]
         [Tooltip("퇴마사가 빨라진 만큼 잡몹 걸음도 올린다 (가안)")]
-        [SerializeField] private float mobSpeedMul = 1.15f;
+        [SerializeField] private float mobSpeedMul = 1f; // 2026-12-01 "이동 속도가 너무 빠르다" (전 1.15)
         [Tooltip("정예 체력이 이 시간(초)마다 기본만큼 더 늘어난다")]
         [SerializeField] private float hpDoubleTime = 240f;
         [Tooltip("잡몹 체력 배율 (x = 초, y = 배율, 사이는 직선) — 처음 1분은 한 방, 2분부터 단단하게, 후반은 무기 성장이 앞지르게 (2026-11-25 사용자 결정 B안 + 봇 점검 뒤 \"처음 1분은 한 방\", 가안)")]
@@ -260,10 +264,11 @@ namespace ParryRL.Survivor
             return n;
         }
 
-        private SvEnemyKind PickKind()
+        /// <summary>잡몹 종류 고르기 (시각에 따라 도깨비불 · 달걀귀신이 섞인다). 테스트가 부를 수 있게 공개.</summary>
+        public SvEnemyKind PickKind()
         {
             float t = SvGame.Elapsed;
-            float fire = t < 120f ? 0f : Mathf.Min(0.35f, (t - 120f) / 400f + 0.12f);
+            float fire = t < fireFrom ? 0f : Mathf.Min(0.35f, (t - fireFrom) / 400f + 0.12f);
             float ghost = t < dalgyalFrom ? 0f : Mathf.Min(dalgyalMaxShare, 0.05f + (t - dalgyalFrom) / 600f);
             float r = Random.value;
             if (r < ghost) return SvEnemyKind.Dalgyal;
