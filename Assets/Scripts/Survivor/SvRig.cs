@@ -326,6 +326,16 @@ namespace ParryRL.Survivor
             _alive = true;
         }
 
+        /// <summary>세로축 x = axis를 기준으로 좌우를 뒤집는다 (돌아설 때 천이 반대편으로 쓸려 넘어가지 않게, 움직임도 함께 뒤집힌다).</summary>
+        public void Mirror(float axis)
+        {
+            for (int i = 0; i < P.Length; i++)
+            {
+                P[i].x = 2f * axis - P[i].x;
+                _prev[i].x = 2f * axis - _prev[i].x;
+            }
+        }
+
         /// <summary>restDeg = 뿌리에서 뻗는 쉬는 방향 (도, 세계 기준). flip = 쉬는 굽음의 좌우.</summary>
         public void Step(float dt, Vector2 anchor, float restDeg, Vector2 wind, float flip = 1f)
         {
