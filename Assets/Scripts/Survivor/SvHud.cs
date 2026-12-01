@@ -55,7 +55,7 @@ namespace ParryRL.Survivor
 
         private class Card
         {
-            public Image Bg, Icon, Mask, Back, Frame, Emblem, Stamp, Ribbon, Halo;
+            public Image Bg, Icon, Mask, Back, Frame, Emblem, Stamp, Ribbon, Halo, IconGlow;
             public Text Glyph, Kind, Name, Desc, Key, StampText;
             public RectTransform[] Pips;
             public SvItem Item;
@@ -695,6 +695,10 @@ namespace ParryRL.Survivor
                 UiKit.Place(c.Halo.rectTransform, new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 400f, -10f), new Vector2(560f, 760f));
                 c.Halo.transform.SetSiblingIndex(btn.transform.GetSiblingIndex());
                 c.Halo.gameObject.SetActive(false);
+                // 아이콘 뒤 빛 (고른 카드만) — 장식은 누르고 빛은 아이콘에만 (2026-12-01 교수 피드백 "시선이 아이콘·글씨에 꽂히게")
+                c.IconGlow = UiKit.Image("IconGlow", bg.rectTransform, Color.white);
+                c.IconGlow.sprite = SvSprites.GlowRing; // 가운데가 빈 고리 — 두꺼운 틀 바깥으로만 번진다
+                c.IconGlow.raycastTarget = false;
                 // 아이콘: 틀 모양대로 오려 낸다 (네모 / 둥근) — 그 위에 놋쇠·옥·나무 틀
                 c.Mask = UiKit.Image("IconMask", bg.rectTransform, Color.white);
                 c.Mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
@@ -723,7 +727,7 @@ namespace ParryRL.Survivor
                 c.StampText.text = "新";
                 c.StampText.color = new Color(0.95f, 0.9f, 0.8f);
                 // 족자 위 글자는 테두리 없이 (밝은 비단·한지 위에서 먹 테두리가 번져 보인다)
-                c.Name = UiKit.Text("Name", bg.rectTransform, 48, TextAnchor.MiddleCenter, outline: false);
+                c.Name = UiKit.Text("Name", bg.rectTransform, 52, TextAnchor.MiddleCenter, outline: false);
                 c.Desc = UiKit.Text("Desc", bg.rectTransform, 24, TextAnchor.UpperCenter, outline: false);
                 c.Desc.horizontalOverflow = HorizontalWrapMode.Wrap;
                 // 단계 구슬 (무기 8 · 비급 5 · 맑은 방울·되받아치기 3)
@@ -773,14 +777,15 @@ namespace ParryRL.Survivor
                     // S8 족자는 창이 조금 아래 (위에서 22~48%)
                     Aspect = a != null && a.cardCore != null ? 0.652f : 0.64f, WindowY = a != null && a.cardCore != null ? 0.345f : 0.355f,
                     WindowW = a != null && a.cardCore != null ? 0.44f : 0.47f, NameY = 0.56f, DescY = 0.68f, PipY = 0.86f, KeyY = 0.9f,
-                    NameCol = new Color(1f, 0.7f, 0.95f), DescCol = cream,
+                    NameCol = new Color(1f, 0.84f, 0.97f), DescCol = new Color(0.97f, 0.9f, 0.74f, 0.78f),
                 },
                 // 기술 수련: S14 남빛 족자(card_skill), 없으면 무기 족자를 남빛으로 물들여 쓴다 (ShowCards)
                 SvItemKind.Weapon or SvItemKind.Skill => new CardLook
                 {
                     Scroll = kind == SvItemKind.Skill && a != null && a.cardSkill != null ? a.cardSkill : a?.cardWeapon, Frame = a?.frameWeapon, Emblem = Em(0), Pip = a?.pipGold, Round = false,
                     Aspect = 0.64f, WindowY = 0.355f, WindowW = 0.47f, NameY = 0.545f, DescY = 0.67f, PipY = 0.855f, KeyY = 0.915f,
-                    NameCol = new Color(1f, 0.85f, 0.5f), DescCol = cream,
+                    // 이름은 금빛 장식과 섞이지 않게 밝은 미색, 설명은 한 단계 옅게
+                    NameCol = new Color(1f, 0.96f, 0.86f), DescCol = new Color(0.97f, 0.9f, 0.74f, 0.78f),
                 },
                 SvItemKind.Passive => new CardLook
                 {
@@ -860,6 +865,8 @@ namespace ParryRL.Survivor
                 UiKit.Place(c.Mask.rectTransform, new Vector2(0.5f, 1f), At(look.WindowY) + new Vector2(0f, win * 0.4f), new Vector2(win * 0.8f, win * 0.8f));
                 c.Mask.sprite = look.Round ? SvSprites.Circle : SvSprites.White;
                 UiKit.Place(c.Frame.rectTransform, new Vector2(0.5f, 1f), At(look.WindowY) + new Vector2(0f, win * 0.54f), new Vector2(win * 1.08f, win * 1.08f));
+                UiKit.Place(c.IconGlow.rectTransform, new Vector2(0.5f, 1f), At(look.WindowY) + new Vector2(0f, win * 1.2f), new Vector2(win * 2.4f, win * 2.4f));
+                c.IconGlow.color = GlowFor(item.Kind);
                 c.Frame.sprite = look.Frame;
                 c.Frame.enabled = look.Frame != null;
                 c.Emblem.sprite = look.Emblem;
@@ -903,6 +910,15 @@ namespace ParryRL.Survivor
 
         private float _cardsShownAt;
 
+        /// <summary>아이콘 뒤 빛 색 (종류마다).</summary>
+        private static Color GlowFor(SvItemKind kind) => kind switch
+        {
+            SvItemKind.Core => new Color(1f, 0.6f, 0.95f, 0.9f),
+            SvItemKind.Passive => new Color(0.6f, 1f, 0.92f, 0.85f),
+            SvItemKind.Heal => new Color(1f, 0.88f, 0.62f, 0.85f),
+            _ => new Color(1f, 0.88f, 0.6f, 0.8f),
+        };
+
         /// <summary>카드가 떠 있는 동안: 이번에 오를 단계 구슬이 숨 쉬듯 반짝인다.</summary>
         private void AnimateCards()
         {
@@ -911,6 +927,7 @@ namespace ParryRL.Survivor
             foreach (var c in _cards)
             {
                 if (!c.Bg.gameObject.activeSelf || c.Item == null) continue;
+                if (c.IconGlow != null && c.IconGlow.enabled) c.IconGlow.rectTransform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(t * 2.5f));
                 if (c.Item.Kind == SvItemKind.Core)
                 {
                     // 핵심 비급: 뒤의 자줏빛 빛무리가 천천히 숨 쉰다
@@ -941,8 +958,13 @@ namespace ParryRL.Survivor
                 // 고른 카드는 크게 + 밝게, 나머지는 살짝 어둡게 (어둡게 할 때 글자·틀도 같이 — 그룹 색)
                 var g = _cards[k].Bg.GetComponent<CanvasGroup>();
                 if (g == null) g = _cards[k].Bg.gameObject.AddComponent<CanvasGroup>();
-                g.alpha = on ? 1f : 0.78f;
-                _cards[k].Bg.color = _cards[k].Bg.sprite != null ? (on ? Color.white : new Color(0.62f, 0.62f, 0.62f)) : _cards[k].Bg.color;
+                g.alpha = on ? 1f : 0.62f;
+                // 족자·틀·배지는 한 단계 눌러 두고(고른 카드도), 아이콘·이름은 그대로 밝게 — 시선이 장식이 아니라 아이콘·글씨로
+                var c = _cards[k];
+                c.Bg.color = c.Bg.sprite != null ? (on ? new Color(0.74f, 0.74f, 0.74f) : new Color(0.46f, 0.46f, 0.46f)) : c.Bg.color;
+                c.Frame.color = on ? new Color(0.68f, 0.68f, 0.68f) : new Color(0.5f, 0.5f, 0.5f);
+                c.Emblem.color = new Color(1f, 1f, 1f, on ? 0.8f : 0.5f);
+                if (c.IconGlow != null) c.IconGlow.enabled = on;
                 _cards[k].Bg.rectTransform.localScale = Vector3.one * (on ? 1.06f : 0.95f);
             }
         }

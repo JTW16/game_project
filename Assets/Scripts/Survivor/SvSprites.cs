@@ -71,6 +71,10 @@ namespace ParryRL.Survivor
         /// <summary>바닥에 깔리는 빛 웅덩이 (가운데가 밝고 바깥으로 부드럽게 사라지는 원, 지름 1유닛).</summary>
         public static Sprite Glow => _glow ??= MakeRadial(128, r => Mathf.Pow(Mathf.Clamp01(1f - r), 2.2f), "SvGlow");
 
+        /// <summary>가운데가 빈 빛 고리 (반지름 0.55 언저리가 가장 밝고 바깥으로 옅어진다) — 틀에 가려지지 않는 둘레 빛.</summary>
+        public static Sprite GlowRing => _glowRing ??= MakeRadial(128, r => r < 0.5f ? Mathf.SmoothStep(0f, 1f, r / 0.5f) : Mathf.Pow(Mathf.Clamp01((1f - r) / 0.5f), 1.6f), "SvGlowRing");
+        private static Sprite _glowRing;
+
         /// <summary>경험치 보석 (마름모, 지름 1유닛).</summary>
         public static Sprite Gem
         {
