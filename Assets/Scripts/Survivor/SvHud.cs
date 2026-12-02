@@ -49,6 +49,8 @@ namespace ParryRL.Survivor
         private Text _momentumName;
         private Ability _slam, _dash, _parry, _ult, _tiger, _shaman, _giant, _leap;
         private Image _ultFill, _bannerBg, _popupBack, _killIcon;
+        private CanvasGroup _group;
+        private Image _momentumFrame;
         private RectTransform _gateRow;
         private readonly List<Image> _gatePips = new();
         private int _momStage;
@@ -58,6 +60,8 @@ namespace ParryRL.Survivor
         private readonly List<SvEnemy> _bigs = new();
 
         public SvMinimap Minimap { get; private set; }
+        /// <summary>미니맵을 만들지 (기본 끔 — 2026-12-03 교수 피드백).</summary>
+        public static bool ShowMinimap = false;
 
         private class Card
         {
@@ -67,6 +71,7 @@ namespace ParryRL.Survivor
             public SvItem Item;
             public int Lv;
             public CanvasGroup Group;
+            public float SelAlpha = 1f;
             public float BaseY;
         }
 
@@ -99,6 +104,7 @@ namespace ParryRL.Survivor
             Canvas = GetComponent<Canvas>();
             Canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             Canvas.sortingOrder = 100;
+            _group = gameObject.AddComponent<CanvasGroup>();
             var scaler = GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920, 1080);
@@ -158,7 +164,8 @@ namespace ParryRL.Survivor
             _help.text = "F2 디버그 끄기 · F4 판정 보기 · F5 적 200마리\nF6 정예 부르기 · F7 보스 부르기 · F8 다음 경으로";
 
             BuildBuildSlots();
-            Minimap = SvMinimap.Create(_root, _art);
+            // 미니맵은 2026-12-03 교수 피드백 "없애라"로 뺐다 — 길 찾기는 화면 가장자리 화살표(정예 · 보스 · 귀문)가 맡는다
+            if (ShowMinimap) Minimap = SvMinimap.Create(_root, _art);
 
             // 가운데 아래, 기술 칸 바로 위: 체력 바 (먹 테두리 + 옥빛 채움, 숫자는 바 안에) — 눈이 가장 자주 가는 곳 (사용자 피드백 2026-11-10)
             var hpEdge = UiKit.Image("HpEdge", _root, new Color(0.02f, 0.02f, 0.02f, 0.9f));
@@ -203,6 +210,7 @@ namespace ParryRL.Survivor
                     if (_art.momentumFill != null) { _momentum[i].sprite = _art.momentumFill; }
                 }
                 var mf = UiKit.Image("MomentumFrame", _root, Color.white);
+                _momentumFrame = mf;
                 mf.sprite = _art.momentumFrame; mf.preserveAspect = true; mf.raycastTarget = false;
                 UiKit.Place(mf.rectTransform, new Vector2(0.5f, 0f), new Vector2(0f, 158f), new Vector2(330f, 43f)); // 체력 바(118~152) 바로 위
             }
@@ -809,6 +817,12 @@ namespace ParryRL.Survivor
             name.text = "불가살이";
             name.color = Color.white;
             name.fontStyle = FontStyle.Bold;
+            name.fontSize = 26;
+            // 채움 막대의 밝은 끝 위에서도 읽히게 먹 그림자 (첫 글자가 빛에 묻혀 보였다 — 2026-12-03)
+            var sh = name.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.9f);
+            sh.effectDistance = new Vector2(2f, -2f);
+            name.transform.SetAsLastSibling();
             _bossName = name;
             _bossFillColor = _bossFill.color;
             _bossRoot.gameObject.SetActive(false);
@@ -972,7 +986,7 @@ namespace ParryRL.Survivor
                 {
                     Scroll = a?.cardPassive, Frame = a?.framePassive, Emblem = Em(1), Pip = a?.pipJade, Round = true,
                     Aspect = 0.555f, WindowY = 0.29f, WindowW = 0.5f, NameY = 0.455f, DescY = 0.58f, PipY = 0.765f, KeyY = 0.955f,
-                    NameCol = new Color(0.08f, 0.22f, 0.24f), DescCol = new Color(0.1f, 0.16f, 0.2f),
+                    NameCol = new Color(0.03f, 0.13f, 0.15f), DescCol = new Color(0.06f, 0.1f, 0.13f), // 옥빛 비단 위 — 더 진하게 (12-03 대비)
                 },
                 _ => new CardLook
                 {
@@ -1125,7 +1139,7 @@ namespace ParryRL.Survivor
                 if (cc.Group == null) continue;
                 float e = Mathf.Clamp01((t - CardStagger * ci) / CardRise);
                 float k = 1f - (1f - e) * (1f - e) * (1f - e);
-                cc.Group.alpha = k;
+                cc.Group.alpha = k * cc.SelAlpha;
                 var rt = cc.Bg.rectTransform;
                 rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, cc.BaseY - 70f * (1f - k));
             }
@@ -1163,10 +1177,15 @@ namespace ParryRL.Survivor
                 // 고른 카드는 크게 + 밝게, 나머지는 살짝 어둡게 (어둡게 할 때 글자·틀도 같이 — 그룹 색)
                 var g = _cards[k].Bg.GetComponent<CanvasGroup>();
                 if (g == null) g = _cards[k].Bg.gameObject.AddComponent<CanvasGroup>();
-                g.alpha = on ? 1f : 0.62f;
+                bool light0 = _cards[k].Item != null && (_cards[k].Item.Kind == SvItemKind.Passive || _cards[k].Item.Kind == SvItemKind.Heal);
+                _cards[k].SelAlpha = on ? 1f : light0 ? 0.9f : 0.62f; // 밝은 종이는 비치면 어두운 바탕에 회색으로 바랜다
+                g.alpha = _cards[k].SelAlpha * (_cards[k].Group == g ? Mathf.Clamp01((Time.unscaledTime - _cardsShownAt - CardStagger * k) / CardRise) : 1f);
                 // 족자·틀·배지는 한 단계 눌러 두고(고른 카드도), 아이콘·이름은 그대로 밝게 — 시선이 장식이 아니라 아이콘·글씨로
                 var c = _cards[k];
-                c.Bg.color = c.Bg.sprite != null ? (on ? new Color(0.74f, 0.74f, 0.74f) : new Color(0.46f, 0.46f, 0.46f)) : c.Bg.color;
+                // 밝은 종이(비급 옥빛 비단 · 회복 한지)는 어둡게 누르면 진한 글씨와 같은 밝기가 되어 묻힌다 — 밝은 종이는 조금만 (2026-12-03)
+                bool lightPaper = c.Item != null && (c.Item.Kind == SvItemKind.Passive || c.Item.Kind == SvItemKind.Heal);
+                float paper = lightPaper ? (on ? 0.95f : 0.82f) : (on ? 0.74f : 0.46f);
+                c.Bg.color = c.Bg.sprite != null ? new Color(paper, paper, paper) : c.Bg.color;
                 c.Frame.color = on ? new Color(0.68f, 0.68f, 0.68f) : new Color(0.5f, 0.5f, 0.5f);
                 c.Emblem.color = new Color(1f, 1f, 1f, on ? 0.8f : 0.5f);
                 if (c.IconGlow != null) c.IconGlow.enabled = on;
@@ -1302,6 +1321,8 @@ namespace ParryRL.Survivor
             var p = SvPlayer.Instance;
             AnimateCards();
             UpdateFly();
+            // 판이 끝나면(결과 화면) 체력 바 · 기술 줄 등 HUD를 빠르게 걷는다 — 결과 단추와 겹쳐 보였다 (2026-12-03)
+            if (_group != null) _group.alpha = Mathf.MoveTowards(_group.alpha, g != null && g.Over ? 0f : 1f, Time.unscaledDeltaTime * 6f);
             if (g == null || p == null) return;
             var prog = g.Progress;
             SetFill(_expFill, prog.Exp / (float)prog.ExpToNext);
@@ -1351,6 +1372,12 @@ namespace ParryRL.Survivor
                 }
                 // 이름은 단계가 바뀐 순간에만 잠깐 (늘 떠 있으면 글이 많아 보였다)
                 if (mo.Stage != _momStage) { _momStage = mo.Stage; _momAt = Time.unscaledTime; }
+                // 기세가 비어 있으면 틀을 흐리게 (빈 세 칸 틀이 늘 떠 있었다 — 2026-12-03)
+                if (_momentumFrame != null)
+                {
+                    float want = mo.Value > 0.01f ? 1f : 0.35f;
+                    var mc0 = _momentumFrame.color; mc0.a = Mathf.MoveTowards(mc0.a, want, Time.unscaledDeltaTime * 3f); _momentumFrame.color = mc0;
+                }
                 float ma = Mathf.Clamp01(1.6f - (Time.unscaledTime - _momAt));
                 _momentumName.text = mo.Stage > 0 ? SvMomentum.Names[mo.Stage] : "";
                 var mc = mo.Stage >= 3 ? new Color(0.9f, 1f, 0.97f) : new Color(0.6f, 0.92f, 0.82f);

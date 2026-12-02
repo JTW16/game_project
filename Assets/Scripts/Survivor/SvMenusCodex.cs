@@ -173,11 +173,27 @@ namespace ParryRL.Survivor
                     var slot = UiKit.Image("Core", box, new Color(0.16f, 0.06f, 0.16f, 0.6f));
                     UiKit.Place(slot.rectTransform, new Vector2(0f, 1f), new Vector2(x, -6f), new Vector2(bw - 10f, h - 12f));
                     CodexIcon(slot.rectTransform, c, new Vector2(8f, -8f), 52f, CodexCore);
-                    Label(slot.rectTransform, c.Name, 24, new Vector2(0f, 1f), new Vector2(68f, -6f), new Vector2(bw - 90f, 30f), TextAnchor.UpperLeft, new Color(1f, 0.8f, 0.96f));
-                    var d = Label(slot.rectTransform, c.Levels[0], 19, new Vector2(0f, 1f), new Vector2(68f, -36f), new Vector2(bw - 84f, h - 46f), TextAnchor.UpperLeft, new Color(0.9f, 0.88f, 0.82f));
+                    Label(slot.rectTransform, c.Name, 24, new Vector2(0f, 1f), new Vector2(68f, -8f), new Vector2(bw - 90f, 30f), TextAnchor.UpperLeft, new Color(1f, 0.8f, 0.96f));
+                    // 한 줄 요약(설명 첫 문장)만, 전체는 마우스를 올리면 (빽빽한 세 줄 설명이 상자마다 있었다 — 2026-12-03)
+                    var d = Label(slot.rectTransform, FirstSentence(c.Levels[0]), 20, new Vector2(0f, 1f), new Vector2(68f, -40f), new Vector2(bw - 84f, 26f), TextAnchor.UpperLeft, new Color(0.9f, 0.88f, 0.82f));
                     d.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    d.verticalOverflow = VerticalWrapMode.Truncate;
+                    string full = $"<size=26><b>{c.Name}</b></size>\n<color=#d8d0c0>{c.Levels[0]}</color>";
+                    SvHover.Attach(slot, () => full);
                 }
             }
+        }
+
+        /// <summary>설명의 첫 문장 ("." · " — " 앞까지).</summary>
+        private static string FirstSentence(string s)
+        {
+            int cut = s.Length;
+            foreach (var mark in new[] { ". ", " — ", " · " })
+            {
+                int i = s.IndexOf(mark, System.StringComparison.Ordinal);
+                if (i > 6 && i < cut) cut = i;
+            }
+            return s.Substring(0, cut).TrimEnd('.');
         }
 
         // ---------- 그리기 도우미 ----------

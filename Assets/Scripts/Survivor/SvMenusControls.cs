@@ -51,8 +51,32 @@ namespace ParryRL.Survivor
                 if (keySprite != null) chip.rectTransform.sizeDelta = new Vector2(52f * keySprite.rect.width / keySprite.rect.height, 52f);
                 chip.rectTransform.pivot = new Vector2(1f, 1f);
                 chip.rectTransform.anchoredPosition = new Vector2(-100f, y); // 키 + 설명 한 덩어리가 화면 가운데에
-                var k = Label(chip.rectTransform, ControlRows[i].Key, 24, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(chip.rectTransform.sizeDelta.x, 46f), TextAnchor.MiddleCenter, new Color(0.1f, 0.08f, 0.07f));
-                k.fontStyle = FontStyle.Bold;
+                bool arrows = ControlRows[i].Key.Contains("←") && _art != null && SurvivorArt.Ok(_art.keycaps) && _art.keycaps.Length >= 7;
+                if (arrows)
+                {
+                    // 방향키는 글자 대신 화살표 키 그림 넷 (← ↑ ↓ →) — 한 칸에 글자 넷을 넣으면 양끝이 잘렸다 (2026-12-03)
+                    chip.color = Color.clear;
+                    int[] order = { 4, 2, 5, 6 };
+                    for (int a = 0; a < 4; a++)
+                    {
+                        var key = UiKit.Image("Arrow", chip.rectTransform, Color.white);
+                        key.sprite = _art.keycaps[order[a]];
+                        key.preserveAspect = true;
+                        key.raycastTarget = false;
+                        key.rectTransform.anchorMin = key.rectTransform.anchorMax = new Vector2(1f, 0.5f);
+                        key.rectTransform.pivot = new Vector2(1f, 0.5f);
+                        key.rectTransform.sizeDelta = new Vector2(48f, 48f);
+                        key.rectTransform.anchoredPosition = new Vector2(-(3 - a) * 50f, 0f);
+                    }
+                }
+                else
+                {
+                    // 키 글자는 테두리 없이 (어두운 글자에 검은 테두리가 번져 깨져 보였다 — 2026-12-03)
+                    var k = Label(chip.rectTransform, ControlRows[i].Key, 22, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(chip.rectTransform.sizeDelta.x, 46f), TextAnchor.MiddleCenter, new Color(0.12f, 0.09f, 0.07f));
+                    k.fontStyle = FontStyle.Bold;
+                    foreach (var o in k.GetComponents<Outline>()) Object.Destroy(o);
+                    foreach (var o in k.GetComponents<Shadow>()) Object.Destroy(o);
+                }
                 Label(_controls, ControlRows[i].Action, 28, new Vector2(0.5f, 1f), new Vector2(170f, y), new Vector2(480f, 46f), TextAnchor.MiddleLeft, new Color(0.92f, 0.9f, 0.84f));
             }
             _controlsFoot = Label(_controls, "아무 키나 누르세요", 24, new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(800f, 40f), TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.6f));
@@ -96,8 +120,8 @@ namespace ParryRL.Survivor
         /// <summary>시작 버튼: 처음이면 조작법을 먼저 보여 준다.</summary>
         private void StartFromMenu()
         {
-            if (!ControlsSeen) ShowControls(() => Game?.StartRun());
-            else Game?.StartRun();
+            if (!ControlsSeen) ShowControls(() => ShowLoading(() => Game?.StartRun()));
+            else ShowLoading(() => Game?.StartRun());
         }
     }
 }

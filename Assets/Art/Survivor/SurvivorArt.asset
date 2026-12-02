@@ -755,6 +755,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: fc2648faafa481f4f94116482cc897f1, type: 3}
   - {fileID: 21300000, guid: 85457805dc3ac7e4f86d7961f63d2d4b, type: 3}
   - {fileID: 21300000, guid: 0e717b5600ad9334a9b22f68c4e09b43, type: 3}
+  loading: {fileID: 21300000, guid: 6af6422f089cc0b4f8cd926ca88597e7, type: 3}
   hpBarFrame: {fileID: 21300000, guid: e77904a98255822489d50ce180ddb01a, type: 3}
   hpBarFill: {fileID: 21300000, guid: 3b9f8923e8cefda4ca3ce54dfe728469, type: 3}
   gateArrow: {fileID: 21300000, guid: 49917ec53e780e540907d6fd64a56b53, type: 3}

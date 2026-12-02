@@ -247,6 +247,7 @@ namespace ParryRL.EditorTools
             art.codexTile = cx.Length > 0 ? cx[0] : null; art.codexTab = cx.Length > 1 ? cx[1] : null; art.codexTabOn = cx.Length > 2 ? cx[2] : null;
             art.gateArrow = Frames(ui, "gatearrow_").FirstOrDefault();
             art.logo = Frames(ui, "logo_").FirstOrDefault();
+            art.loading = Frames(ui, "loading_").FirstOrDefault();
             art.itemRiceball = Frames(fx, "riceball_").FirstOrDefault();
             art.fxSummon = Frames(fx, "summon_");
             art.fxWard = Frames(fx, "ward_");

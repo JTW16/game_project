@@ -194,7 +194,6 @@ namespace ParryRL.Tests
                 Assert.AreEqual(1, SvPickup.RiceballCount, "잡몹이 주먹밥을 떨군다");
                 yield return Wait(1f);
                 Assert.AreEqual(1, SvPickup.RiceballCount, "체력이 가득하면 밟아도 먹지 않는다");
-                Assert.AreEqual(1, Game.Hud.Minimap.RiceDots, "미니맵에 점");
                 yield return Capture("survivor_riceball");
                 // 떨어질 때 무작위로 튀므로 퇴마사를 주먹밥 위로 옮긴다
                 var rice = SvPickup.Live.Find(x => x.Kind == SvPickupKind.Riceball);
@@ -733,6 +732,7 @@ namespace ParryRL.Tests
             Assert.IsTrue(Game.Over && Game.Won, "보스를 쓰러뜨리면 승리");
             Assert.AreEqual("victory", Player.Pose, "승리 동작");
             Assert.IsTrue(Game.Hud.ResultShown);
+            yield return WaitReal(0.6f); // 결과 화면이 나타나고 HUD가 걷히는 동안
             yield return Capture("survivor_result_win");
         }
 
@@ -1325,6 +1325,29 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
+        public IEnumerator Loading_Screen_Shows_Then_Clears()
+        {
+            var menus = Game.Hud.Menus;
+            bool started = false;
+            // 기본은 꺼져 있어 바로 넘어간다
+            menus.ShowLoading(() => started = true);
+            Assert.IsTrue(started, "꺼져 있으면 곧바로 판을 연다");
+            Assert.IsFalse(menus.LoadingShown);
+            started = false;
+            SvMenus.LoadingEnabled = true;
+            menus.ShowLoading(() => started = true);
+            Assert.IsTrue(menus.LoadingShown, "불러오는 화면이 뜬다");
+            yield return WaitReal(0.5f);
+            Assert.IsFalse(started, "다 보여 주기 전에는 판을 열지 않는다 (컷신이 덮지 않게)");
+            yield return Capture("survivor_loading");
+            yield return WaitReal(SvMenus.LoadingHold);
+            Assert.IsTrue(started, "보여 준 뒤 판을 연다");
+            yield return WaitReal(0.6f);
+            Assert.IsFalse(menus.LoadingShown, "잠깐 뒤 걷힌다");
+            SvMenus.LoadingEnabled = false;
+        }
+
+        [UnityTest]
         public IEnumerator Settings_Every_Row_Works()
         {
             // 2026-12-02 "설정 하나하나 눌러보기": 모든 값 줄을 ◀ ▶로 바꿔 보고, 꺼진 줄은 안 바뀌는지, 다시 열어도 그대로인지
@@ -1714,14 +1737,14 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
-        public IEnumerator Field_Has_An_Edge_With_Forest_Ward_And_Minimap()
+        public IEnumerator Field_Has_An_Edge_With_Forest_Ward()
         {
             Game.Weapons.enabled = false;
             var edge = SvBoundary.Instance;
             Assert.IsNotNull(edge, "들판 끝이 세워져 있다");
             Assert.Greater(edge.ForestCount, 50, "숲 담");
             Assert.Greater(edge.WardCount, 50, "결계 금줄·말뚝");
-            Assert.IsNotNull(Game.Hud.Minimap, "미니맵");
+            Assert.IsNull(Game.Hud.Minimap, "미니맵은 없앴다 (2026-12-03 교수 피드백)");
             // 적은 들판 안에서만 나온다
             for (int i = 0; i < 40; i++)
                 Assert.IsTrue(SvBounds.Inside(Game.Spawner.RingPoint(new Vector2(SvBounds.Half - 2f, SvBounds.Half - 2f)), 0.99f), "가장자리에서도 안쪽에 나온다");
@@ -1732,11 +1755,8 @@ namespace ParryRL.Tests
             Player.TryMove(Vector2.zero);
             Assert.LessOrEqual(Player.Position.x, SvBounds.Half - 0.49f);
             Assert.LessOrEqual(Player.Position.y, SvBounds.Half - 0.49f);
-            Assert.Greater(Game.Hud.Minimap.PlayerDot.x, 55f, "미니맵의 퇴마사도 모서리에");
-            Assert.Greater(Game.Hud.Minimap.PlayerDot.y, 55f);
             SpawnAt(SvEnemyKind.Elite, new Vector2(-4f, -3f));
             yield return Wait(0.2f);
-            Assert.AreEqual(1, Game.Hud.Minimap.EliteDots, "정예가 미니맵에 찍힌다");
             yield return Capture("survivor_edge_top");
             Teleport(new Vector2(-30f, -SvBounds.Half + 2f));
             Player.TryMove(Vector2.down);
