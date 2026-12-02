@@ -247,7 +247,7 @@ PIECES = [
     ('gatearrow', 'ui2/gate_arrow.png', 1, 'Ui', 256, 'magenta'),
     ('momentum', 'ui2/momentum.png', 2, 'Ui', 1024, 'magenta'),
     ('codexui', 'ui2/codex_ui.png', 3, 'Ui', 1024, 'magenta'),
-    ('keycap', 'ui2/keycaps.png', 7, 'Ui', 512, 'magenta'),
+    ('keycap', 'ui2/keycaps.png', 7, 'Ui', 256, 'magenta'),  # 표시 크기(높이 52)에 가깝게 미리 줄여 둔다
     ('logo', 'ui2/logo.png', 1, 'Ui', 1024, 'magenta', 41),
     ('icon2b', 'ui2/passive_icons.png', 10, 'Ui', 256, 'magenta'),
     ('cursor', 'ui2/cursor.png', 2, 'Ui', 64, 'magenta'),

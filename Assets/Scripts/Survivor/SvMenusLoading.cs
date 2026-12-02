@@ -16,7 +16,7 @@ namespace ParryRL.Survivor
         public bool LoadingShown => _loading != null && _loading.gameObject.activeSelf;
 
         /// <summary>보여 주는 시간 (가안) — 팁 한 줄을 읽을 만큼.</summary>
-        public static float LoadingHold = 1.1f;
+        public static float LoadingHold = 2.4f; // 12-03 플레이 "너무 빨라 하나도 안 보임" — 1.1초에서 늘림 (가안)
 
         private static readonly string[] Tips =
         {
@@ -66,9 +66,11 @@ namespace ParryRL.Survivor
             _loadingGroup.alpha = 1f;
             _main.gameObject.SetActive(false);
             _result.gameObject.SetActive(false);
-            then?.Invoke();
+            // 다 보여 준 뒤에 판을 연다 — 판을 열면 시작 컷신(층 115)이 메뉴(110) 위로 바로 덮어 이 화면이 거의 안 보였다 (12-03)
             yield return new WaitForSecondsRealtime(LoadingHold);
-            for (float t = 0f; t < 0.35f; t += Time.unscaledDeltaTime) { _loadingGroup.alpha = 1f - t / 0.35f; yield return null; }
+            then?.Invoke();
+            yield return null;
+            for (float t = 0f; t < 0.35f; t += Mathf.Min(Time.unscaledDeltaTime, 0.05f)) { _loadingGroup.alpha = 1f - t / 0.35f; yield return null; }
             _loading.gameObject.SetActive(false);
         }
     }

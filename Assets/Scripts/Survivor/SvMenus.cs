@@ -574,7 +574,7 @@ namespace ParryRL.Survivor
             _resultEmblem = UiKit.Image("Emblem", _result, Color.white);
             _resultEmblem.preserveAspect = true;
             UiKit.Place(_resultEmblem.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(230f, 230f));
-            _resultTitle = Label(_result, "", 84, new Vector2(0.5f, 1f), new Vector2(0f, -280f), new Vector2(1400f, 110f), TextAnchor.MiddleCenter, Color.white);
+            _resultTitle = Label(_result, "", 84, new Vector2(0.5f, 1f), new Vector2(0f, -250f), new Vector2(1400f, 120f), TextAnchor.MiddleCenter, Color.white); // 아래 기록 상자에 글자 끝이 살짝 가렸다 — 위로 (12-03)
             // 기록 · 무기별 피해: 가운데를 기준으로 나란한 두 상자 (글 덩어리가 왼쪽에 몰려 있었다)
             _resultStatsRoot = ResultBox("이번 판", new Vector2(-325f, -370f), new Vector2(560f, 420f));
             _resultDamageRoot = ResultBox("무기별 준 피해", new Vector2(325f, -370f), new Vector2(640f, 420f));

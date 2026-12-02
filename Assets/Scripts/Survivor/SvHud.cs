@@ -60,6 +60,8 @@ namespace ParryRL.Survivor
         private readonly List<SvEnemy> _bigs = new();
 
         public SvMinimap Minimap { get; private set; }
+        /// <summary>미니맵을 만들지 (기본 끔 — 2026-12-03 교수 피드백).</summary>
+        public static bool ShowMinimap = false;
 
         private class Card
         {
@@ -162,7 +164,8 @@ namespace ParryRL.Survivor
             _help.text = "F2 디버그 끄기 · F4 판정 보기 · F5 적 200마리\nF6 정예 부르기 · F7 보스 부르기 · F8 다음 경으로";
 
             BuildBuildSlots();
-            Minimap = SvMinimap.Create(_root, _art);
+            // 미니맵은 2026-12-03 교수 피드백 "없애라"로 뺐다 — 길 찾기는 화면 가장자리 화살표(정예 · 보스 · 귀문)가 맡는다
+            if (ShowMinimap) Minimap = SvMinimap.Create(_root, _art);
 
             // 가운데 아래, 기술 칸 바로 위: 체력 바 (먹 테두리 + 옥빛 채움, 숫자는 바 안에) — 눈이 가장 자주 가는 곳 (사용자 피드백 2026-11-10)
             var hpEdge = UiKit.Image("HpEdge", _root, new Color(0.02f, 0.02f, 0.02f, 0.9f));
