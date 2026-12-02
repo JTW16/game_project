@@ -86,6 +86,10 @@ namespace ParryRL.Survivor
             SvVfx.Burst(SvP.Ink, q, busy ? 2 : e.IsBig ? 16 : 5, 6f * k, 5f, 0.45f * k, 0.5f, Ink, dir, 150f);
             if (busy) return;
             SvVfx.Burst(SvP.Smoke, q, e.IsBig ? 7 : 1, 1.6f * k, 1.2f, 0.8f * k, 0.6f, new Color(0.42f, 0.44f, 0.46f, 0.6f), dir, 120f);
+            // 2026-12-02 코덱스 먹 조각: 몸이 먹물 · 부적 종이 조각으로 흩어진다 (설계서 옛 "적 소멸 이펙트 — 뽑기 실패")
+            var art = SvGame.Instance != null ? SvGame.Instance.Art : null;
+            if (art != null && SurvivorArt.Ok(art.fxMobDeath) && SvFx.ActiveCount < 70)
+                SvFx.Debris(art.fxMobDeath, e.Position, e.IsBig ? 6 : 2, 1.6f * k, 1.4f, 0.55f * k);
             Color soul = e.Fierce ? new Color(0.5f, 0.75f, 1f) : new Color(0.5f, 1f, 0.85f);
             for (int i = 0; i < (e.IsBig ? 7 : 1); i++)
                 SvVfx.Emit(SvP.Wisp, q + (Vector3)(Random.insideUnitCircle * 0.3f * k), SvView.Up * Random.Range(1.2f, 2.4f), Random.Range(0.4f, 0.62f) * Mathf.Sqrt(k), Random.Range(0.6f, 0.95f), soul);

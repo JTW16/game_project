@@ -601,3 +601,16 @@ No ground cast shadows, no mist, no atmospheric gradient, no horizon, no additio
 | ArtSource/v2/fx14/leaves.png | 성공 | 0 | 잎 4 · 꽃잎 4, 투명 (꽃잎은 낙화연격용 예비) |
 | ArtSource/v2/ui/skill_icon_ult.png | 성공 | 1 | 귀문봉인(궁극기) 아이콘 — 2026-12-01 Claude가 codex로 직접, 경공 아이콘을 화풍 참고로 첨부. 부적의 붉은 획은 먹빛 옥색으로 (빨강은 적 공격 경고 전용) |
 | ArtSource/v2/ui/icon_kills.png | 성공 | 1 | 처치 수 아이콘(혼불) — 2026-12-01 Claude가 codex로 직접 |
+| ArtSource/v2/ui2/stat_icons.png | 성공 (2회째) | 1 | 2026-12-02 묶음 — 능력치 아이콘 7 (체력 · 이동 · 줍기 · 치명타 · 내려찍기 · 시간 · 레벨). Claude가 codex로, icons2를 그림체 기준으로 첨부. 첫 시도는 그림이 안 나와 다시 |
+| ArtSource/v2/ui2/hp_bar.png | 성공 | 1 | 퇴마사 체력 바 틀 + 옥빛 채움 (bars 첨부) |
+| ArtSource/v2/ui2/gate_marks.png | 성공 | 1 | 큰 귀문 표식 3상태 — 잠든 · 열린 · 부서진 (ghost_gate 첨부) |
+| ArtSource/v2/ui2/gate_arrow.png | 성공 | 1 | 귀문 화면 밖 화살표 (offscreen_arrows 첨부) |
+| ArtSource/v2/ui2/momentum.png | 성공 | 1 | 기세 세 칸 틀 + 채움 |
+| ArtSource/v2/ui2/codex_ui.png | 성공 | 1 | 목록 칸 · 탭 2상태 (panel · buttons 첨부) |
+| ArtSource/v2/ui2/keycaps.png | 성공 | 1 | 빈 키캡 (한 칸 · Shift · Space · 방향키) |
+| ArtSource/v2/ui2/logo.png | 성공 | 1 | "귀문" 붓글씨 로고 — 한글 두 글자가 정확히 나옴 |
+| ArtSource/v2/ui2/passive_icons.png | 성공 | 1 | 비급 아이콘 10 — 흰 번개 장식 뺀 판 |
+| ArtSource/v2/ui2/cursor.png | 성공 | 1 | 부적 끝 커서 2상태 |
+| ArtSource/v2/fx/mob_death.png | 성공 | 1 | 몹 쓰러질 때 먹 · 부적 종이 · 연기 조각 8 (옛 "적 소멸 이펙트 뽑기 실패" 대신) |
+| ArtSource/v2/store/key_art.png | 성공 | 1 | 스팀 상점 키 아트 — docs/store/에 캡슐 크기로 잘라 둠 |
+| ArtSource/v2/store/loading.png | 성공 | 1 | 불러오는 화면 그림 (아직 게임에 불러오는 화면이 없어 docs/store/에만) |

@@ -71,7 +71,15 @@ namespace ParryRL.Survivor
             for (int i = 0; i < _codexTabBg.Count; i++)
             {
                 var c = TabColor(i);
-                _codexTabBg[i].color = i == CodexTab ? new Color(c.r * 0.55f, c.g * 0.55f, c.b * 0.55f, 0.95f) : new Color(0.1f, 0.1f, 0.12f, 0.85f);
+                if (_art != null && _art.codexTab != null && _art.codexTabOn != null)
+                {
+                    // 2026-12-02 코덱스 탭: 나무 패 · 고른 탭은 놋쇠 테 + 옥빛
+                    _codexTabBg[i].sprite = i == CodexTab ? _art.codexTabOn : _art.codexTab;
+                    _codexTabBg[i].type = Image.Type.Sliced;
+                    _codexTabBg[i].pixelsPerUnitMultiplier = 2.6f;
+                    _codexTabBg[i].color = Color.white;
+                }
+                else _codexTabBg[i].color = i == CodexTab ? new Color(c.r * 0.55f, c.g * 0.55f, c.b * 0.55f, 0.95f) : new Color(0.1f, 0.1f, 0.12f, 0.85f);
             }
             for (int i = _codexBody.childCount - 1; i >= 0; i--) Destroy(_codexBody.GetChild(i).gameObject);
             switch (CodexTab)
@@ -178,6 +186,7 @@ namespace ParryRL.Survivor
         {
             var img = UiKit.Image("Box", _codexBody, new Color(0f, 0f, 0f, 0.45f));
             UiKit.Place(img.rectTransform, new Vector2(0f, 1f), pos, size);
+            Tile(img, 0.42f);
             return img.rectTransform;
         }
 

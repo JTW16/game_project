@@ -2074,6 +2074,33 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
+        public IEnumerator Asset_Batch_1202_Is_Wired()
+        {
+            var a = Game.Art;
+            Assert.IsNotNull(a);
+            Assert.AreEqual(7, a.statIcons.Length, "능력치 아이콘 7");
+            Assert.AreEqual(3, a.gateMarks.Length, "귀문 표식 3상태");
+            Assert.AreEqual(10, a.icons2b.Length, "장식 뺀 비급 아이콘 10");
+            Assert.AreEqual(8, a.fxMobDeath.Length, "몹 쓰러짐 먹 조각 8");
+            Assert.IsNotNull(a.hpBarFrame); Assert.IsNotNull(a.hpBarFill);
+            Assert.IsNotNull(a.momentumFrame); Assert.IsNotNull(a.gateArrow);
+            Assert.IsNotNull(a.codexTile); Assert.IsNotNull(a.codexTabOn); Assert.IsNotNull(a.logo);
+            Assert.AreSame(a.icons2b[0], SvHud.IconFor(SvItems.Get(SvItems.Move)), "축지법은 새 아이콘");
+            Assert.AreSame(a.icons2b[9], SvHud.IconFor(SvItems.Get(SvItems.Eye)), "매의 눈은 새 아이콘");
+            yield return WaitReal(0.3f);
+            yield return Capture("survivor_asset_hud");
+            var menus = Game.Hud.Menus;
+            menus.ShowControls(null);
+            yield return WaitReal(0.3f);
+            yield return Capture("survivor_asset_controls");
+            menus.CloseControls();
+            menus.OpenCodex(null);
+            yield return WaitReal(0.3f);
+            yield return Capture("survivor_asset_codex");
+            menus.CloseCodex();
+        }
+
+        [UnityTest]
         public IEnumerator Controls_Show_Then_Continue()
         {
             var menus = Game.Hud.Menus;

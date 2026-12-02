@@ -33,6 +33,7 @@ namespace ParryRL.Survivor
         {
             var box = UiKit.Image("ResultBox", _result, new Color(0f, 0f, 0f, 0.45f));
             UiKit.Place(box.rectTransform, new Vector2(0.5f, 1f), pos, size);
+            Tile(box);
             var bar = UiKit.Image("Accent", box.rectTransform, new Color(Teal.r, Teal.g, Teal.b, 0.85f));
             bar.sprite = SvSprites.White;
             UiKit.Place(bar.rectTransform, new Vector2(0f, 1f), new Vector2(28f, -26f), new Vector2(6f, 28f));
@@ -42,6 +43,16 @@ namespace ParryRL.Survivor
             root.anchorMin = Vector2.zero; root.anchorMax = Vector2.one;
             root.offsetMin = new Vector2(28f, 24f); root.offsetMax = new Vector2(-28f, -76f);
             return root;
+        }
+
+        /// <summary>2026-12-02 코덱스 목록 칸(한지 판 + 나무 테두리, 9칸)을 입힌다 — 어둡게 눌러 글자가 읽히게.</summary>
+        private void Tile(Image img, float dark = 0.55f)
+        {
+            if (_art == null || _art.codexTile == null) return;
+            img.sprite = _art.codexTile;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 2f;
+            img.color = new Color(dark, dark * 0.95f, dark * 0.9f, 0.96f);
         }
 
         private static void Clear(RectTransform rt)
@@ -144,7 +155,14 @@ namespace ParryRL.Survivor
                 gate.preserveAspect = true;
                 UiKit.Place(gate.rectTransform, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 345f), new Vector2(500f, 250f));
             }
-            Label(_main, "귀문", 170, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 290f) + drop, new Vector2(900f, 210f), TextAnchor.MiddleCenter, new Color(0.86f, 0.95f, 0.9f));
+            if (_art != null && _art.logo != null)
+            {
+                // 2026-12-02 코덱스 붓글씨 로고 (글꼴로 쓴 제목을 대신)
+                var logo = UiKit.Image("Logo", _main, Color.white);
+                logo.sprite = _art.logo; logo.preserveAspect = true; logo.raycastTarget = false;
+                UiKit.Place(logo.rectTransform, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 270f) + drop, new Vector2(460f, 235f));
+            }
+            else Label(_main, "귀문", 170, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 290f) + drop, new Vector2(900f, 210f), TextAnchor.MiddleCenter, new Color(0.86f, 0.95f, 0.9f));
             Label(_main, "시험판", 26, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 165f) + drop, new Vector2(900f, 44f), TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.6f));
             _mainList = new SvMenuList(_main, new Vector2(0.5f, 0.5f), menuAt + new Vector2(0f, 80f) + drop, 440f);
             _mainList.AddButton("시작", StartFromMenu);
@@ -422,16 +440,19 @@ namespace ParryRL.Survivor
             int t = Mathf.FloorToInt(SvGame.Elapsed);
             var hud = g.Hud;
             Sprite Of(string id) => SvHud.IconFor(SvItems.Get(id));
+            // 2026-12-02 코덱스 능력치 아이콘 한 벌 — 없으면 비급 그림을 빌려 쓴다
+            bool own = _art != null && SurvivorArt.Ok(_art.statIcons) && _art.statIcons.Length >= 7;
+            Sprite St(int i, Sprite fallback) => own ? _art.statIcons[i] : fallback;
             var stats = new (Sprite Icon, string Glyph, string Value, string Tip)[]
             {
-                (null, "", $"{t / 60:00}:{t % 60:00}", "버틴 시간"),
-                (null, "", $"Lv {g.Progress.Level}", "레벨"),
+                (St(5, null), "", $"{t / 60:00}:{t % 60:00}", "버틴 시간"),
+                (St(6, null), "", $"{g.Progress.Level}", "레벨"),
                 (_art != null ? _art.iconKills : null, "", $"{g.Kills:N0}", "처치"),
-                (Of(SvItems.Vital), "", $"{p.Hp}/{p.MaxHp}", "체력"),
-                (Of(SvItems.Move), "", $"{p.MoveSpeed:0.0}", "이동 속도"),
-                (Of(SvItems.Magnet), "", $"{g.Progress.MagnetRadius:0.0}", "줍는 범위"),
-                (Of(SvItems.Eye), "眼", $"{SvWeapons.CritChance:P0}", "치명타 확률"),
-                (hud != null ? hud.IconSprite(1) : null, "", $"{g.Weapons.SlamDamage}", "내려찍기 피해"),
+                (St(0, Of(SvItems.Vital)), "", $"{p.Hp}/{p.MaxHp}", "체력"),
+                (St(1, Of(SvItems.Move)), "", $"{p.MoveSpeed:0.0}", "이동 속도"),
+                (St(2, Of(SvItems.Magnet)), "", $"{g.Progress.MagnetRadius:0.0}", "줍는 범위"),
+                (St(3, Of(SvItems.Eye)), "眼", $"{SvWeapons.CritChance:P0}", "치명타 확률"),
+                (St(4, hud != null ? hud.IconSprite(1) : null), "", $"{g.Weapons.SlamDamage}", "내려찍기 피해"),
             };
             const int perRow = 4; // 두 줄 (한 줄이면 숫자끼리 붙었다)
             float w = BuildW / perRow;
