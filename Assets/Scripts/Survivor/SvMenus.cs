@@ -494,36 +494,50 @@ namespace ParryRL.Survivor
         {
             _settings = Screen("Settings", 0.88f);
             Label(_settings, "설정", 64, new Vector2(0.5f, 1f), new Vector2(0f, -50f), new Vector2(800f, 90f), TextAnchor.MiddleCenter, Color.white);
-            _settingsList = new SvMenuList(_settings, new Vector2(0.5f, 1f), new Vector2(0f, -160f), 820f, 54f, 8f, 28);
+            // 2026-12-02 다시 짬: 어두운 판 위 납작한 줄 · 화면/소리/게임 묶음 · 음량은 막대 · 단추는 따로 (버튼 그림 끝 장식이 삐져나가고 고른 줄이 튀었다)
+            var panel = UiKit.Image("SettingsPanel", _settings, new Color(0.05f, 0.045f, 0.04f, 0.9f));
+            UiKit.Place(panel.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -140f), new Vector2(860f, 760f));
+            if (_art != null && _art.codexTile != null)
+            {
+                panel.sprite = _art.codexTile; panel.type = Image.Type.Sliced; panel.pixelsPerUnitMultiplier = 2f;
+                panel.color = new Color(0.32f, 0.3f, 0.28f, 0.97f);
+            }
+            _settingsList = new SvMenuList(_settings, new Vector2(0.5f, 1f), new Vector2(0f, -172f), 780f, 46f, 4f, 26);
             var list = _settingsList;
+            list.UseFlatStyle();
+            list.AddHeader("화면");
             list.AddOption("화면 모드", () => SvSettings.Fullscreen ? "전체 화면" : "창 모드", _ => { SvSettings.Fullscreen = !SvSettings.Fullscreen; SvSettings.ApplyDisplay(); });
+            // 해상도는 창 모드에서만 (전체 화면은 늘 모니터 크기 — 바꿔도 보이는 게 없었다). "모니터 크기"도 고를 수 있게 한 바퀴에 넣는다
             list.AddOption("해상도", ResolutionText, d =>
             {
                 int n = SvSettings.Resolutions().Count;
-                int cur = SvSettings.Resolution < 0 ? n - 1 : SvSettings.Resolution;
-                SvSettings.Resolution = (cur + d + n) % n;
+                int cur = SvSettings.Resolution < 0 || SvSettings.Resolution >= n ? n : SvSettings.Resolution; // n = 모니터 크기
+                int next = (cur + d + n + 1) % (n + 1);
+                SvSettings.Resolution = next == n ? -1 : next;
                 SvSettings.ApplyDisplay();
-            });
+            }, () => !SvSettings.Fullscreen);
             list.AddOption("수직 동기", () => SvSettings.VSync ? "켬" : "끔", _ => { SvSettings.VSync = !SvSettings.VSync; SvSettings.ApplyDisplay(); });
-            list.AddOption("프레임 제한", () => SvSettings.VSync ? "수직 동기를 따름" : SvSettings.FpsValues[SvSettings.FpsCap] < 0 ? "제한 없음" : $"{SvSettings.FpsValues[SvSettings.FpsCap]}",
-                d => { SvSettings.FpsCap = (SvSettings.FpsCap + d + SvSettings.FpsValues.Length) % SvSettings.FpsValues.Length; SvSettings.ApplyDisplay(); });
-            list.AddOption("전체 음량", () => Bar(SvSettings.MasterVolume), d => { SvSettings.MasterVolume = Mathf.Clamp(SvSettings.MasterVolume + d, 0, 10); SvSettings.ApplyAudio(); });
-            list.AddOption("효과음", () => Bar(SvSettings.SfxVolume), d => { SvSettings.SfxVolume = Mathf.Clamp(SvSettings.SfxVolume + d, 0, 10); SvSettings.ApplyAudio(); });
-            list.AddOption("음악", () => Bar(SvSettings.MusicVolume) + (SvMusic.HasAny ? "" : "  <size=20>(곡 없음)</size>"), d => SvSettings.MusicVolume = Mathf.Clamp(SvSettings.MusicVolume + d, 0, 10));
+            list.AddOption("프레임 제한", () => SvSettings.VSync ? "모니터에 맞춤" : SvSettings.FpsValues[SvSettings.FpsCap] < 0 ? "제한 없음" : $"{SvSettings.FpsValues[SvSettings.FpsCap]}",
+                d => { SvSettings.FpsCap = (SvSettings.FpsCap + d + SvSettings.FpsValues.Length) % SvSettings.FpsValues.Length; SvSettings.ApplyDisplay(); }, () => !SvSettings.VSync);
+            list.AddHeader("소리");
+            list.AddSlider("전체 음량", () => SvSettings.MasterVolume, 10, d => { SvSettings.MasterVolume = Mathf.Clamp(SvSettings.MasterVolume + d, 0, 10); SvSettings.ApplyAudio(); });
+            list.AddSlider("효과음", () => SvSettings.SfxVolume, 10, d => { SvSettings.SfxVolume = Mathf.Clamp(SvSettings.SfxVolume + d, 0, 10); SvSettings.ApplyAudio(); });
+            list.AddSlider("음악", () => SvSettings.MusicVolume, 10, d => SvSettings.MusicVolume = Mathf.Clamp(SvSettings.MusicVolume + d, 0, 10));
+            list.AddHeader("게임");
             list.AddOption("화면 흔들림", () => SvSettings.Shake switch { 0 => "끔", 1 => "약하게", _ => "보통" }, d => SvSettings.Shake = (SvSettings.Shake + d + 3) % 3);
             list.AddOption("피해 숫자", () => SvSettings.DamageNumbers ? "켬" : "끔", _ => SvSettings.DamageNumbers = !SvSettings.DamageNumbers);
             list.AddOption("번쩍임 줄이기", () => SvSettings.ReduceFlash ? "켬" : "끔", _ => SvSettings.ReduceFlash = !SvSettings.ReduceFlash);
+            list.AddGap(22f);
             list.AddButton("조작법", () => { var back = _settingsBack; _settingsBack = null; ShowControls(() => OpenSettings(back)); });
             list.AddButton("돌아가기", CloseSettings);
-            Label(_settings, "↑↓ 고르기 · ←→ 바꾸기 · Esc 돌아가기", 24, new Vector2(0.5f, 0f), new Vector2(0f, 40f), new Vector2(900f, 40f), TextAnchor.LowerCenter, new Color(1f, 1f, 1f, 0.6f));
+            panel.rectTransform.sizeDelta = new Vector2(860f, list.Root.sizeDelta.y + 60f);
         }
-
-        private static string Bar(int v) => new string('■', v) + "<color=#555555>" + new string('■', 10 - v) + "</color>";
 
         private static string ResolutionText()
         {
             var res = SvSettings.Resolutions();
-            if (SvSettings.Resolution < 0 || SvSettings.Resolution >= res.Count) return "모니터 기본";
+            if (SvSettings.Fullscreen) return "모니터 크기";
+            if (SvSettings.Resolution < 0 || SvSettings.Resolution >= res.Count) return "모니터 크기";
             var r = res[SvSettings.Resolution];
             return $"{r.x} × {r.y}";
         }

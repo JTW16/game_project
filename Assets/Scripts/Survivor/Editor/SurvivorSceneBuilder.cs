@@ -443,7 +443,10 @@ namespace ParryRL.EditorTools
                     : file == "hpbar_0.png" || file == "momentum_0.png" ? new Vector4(60, 0, 60, 0)
                     : file.StartsWith("codexui_") ? new Vector4(40, 40, 40, 40) : Vector4.zero;
                 ti.isReadable = file.StartsWith("cursor_"); // 커서는 Cursor.SetCursor가 픽셀을 읽는다
-                SetSprite(ti, new Vector2(0.5f, 0.5f), 100, mipmaps: false, border);
+                // 원본보다 훨씬 작게 그리는 그림(키캡 · 아이콘 · 표식)은 밉맵 + 삼선형으로 — 없으면 줄일 때 테두리 · 글자가 깨졌다 (2026-12-02)
+                bool small = new[] { "keycap_", "stat_", "gatemark_", "gatearrow_", "icon2b_", "icon2_", "icon3_", "iconkills_", "iconult_", "iconleap_", "coreicon_", "helpericon_", "skillicon_" }.Any(file.StartsWith);
+                SetSprite(ti, new Vector2(0.5f, 0.5f), 100, mipmaps: small, border);
+                if (small) { ti.filterMode = FilterMode.Trilinear; ti.mipMapBias = -0.3f; ti.SaveAndReimport(); }
             }
             return paths;
         }

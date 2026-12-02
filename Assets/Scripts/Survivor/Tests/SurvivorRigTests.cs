@@ -368,19 +368,21 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
-        public IEnumerator Hero_Turns_Through_Eight_Directions()
+        public IEnumerator Hero_Faces_Left_Or_Right_Only()
         {
+            // 2026-12-02 사용자 결정 "8방향 → 좌우로만": 어느 쪽으로 가도 옆모습, 왼쪽으로 가면 뒤집힌다
             Game.Weapons.enabled = false;
-            var want = new (Vector2 dir, SvHeroView view)[] { (Vector2.right, SvHeroView.Quarter), (new(1f, 1f), SvHeroView.BackQuarter), (Vector2.up, SvHeroView.Back), (new(-1f, 1f), SvHeroView.BackQuarter),
-                (Vector2.left, SvHeroView.Quarter), (new(-1f, -1f), SvHeroView.Quarter), (Vector2.down, SvHeroView.Front), (new(1f, -1f), SvHeroView.Quarter) };
-            foreach (var (dir, view) in want)
+            var want = new (Vector2 dir, bool left)[] { (Vector2.right, false), (new(1f, 1f), false), (Vector2.up, false), (new(-1f, 1f), true),
+                (Vector2.left, true), (new(-1f, -1f), true), (Vector2.down, true), (new(1f, -1f), false) };
+            foreach (var (dir, left) in want)
             {
                 Player.TryMove(dir);
                 yield return Wait(0.15f);
-                Assert.AreEqual(view, Player.Rig.View, $"{dir}");
+                Assert.AreEqual(SvHeroView.Quarter, Player.Rig.View, $"{dir}: 옆모습만");
+                Assert.AreEqual(left, Player.FacingLeft, $"{dir}: 좌우");
                 Player.TryMove(Vector2.zero);
                 yield return Wait(0.1f);
-                Assert.AreEqual(view, Player.Rig.View, "멈춰도 보던 쪽을 본다");
+                Assert.AreEqual(SvHeroView.Quarter, Player.Rig.View, "멈춰도 옆모습");
             }
         }
 

@@ -64,14 +64,14 @@ namespace ParryRL.Survivor
             fit.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
             fit.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var layout = box.gameObject.AddComponent<VerticalLayoutGroup>();
-            layout.padding = framed ? new RectOffset(28, 28, 24, 24) : new RectOffset(18, 18, 14, 14);
+            layout.padding = framed ? new RectOffset(24, 24, 16, 18) : new RectOffset(16, 16, 12, 12);
             layout.childControlWidth = layout.childControlHeight = true;
             _text = UiKit.Text("Text", _box, 22, TextAnchor.UpperLeft, outline: false);
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
             _text.verticalOverflow = VerticalWrapMode.Overflow;
             _text.supportRichText = true;
-            var le = _text.gameObject.AddComponent<LayoutElement>();
-            le.preferredWidth = 420f;
+            _fit = _text.gameObject.AddComponent<LayoutElement>();
+            _fit.preferredWidth = MaxWidth;
             SvFonts.Apply(_text);
             _box.gameObject.SetActive(false);
         }
@@ -80,7 +80,7 @@ namespace ParryRL.Survivor
         {
             if (_instance == null || string.IsNullOrEmpty(text)) return;
             _instance._owner = owner;
-            _instance._text.text = text;
+            _instance.SetText(text);
             _instance._box.gameObject.SetActive(true);
             _instance.Place();
         }
@@ -97,8 +97,19 @@ namespace ParryRL.Survivor
             if (!_box.gameObject.activeSelf) return;
             // 올려 둔 칸이 꺼지면(메뉴 닫힘 등) 같이 닫는다
             if (_owner == null || !_owner.isActiveAndEnabled) { Hide(null); return; }
-            _text.text = _owner.Describe();
+            SetText(_owner.Describe());
             Place();
+        }
+
+        private LayoutElement _fit;
+        private const float MaxWidth = 420f;
+
+        /// <summary>글 길이에 맞춰 상자 폭을 줄인다 (짧은 글에 넓은 상자가 뜨던 것 — 2026-12-02). 긴 글은 최대 폭에서 줄바꿈.</summary>
+        private void SetText(string text)
+        {
+            if (_text.text == text) return;
+            _text.text = text;
+            _fit.preferredWidth = Mathf.Min(MaxWidth, Mathf.Ceil(_text.preferredWidth) + 2f);
         }
 
         private void Place()
