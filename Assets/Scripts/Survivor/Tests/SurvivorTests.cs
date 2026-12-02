@@ -1329,6 +1329,12 @@ namespace ParryRL.Tests
         {
             var menus = Game.Hud.Menus;
             bool started = false;
+            // 기본은 꺼져 있어 바로 넘어간다
+            menus.ShowLoading(() => started = true);
+            Assert.IsTrue(started, "꺼져 있으면 곧바로 판을 연다");
+            Assert.IsFalse(menus.LoadingShown);
+            started = false;
+            SvMenus.LoadingEnabled = true;
             menus.ShowLoading(() => started = true);
             Assert.IsTrue(menus.LoadingShown, "불러오는 화면이 뜬다");
             yield return WaitReal(0.5f);
@@ -1338,6 +1344,7 @@ namespace ParryRL.Tests
             Assert.IsTrue(started, "보여 준 뒤 판을 연다");
             yield return WaitReal(0.6f);
             Assert.IsFalse(menus.LoadingShown, "잠깐 뒤 걷힌다");
+            SvMenus.LoadingEnabled = false;
         }
 
         [UnityTest]

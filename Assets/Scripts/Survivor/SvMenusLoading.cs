@@ -16,6 +16,9 @@ namespace ParryRL.Survivor
         public bool LoadingShown => _loading != null && _loading.gameObject.activeSelf;
 
         /// <summary>보여 주는 시간 (가안) — 팁 한 줄을 읽을 만큼.</summary>
+        /// <summary>불러오는 화면을 쓸지 (기본 끔 — 2026-12-03 사용자 결정: 실제로 불러올 게 없어 기다리게만 한다. 실제 로딩이 생기면 켠다).</summary>
+        public static bool LoadingEnabled = false;
+
         public static float LoadingHold = 2.4f; // 12-03 플레이 "너무 빨라 하나도 안 보임" — 1.1초에서 늘림 (가안)
 
         private static readonly string[] Tips =
@@ -53,7 +56,7 @@ namespace ParryRL.Survivor
         /// <summary>불러오는 화면을 띄우고 then을 부른 뒤 걷는다.</summary>
         public void ShowLoading(System.Action then)
         {
-            if (_loading == null) { then?.Invoke(); return; }
+            if (_loading == null || !LoadingEnabled) { then?.Invoke(); return; }
             StartCoroutine(LoadingRoutine(then));
         }
 
