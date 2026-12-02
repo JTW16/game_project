@@ -141,7 +141,7 @@ namespace ParryRL.Survivor
         public Sprite iconLeap, iconUlt, iconKills, itemRiceball;
         // 2026-12-02 코덱스 묶음 (docs/에셋_요청_목록.md)
         public Sprite[] statIcons, gateMarks, keycaps, icons2b, cursors, fxMobDeath;
-        public Sprite hpBarFrame, hpBarFill, gateArrow, momentumFrame, momentumFill, codexTile, codexTab, codexTabOn, logo;
+        public Sprite loading, hpBarFrame, hpBarFill, gateArrow, momentumFrame, momentumFill, codexTile, codexTab, codexTabOn, logo;
         [Header("S9 — 전용 동작 · 상태 · 메뉴 부품 (없으면 있는 그림으로 대신)")]
         [Tooltip("퇴마사: 긴 봉 소환·내리찍기 6장 · 조력자 부르기 4장")]
         public Sprite[] heroGiantSummon, heroSummon;

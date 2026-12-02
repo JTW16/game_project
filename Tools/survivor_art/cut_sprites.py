@@ -252,6 +252,7 @@ PIECES = [
     ('icon2b', 'ui2/passive_icons.png', 10, 'Ui', 256, 'magenta'),
     ('cursor', 'ui2/cursor.png', 2, 'Ui', 64, 'magenta'),
     ('mobdeath', 'fx/mob_death.png', 8, 'Fx', 256, 'magenta'),
+    ('loading', 'store/loading.png', 1, 'Ui', 1920, 'alpha'),  # 2026-12-03 불러오는 화면
     ('riceball', 'items/riceball.png', 1, 'Fx', 384),
 ]
 

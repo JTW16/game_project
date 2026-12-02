@@ -84,6 +84,7 @@ namespace ParryRL.Survivor
             m.BuildResult();
             m.BuildCodex();
             m.BuildControls();
+            m.BuildLoading();
             return m;
         }
 
@@ -350,10 +351,13 @@ namespace ParryRL.Survivor
         private void WeaponRow(SvItem item, float y, int maxDmg)
         {
             var g = Game;
-            var row = UiKit.Image("Weapon", _buildRoot, new Color(0f, 0f, 0f, item != null ? 0.42f : 0.18f));
+            var row = UiKit.Image("Weapon", _buildRoot, new Color(0f, 0f, 0f, item != null ? 0.42f : 0.1f));
             UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(BuildW, 74f));
             if (item == null)
             {
+                // 빈 무기 칸은 왼쪽 아이콘 자리만 흐린 틀로 (줄 전체가 큰 빈 띠로 보였다 — 2026-12-03)
+                var slot = UiKit.Image("EmptySlot", row.rectTransform, new Color(1f, 1f, 1f, 0.06f));
+                UiKit.Place(slot.rectTransform, new Vector2(0f, 0.5f), new Vector2(10f, 0f), new Vector2(64f, 64f));
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
@@ -361,6 +365,7 @@ namespace ParryRL.Survivor
             Pips(row.rectTransform, lv, item.MaxLevel, new Vector2(92f, -32f), 14f, WeaponCol); // 이름 · 수치는 마우스를 올리면
             // 오른쪽: 준 피해 막대 (가장 많이 준 무기 기준)
             int dmg = SvWeapons.DamageBy.TryGetValue(item.Id, out int d) ? d : 0;
+            if (dmg <= 0) { SvHover.Attach(row, () => Describe(item.Id)); return; } // 아직 준 피해가 없으면 막대 · 0 없이
             var back = UiKit.Image("DmgBack", row.rectTransform, new Color(1f, 1f, 1f, 0.08f));
             UiKit.Place(back.rectTransform, new Vector2(1f, 0.5f), new Vector2(-16f, -12f), new Vector2(220f, 12f));
             var fill = UiKit.Image("DmgFill", back.rectTransform, WeaponCol);
@@ -571,10 +576,10 @@ namespace ParryRL.Survivor
             UiKit.Place(_resultEmblem.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, -40f), new Vector2(230f, 230f));
             _resultTitle = Label(_result, "", 84, new Vector2(0.5f, 1f), new Vector2(0f, -280f), new Vector2(1400f, 110f), TextAnchor.MiddleCenter, Color.white);
             // 기록 · 무기별 피해: 가운데를 기준으로 나란한 두 상자 (글 덩어리가 왼쪽에 몰려 있었다)
-            _resultStatsRoot = ResultBox("이번 판", new Vector2(-325f, -400f), new Vector2(560f, 400f));
-            _resultDamageRoot = ResultBox("무기별 준 피해", new Vector2(325f, -400f), new Vector2(640f, 400f));
+            _resultStatsRoot = ResultBox("이번 판", new Vector2(-325f, -370f), new Vector2(560f, 420f));
+            _resultDamageRoot = ResultBox("무기별 준 피해", new Vector2(325f, -370f), new Vector2(640f, 420f));
             _resultList = new SvMenuList(_result, new Vector2(0.5f, 0f), new Vector2(0f, 270f), 440f);
-            _resultList.AddButton("다시 하기", () => Game?.Restart());
+            _resultList.AddButton("다시 하기", () => ShowLoading(() => Game?.Restart()));
             _resultList.AddButton("처음 화면으로", () => Game?.ToMain());
             _resultList.AddButton("끝내기", () => SvGame.Quit());
         }
@@ -595,7 +600,8 @@ namespace ParryRL.Survivor
             Clear(_resultDamageRoot);
             var stats = new List<(string, string)>
             {
-                ("버틴 시간", $"{t / 60:00}:{t % 60:00}  <size=22><color=#b0a898>{w.Name}</color></size>"),
+                ("버틴 시간", $"{t / 60:00}:{t % 60:00}"),
+                ("도달한 경", $"{w.Name}"),
                 ("처치", $"{g.Kills:N0}"),
                 ("레벨", $"{g.Progress.Level}"),
                 ("패링", $"{g.Player.ParrySuccesses}"),
@@ -605,14 +611,14 @@ namespace ParryRL.Survivor
                 stats.Add(("불가살이 남은 체력", $"<color=#ffb070>{Mathf.CeilToInt(100f * g.Boss.Hp / g.Boss.MaxHp)}%</color>"));
             for (int i = 0; i < stats.Count; i++)
             {
-                float y = -i * 52f;
-                Label(_resultStatsRoot, stats[i].Item1, 26, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(300f, 44f), TextAnchor.MiddleLeft, new Color(0.82f, 0.8f, 0.74f));
-                var v = Label(_resultStatsRoot, stats[i].Item2, 30, new Vector2(1f, 1f), new Vector2(0f, y), new Vector2(240f, 44f), TextAnchor.MiddleRight, Color.white);
+                float y = -i * 46f; // 최대 7줄(진 판의 보스 남은 체력까지)이 상자 안에
+                Label(_resultStatsRoot, stats[i].Item1, 26, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(260f, 44f), TextAnchor.MiddleLeft, new Color(0.82f, 0.8f, 0.74f));
+                var v = Label(_resultStatsRoot, stats[i].Item2, 30, new Vector2(1f, 1f), new Vector2(0f, y), new Vector2(220f, 44f), TextAnchor.MiddleRight, Color.white);
                 v.fontStyle = FontStyle.Bold;
                 if (i < stats.Count - 1)
                 {
                     var line = UiKit.Image("Line", _resultStatsRoot, new Color(1f, 1f, 1f, 0.07f));
-                    UiKit.Place(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, y - 48f), new Vector2(_resultStatsRoot.rect.width, 1f));
+                    UiKit.Place(line.rectTransform, new Vector2(0.5f, 1f), new Vector2(0f, y - 44f), new Vector2(_resultStatsRoot.rect.width, 1f));
                 }
             }
 
@@ -620,8 +626,10 @@ namespace ParryRL.Survivor
             var rows = new List<KeyValuePair<string, int>>(SvWeapons.DamageBy);
             rows.Sort((a, b) => b.Value.CompareTo(a.Value));
             int max = rows.Count > 0 ? Mathf.Max(1, rows[0].Value) : 1;
-            if (rows.Count == 0)
-                Label(_resultDamageRoot, "기록 없음", 24, new Vector2(0f, 1f), Vector2.zero, new Vector2(300f, 40f), TextAnchor.MiddleLeft, new Color(1f, 1f, 1f, 0.35f));
+            // 준 피해 기록이 없으면(곧바로 끝난 판) 그 상자는 숨기고 기록 상자만 가운데에
+            bool anyDamage = rows.Count > 0;
+            _resultDamageRoot.parent.gameObject.SetActive(anyDamage);
+            ((RectTransform)_resultStatsRoot.parent).anchoredPosition = new Vector2(anyDamage ? -325f : 0f, -370f);
             float bw = _resultDamageRoot.rect.width;
             for (int i = 0; i < rows.Count && i < 6; i++)
             {

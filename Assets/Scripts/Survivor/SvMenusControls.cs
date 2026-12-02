@@ -96,8 +96,8 @@ namespace ParryRL.Survivor
         /// <summary>시작 버튼: 처음이면 조작법을 먼저 보여 준다.</summary>
         private void StartFromMenu()
         {
-            if (!ControlsSeen) ShowControls(() => Game?.StartRun());
-            else Game?.StartRun();
+            if (!ControlsSeen) ShowControls(() => ShowLoading(() => Game?.StartRun()));
+            else ShowLoading(() => Game?.StartRun());
         }
     }
 }

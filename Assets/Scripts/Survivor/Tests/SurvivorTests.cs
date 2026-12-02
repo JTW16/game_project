@@ -733,6 +733,7 @@ namespace ParryRL.Tests
             Assert.IsTrue(Game.Over && Game.Won, "보스를 쓰러뜨리면 승리");
             Assert.AreEqual("victory", Player.Pose, "승리 동작");
             Assert.IsTrue(Game.Hud.ResultShown);
+            yield return WaitReal(0.6f); // 결과 화면이 나타나고 HUD가 걷히는 동안
             yield return Capture("survivor_result_win");
         }
 
@@ -1322,6 +1323,20 @@ namespace ParryRL.Tests
             }
             Player.TryMove(Vector2.zero);
             Assert.Greater(Player.Position.y, wall.C.y + wall.Half.y, "점프하면 담을 넘는다");
+        }
+
+        [UnityTest]
+        public IEnumerator Loading_Screen_Shows_Then_Clears()
+        {
+            var menus = Game.Hud.Menus;
+            bool started = false;
+            menus.ShowLoading(() => started = true);
+            Assert.IsTrue(menus.LoadingShown, "불러오는 화면이 뜬다");
+            yield return WaitReal(0.5f);
+            Assert.IsTrue(started, "덮인 뒤에 판을 연다");
+            yield return Capture("survivor_loading");
+            yield return WaitReal(SvMenus.LoadingHold + 0.6f);
+            Assert.IsFalse(menus.LoadingShown, "잠깐 뒤 걷힌다");
         }
 
         [UnityTest]
