@@ -127,6 +127,8 @@ namespace ParryRL.Survivor
 
         private Rigidbody2D _rb;
         private SvBillboard _art;
+        /// <summary>그림이 왼쪽을 보는지 (테스트 · 좌우만 보는 퇴마사 확인용).</summary>
+        public bool FacingLeft => _art != null && _art.FacingLeft;
         private SvHeroRig _rig;
         /// <summary>부위를 나눈 뼈대 (그림이 없으면 null — 예전 그림 장면으로 움직인다).</summary>
         public SvHeroRig Rig => _rig;

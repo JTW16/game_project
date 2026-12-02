@@ -126,6 +126,7 @@ namespace ParryRL.EditorTools
             art.fxSlash3 = Frames(fx, "slasht3_");
             art.fxHitBig = Frames(fx, "hitbig_");
             art.fxKillBurstB = Frames(fx, "killburstb_");
+            art.fxMobDeath = Numbered(Frames(fx, "mobdeath_"));
             art.fxBellRing = Frames(fx, "bellring_");
             art.fxLevelBurst = Frames(fx, "levelburst_");
             art.fxDashTrail = Frames(fx, "dashtrail_");
@@ -233,6 +234,19 @@ namespace ParryRL.EditorTools
             art.iconLeap = Frames(ui, "iconleap_").FirstOrDefault();
             art.iconUlt = Frames(ui, "iconult_").FirstOrDefault();
             art.iconKills = Frames(ui, "iconkills_").FirstOrDefault();
+            art.statIcons = Numbered(Frames(ui, "stat_"));
+            art.gateMarks = Numbered(Frames(ui, "gatemark_"));
+            art.keycaps = Numbered(Frames(ui, "keycap_"));
+            art.icons2b = Numbered(Frames(ui, "icon2b_"));
+            art.cursors = Numbered(Frames(ui, "cursor_"));
+            var hpb = Numbered(Frames(ui, "hpbar_"));
+            art.hpBarFrame = hpb.Length > 0 ? hpb[0] : null; art.hpBarFill = hpb.Length > 1 ? hpb[1] : null;
+            var mom = Numbered(Frames(ui, "momentum_"));
+            art.momentumFrame = mom.Length > 0 ? mom[0] : null; art.momentumFill = mom.Length > 1 ? mom[1] : null;
+            var cx = Numbered(Frames(ui, "codexui_"));
+            art.codexTile = cx.Length > 0 ? cx[0] : null; art.codexTab = cx.Length > 1 ? cx[1] : null; art.codexTabOn = cx.Length > 2 ? cx[2] : null;
+            art.gateArrow = Frames(ui, "gatearrow_").FirstOrDefault();
+            art.logo = Frames(ui, "logo_").FirstOrDefault();
             art.itemRiceball = Frames(fx, "riceball_").FirstOrDefault();
             art.fxSummon = Frames(fx, "summon_");
             art.fxWard = Frames(fx, "ward_");
@@ -423,8 +437,16 @@ namespace ParryRL.EditorTools
             {
                 if (AssetImporter.GetAtPath(p) is not TextureImporter ti) continue;
                 // 설명 상자 틀은 늘려 쓴다 — 모서리 장식만 그대로 두는 9칸 자르기
-                var border = Path.GetFileName(p).StartsWith("tooltip_") ? new Vector4(48, 48, 48, 48) : Vector4.zero;
-                SetSprite(ti, new Vector2(0.5f, 0.5f), 100, mipmaps: false, border);
+                var file = Path.GetFileName(p);
+                // 늘려 쓰는 틀은 모서리 · 끝 장식만 그대로 두는 9칸 자르기 (2026-12-02 묶음: 체력 바 · 기세 칸 · 목록 칸 · 탭)
+                var border = file.StartsWith("tooltip_") ? new Vector4(48, 48, 48, 48)
+                    : file == "hpbar_0.png" || file == "momentum_0.png" ? new Vector4(60, 0, 60, 0)
+                    : file.StartsWith("codexui_") ? new Vector4(40, 40, 40, 40) : Vector4.zero;
+                ti.isReadable = file.StartsWith("cursor_"); // 커서는 Cursor.SetCursor가 픽셀을 읽는다
+                // 원본보다 훨씬 작게 그리는 그림(키캡 · 아이콘 · 표식)은 밉맵 + 삼선형으로 — 없으면 줄일 때 테두리 · 글자가 깨졌다 (2026-12-02)
+                bool small = new[] { "keycap_", "stat_", "gatemark_", "gatearrow_", "icon2b_", "icon2_", "icon3_", "iconkills_", "iconult_", "iconleap_", "coreicon_", "helpericon_", "skillicon_" }.Any(file.StartsWith);
+                SetSprite(ti, new Vector2(0.5f, 0.5f), 100, mipmaps: small, border);
+                if (small) { ti.filterMode = FilterMode.Trilinear; ti.mipMapBias = -0.3f; ti.SaveAndReimport(); }
             }
             return paths;
         }

@@ -240,6 +240,18 @@ PIECES = [
     ('iconleap', 'ui/skill_icon_leap.png', 1, 'Ui', 256),
     ('iconult', 'ui/skill_icon_ult.png', 1, 'Ui', 256),  # 2026-12-01 귀문봉인
     ('iconkills', 'ui/icon_kills.png', 1, 'Ui', 128),  # 2026-12-01 처치 수
+    # 2026-12-02 코덱스 묶음 (docs/에셋_요청_목록.md): 능력치 아이콘 · 체력 바 · 귀문 표식 · 귀문 화살표 · 기세 칸 · 목록 칸/탭 · 키 · 로고 · 비급 아이콘(장식 뺀 판) · 커서 · 몹 쓰러짐 조각
+    ('stat', 'ui2/stat_icons.png', 7, 'Ui', 128, 'magenta', 5),
+    ('hpbar', 'ui2/hp_bar.png', 2, 'Ui', 1024, 'magenta'),
+    ('gatemark', 'ui2/gate_marks.png', 3, 'Ui', 128, 'magenta'),
+    ('gatearrow', 'ui2/gate_arrow.png', 1, 'Ui', 256, 'magenta'),
+    ('momentum', 'ui2/momentum.png', 2, 'Ui', 1024, 'magenta'),
+    ('codexui', 'ui2/codex_ui.png', 3, 'Ui', 1024, 'magenta'),
+    ('keycap', 'ui2/keycaps.png', 7, 'Ui', 512, 'magenta'),
+    ('logo', 'ui2/logo.png', 1, 'Ui', 1024, 'magenta', 41),
+    ('icon2b', 'ui2/passive_icons.png', 10, 'Ui', 256, 'magenta'),
+    ('cursor', 'ui2/cursor.png', 2, 'Ui', 64, 'magenta'),
+    ('mobdeath', 'fx/mob_death.png', 8, 'Fx', 256, 'magenta'),
     ('riceball', 'items/riceball.png', 1, 'Fx', 384),
 ]
 

@@ -102,6 +102,8 @@ namespace ParryRL.Survivor
 
         /// <summary>끄면 예전 그림 장면으로 움직인다 (비교용 · 되돌리기용).</summary>
         public static bool Enabled { get; set; } = true;
+        /// <summary>앞 · 뒤 · 뒷대각 그림을 쓰는 옛 8방향 (기본 끔 — 좌우만).</summary>
+        public static bool EightWay { get; set; } = false;
 
         public static SvHeroRig Create(Transform parent, SurvivorArt art)
         {
@@ -252,7 +254,8 @@ namespace ParryRL.Survivor
             bool big = s.Dead || s.Celebrating || _act == SvHeroAct.Ultimate;
             bool aim = _act is SvHeroAct.Giant or SvHeroAct.Counter or SvHeroAct.Summon;
             var want = SvHeroView.Quarter;
-            if (!big)
+            // 2026-12-02 사용자 결정 "8방향 → 좌우로만": 위 · 아래로 가도 앞 · 뒷모습으로 돌지 않고 옆모습 하나를 좌우로만 뒤집는다
+            if (!big && EightWay)
             {
                 // 자동 공격(휘두르기 · 던지기)은 몸을 뒤·앞으로 돌리지 않고 가던 쪽 그림 그대로 (칠 때마다 빙글 돌던 것을 뺐다, 2026-12-01)
                 Vector2 look = aim ? _actDir : s.Diving ? s.DiveDir : s.Facing;

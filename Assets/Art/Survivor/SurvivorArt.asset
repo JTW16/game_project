@@ -712,6 +712,58 @@ MonoBehaviour:
   iconUlt: {fileID: 21300000, guid: 932ee8bbf28d7734795f97b6452c4c7c, type: 3}
   iconKills: {fileID: 21300000, guid: 7ce7eb35ffb0838409c29a00b2302489, type: 3}
   itemRiceball: {fileID: 21300000, guid: 53cf1d24934c96844be1559b61f10280, type: 3}
+  statIcons:
+  - {fileID: 21300000, guid: 38d55b7ba238bab498a9d6b865ed42b1, type: 3}
+  - {fileID: 21300000, guid: 55d37aca7e342f34aad2a1bff6b35ab5, type: 3}
+  - {fileID: 21300000, guid: 771e16fb3924ad742b965ffd466b0d5a, type: 3}
+  - {fileID: 21300000, guid: 79ae0a157b9c2374d92fc8938d21ac10, type: 3}
+  - {fileID: 21300000, guid: 6fcc6484a690b8841bd08f0804bef945, type: 3}
+  - {fileID: 21300000, guid: 26bbd8cca86bbdf43aa6ccc0e75fe16f, type: 3}
+  - {fileID: 21300000, guid: b00f27c2fbee55e44a7dd337ccd73d8a, type: 3}
+  gateMarks:
+  - {fileID: 21300000, guid: 99075606692e04d4b86a1fead7fd3e18, type: 3}
+  - {fileID: 21300000, guid: bbea1068805f9984288a583486217f05, type: 3}
+  - {fileID: 21300000, guid: 68ebc7f52b8f9c14597a130215f7e57f, type: 3}
+  keycaps:
+  - {fileID: 21300000, guid: c4d53794ec030df45b0363f8ac6331fc, type: 3}
+  - {fileID: 21300000, guid: 5287f0672a9b7a0439874a463d9fb65f, type: 3}
+  - {fileID: 21300000, guid: feb5bba7b05a046438c34d1529ae77a6, type: 3}
+  - {fileID: 21300000, guid: f681d4db5257406488610feb74776984, type: 3}
+  - {fileID: 21300000, guid: 03ddbd9ebde06c84db0620ce25bb52ab, type: 3}
+  - {fileID: 21300000, guid: 488187354b013c141af64137e1e76631, type: 3}
+  - {fileID: 21300000, guid: 6aca3bb64f0f1f64d8d21f1d52033b09, type: 3}
+  icons2b:
+  - {fileID: 21300000, guid: 0faf4b0809bb40d4fbaa6b9314164212, type: 3}
+  - {fileID: 21300000, guid: fab15539b5f658f479184dbde5c9a1cb, type: 3}
+  - {fileID: 21300000, guid: 88b152c7b51ab9a4c84da3c4f46080aa, type: 3}
+  - {fileID: 21300000, guid: 8d11c791e47442b4eb7e6af5f7f18a20, type: 3}
+  - {fileID: 21300000, guid: 6ca5092cd905c374088c43df72cf1ada, type: 3}
+  - {fileID: 21300000, guid: e97b58dd53c59fa40824a0286540317a, type: 3}
+  - {fileID: 21300000, guid: 58802e9d0f642eb438e6132491c13462, type: 3}
+  - {fileID: 21300000, guid: 65713fb3395f61d48899beb9e75f2db4, type: 3}
+  - {fileID: 21300000, guid: 0d8113a8b74f5b14eb5cd837269a8b79, type: 3}
+  - {fileID: 21300000, guid: 34624fc2a738e5f4dbf5a0a754ff93c9, type: 3}
+  cursors:
+  - {fileID: 21300000, guid: d9580221761d8e644951eba469ef78e8, type: 3}
+  - {fileID: 21300000, guid: 6d94f169de5a5ac4da7df7764c036c01, type: 3}
+  fxMobDeath:
+  - {fileID: 21300000, guid: 00d6241013d596e49b9da73bebd15a7e, type: 3}
+  - {fileID: 21300000, guid: a56af600f9488814d86603c295ea17c5, type: 3}
+  - {fileID: 21300000, guid: 348a701414880a745b16133075eb57ec, type: 3}
+  - {fileID: 21300000, guid: 78e56924dc4ac0643827339952533d41, type: 3}
+  - {fileID: 21300000, guid: f8248b3f9636ba244ac08d94dd89940f, type: 3}
+  - {fileID: 21300000, guid: fc2648faafa481f4f94116482cc897f1, type: 3}
+  - {fileID: 21300000, guid: 85457805dc3ac7e4f86d7961f63d2d4b, type: 3}
+  - {fileID: 21300000, guid: 0e717b5600ad9334a9b22f68c4e09b43, type: 3}
+  hpBarFrame: {fileID: 21300000, guid: e77904a98255822489d50ce180ddb01a, type: 3}
+  hpBarFill: {fileID: 21300000, guid: 3b9f8923e8cefda4ca3ce54dfe728469, type: 3}
+  gateArrow: {fileID: 21300000, guid: 49917ec53e780e540907d6fd64a56b53, type: 3}
+  momentumFrame: {fileID: 21300000, guid: 04d1ba57ef935be4187bd9799718cc91, type: 3}
+  momentumFill: {fileID: 21300000, guid: ee165ae8d6feacc438549b2e00df9a71, type: 3}
+  codexTile: {fileID: 21300000, guid: 337a383a3f5d5ee419819c382590ecf0, type: 3}
+  codexTab: {fileID: 21300000, guid: d7781fd5b6dc17e4f92e888cc649b607, type: 3}
+  codexTabOn: {fileID: 21300000, guid: 80d517e4a16424f41bb50ae8c7fbcaab, type: 3}
+  logo: {fileID: 21300000, guid: 6bbb1482fb23b5049a6d360e468bc4dd, type: 3}
   heroGiantSummon:
   - {fileID: 21300000, guid: 2cc0670a144153b4b943ce4b595c32e4, type: 3}
   - {fileID: 21300000, guid: be4ba750fb682cf48a6a3ddf99a3cd85, type: 3}

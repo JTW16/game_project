@@ -131,6 +131,9 @@ namespace ParryRL.Survivor
 
         private void Start()
         {
+            // 2026-12-02 코덱스 커서 (부적 끝) — 핫스팟은 왼쪽 위 끝
+            if (Art != null && SurvivorArt.Ok(Art.cursors) && Art.cursors[0].texture.isReadable)
+                Cursor.SetCursor(Art.cursors[0].texture, new Vector2(4f, 4f), CursorMode.Auto);
             SvVfx.Warm(Player != null ? Player.Position : Vector2.zero);
             if (IsBench) StartCoroutine(Bench());
         }

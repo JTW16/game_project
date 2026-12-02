@@ -40,15 +40,29 @@ namespace ParryRL.Survivor
             {
                 float y = top - i * rowH;
                 var chip = UiKit.Image("Key", _controls, new Color(0.9f, 0.86f, 0.76f, 0.95f));
+                // 2026-12-02 코덱스 키 그림: 0 한 칸 · 1 Shift 폭 · 3 Space 폭 (글자는 얹는다), 방향키는 ↑←↓→ 한 벌
+                var keySprite = KeyCapFor(ControlRows[i].Key);
+                if (keySprite != null)
+                {
+                    // 칸 크기를 그림 비율에 맞춘다 (preserveAspect로 줄이면 글자가 키 밖으로 밀렸다)
+                    chip.sprite = keySprite; chip.type = Image.Type.Simple; chip.color = Color.white;
+                }
                 UiKit.Place(chip.rectTransform, new Vector2(0.5f, 1f), new Vector2(-150f, y), new Vector2(170f, 46f));
+                if (keySprite != null) chip.rectTransform.sizeDelta = new Vector2(52f * keySprite.rect.width / keySprite.rect.height, 52f);
                 chip.rectTransform.pivot = new Vector2(1f, 1f);
                 chip.rectTransform.anchoredPosition = new Vector2(-100f, y); // 키 + 설명 한 덩어리가 화면 가운데에
-                var k = Label(chip.rectTransform, ControlRows[i].Key, 26, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170f, 46f), TextAnchor.MiddleCenter, new Color(0.1f, 0.08f, 0.07f));
+                var k = Label(chip.rectTransform, ControlRows[i].Key, 24, new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), new Vector2(chip.rectTransform.sizeDelta.x, 46f), TextAnchor.MiddleCenter, new Color(0.1f, 0.08f, 0.07f));
                 k.fontStyle = FontStyle.Bold;
                 Label(_controls, ControlRows[i].Action, 28, new Vector2(0.5f, 1f), new Vector2(170f, y), new Vector2(480f, 46f), TextAnchor.MiddleLeft, new Color(0.92f, 0.9f, 0.84f));
             }
             _controlsFoot = Label(_controls, "아무 키나 누르세요", 24, new Vector2(0.5f, 0f), new Vector2(0f, 70f), new Vector2(800f, 40f), TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.6f));
             SvFonts.Apply(_controls);
+        }
+
+        private Sprite KeyCapFor(string key)
+        {
+            if (_art == null || !SurvivorArt.Ok(_art.keycaps) || _art.keycaps.Length < 4) return null;
+            return key == "Space" ? _art.keycaps[3] : key == "Shift" || key == "Esc" || key.Length > 3 ? _art.keycaps[1] : _art.keycaps[0];
         }
 
         /// <summary>조작법을 띄운다. 닫히면 then (처음 시작이면 판을 연다).</summary>

@@ -1325,6 +1325,56 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
+        public IEnumerator Settings_Every_Row_Works()
+        {
+            // 2026-12-02 "설정 하나하나 눌러보기": 모든 값 줄을 ◀ ▶로 바꿔 보고, 꺼진 줄은 안 바뀌는지, 다시 열어도 그대로인지
+            var menus = Game.Hud.Menus;
+            menus.OpenSettings(null);
+            yield return null;
+            var list = menus.SettingsList;
+            for (int i = 0; i < list.Count; i++)
+            {
+                string before = list.ValueOf(i);
+                if (before == "") continue; // 단추 줄
+                int d = before == "10" ? -1 : 1; // 끝까지 찬 음량은 ◀부터
+                list.PressArrow(i, d);
+                string after = list.ValueOf(i);
+                bool locked = (i == 1 && SvSettings.Fullscreen) || (i == 3 && SvSettings.VSync);
+                if (locked) Assert.AreEqual(before, after, $"{list.LabelOf(i)}: 꺼진 줄은 안 바뀐다");
+                else Assert.AreNotEqual(before, after, $"{list.LabelOf(i)}: 바뀐다");
+                list.PressArrow(i, -d);
+                Assert.AreEqual(before, list.ValueOf(i), $"{list.LabelOf(i)}: 반대쪽으로 돌아온다");
+            }
+            // 창 모드로 바꾸면 해상도가 살아나고, 한 바퀴 돌면 "모니터 크기"로 돌아온다
+            list.PressArrow(0, 1);
+            Assert.IsFalse(SvSettings.Fullscreen);
+            int n = SvSettings.Resolutions().Count;
+            string start = list.ValueOf(1);
+            for (int k = 0; k <= n; k++) list.PressArrow(1, 1);
+            Assert.AreEqual(start, list.ValueOf(1), "해상도 한 바퀴");
+            list.PressArrow(0, 1);
+            // 수직 동기를 끄면 프레임 제한이 살아난다
+            list.PressArrow(2, 1);
+            Assert.IsFalse(SvSettings.VSync);
+            string fps = list.ValueOf(3);
+            list.PressArrow(3, 1);
+            Assert.AreNotEqual(fps, list.ValueOf(3), "수직 동기를 끄면 프레임 제한을 바꿀 수 있다");
+            list.PressArrow(3, -1);
+            list.PressArrow(2, 1);
+            // 다시 열어도 값은 그대로
+            int vol = SvSettings.SfxVolume;
+            list.PressArrow(5, -1);
+            menus.CloseSettings();
+            menus.OpenSettings(null);
+            yield return null;
+            Assert.AreEqual((vol - 1).ToString(), menus.SettingsList.ValueOf(5), "닫았다 열어도 그대로");
+            menus.SettingsList.PressArrow(5, 1);
+            yield return WaitReal(0.3f);
+            yield return Capture("survivor_settings_new");
+            menus.CloseSettings();
+        }
+
+        [UnityTest]
         public IEnumerator Settings_Arrows_Go_Both_Ways_And_Tooltips_Show()
         {
             var menus = Game.Hud.Menus;
@@ -2071,6 +2121,33 @@ namespace ParryRL.Tests
             yield return WaitReal(0.12f);
             if (Game.Art != null && SurvivorArt.Ok(Game.Art.tigerRun)) Assert.IsTrue(Game.Helpers.TigerPackShown, "범의 무리: 산군 둘");
             yield return Capture("survivor_tiger_pack");
+        }
+
+        [UnityTest]
+        public IEnumerator Asset_Batch_1202_Is_Wired()
+        {
+            var a = Game.Art;
+            Assert.IsNotNull(a);
+            Assert.AreEqual(7, a.statIcons.Length, "능력치 아이콘 7");
+            Assert.AreEqual(3, a.gateMarks.Length, "귀문 표식 3상태");
+            Assert.AreEqual(10, a.icons2b.Length, "장식 뺀 비급 아이콘 10");
+            Assert.AreEqual(8, a.fxMobDeath.Length, "몹 쓰러짐 먹 조각 8");
+            Assert.IsNotNull(a.hpBarFrame); Assert.IsNotNull(a.hpBarFill);
+            Assert.IsNotNull(a.momentumFrame); Assert.IsNotNull(a.gateArrow);
+            Assert.IsNotNull(a.codexTile); Assert.IsNotNull(a.codexTabOn); Assert.IsNotNull(a.logo);
+            Assert.AreSame(a.icons2b[0], SvHud.IconFor(SvItems.Get(SvItems.Move)), "축지법은 새 아이콘");
+            Assert.AreSame(a.icons2b[9], SvHud.IconFor(SvItems.Get(SvItems.Eye)), "매의 눈은 새 아이콘");
+            yield return WaitReal(0.3f);
+            yield return Capture("survivor_asset_hud");
+            var menus = Game.Hud.Menus;
+            menus.ShowControls(null);
+            yield return WaitReal(0.3f);
+            yield return Capture("survivor_asset_controls");
+            menus.CloseControls();
+            menus.OpenCodex(null);
+            yield return WaitReal(0.3f);
+            yield return Capture("survivor_asset_codex");
+            menus.CloseCodex();
         }
 
         [UnityTest]
