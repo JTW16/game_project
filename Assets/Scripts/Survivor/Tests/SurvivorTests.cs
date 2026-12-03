@@ -129,9 +129,9 @@ namespace ParryRL.Tests
             Game.SetElapsed(0f);
             var a = Game.Spawner.Spawn(SvEnemyKind.Changgwi, Player.Position + new Vector2(8f, 0f));
             Assert.AreEqual(10, a.MaxHp, "0분 창귀 = 10 × 1.0 — 처음엔 봉 한 방");
-            Game.SetElapsed(120f);
+            Game.SetElapsed(180f);
             var a2 = Game.Spawner.Spawn(SvEnemyKind.Changgwi, Player.Position + new Vector2(6f, 6f));
-            Assert.AreEqual(20, a2.MaxHp, "2분 = × 2.0 — 봉 1단계 2대");
+            Assert.AreEqual(20, a2.MaxHp, "3분 = × 2.0 — 봉 1단계 2대 (2026-12-03, 전에는 2분)");
             Game.SetElapsed(360f);
             var b = Game.Spawner.Spawn(SvEnemyKind.Changgwi, Player.Position + new Vector2(-8f, 0f));
             Assert.AreEqual(17, b.MaxHp, "6분 = × 1.7");
@@ -159,6 +159,35 @@ namespace ParryRL.Tests
             Assert.AreEqual(0, Count(130f, SvEnemyKind.Dalgyal), "2:20 전엔 달걀귀신 없음");
             Assert.Greater(Count(150f, SvEnemyKind.Dalgyal), 40, "2:20부터 달걀귀신");
             yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Early_Game_Is_Gently_Eased()
+        {
+            Game.Weapons.enabled = false;
+            // 0분: 잡몹이 덜 아프고 느리다 · 줍기 범위가 넓다 → 3분이면 원래대로
+            Game.SetElapsed(0f);
+            Assert.AreEqual(1f, Game.Spawner.EarlyEase, 0.001f);
+            var early = Game.Spawner.Spawn(SvEnemyKind.Changgwi, Player.Position + new Vector2(8f, 0f));
+            float magnetEarly = Game.Progress.MagnetRadius;
+            Game.SetElapsed(200f);
+            Assert.AreEqual(0f, Game.Spawner.EarlyEase, 0.001f);
+            var late = Game.Spawner.Spawn(SvEnemyKind.Changgwi, Player.Position + new Vector2(-8f, 0f));
+            Assert.Less(early.ContactDamage, late.ContactDamage, "초반엔 닿는 피해가 작다");
+            Assert.Less(early.Speed, late.Speed, "초반엔 걸음이 느리다");
+            Assert.Greater(magnetEarly, Game.Progress.MagnetRadius * 1.2f, "초반엔 보석 줍기 범위가 넓다");
+            // 위기: 체력이 30% 아래면 잠깐 새 몹이 덜 나온다
+            Assert.IsFalse(Game.Spawner.InCrisis);
+            Game.Spawner.Running = true;
+            try
+            {
+                Player.ClearInvulnerability();
+                Player.TakeDamage(Player.Hp - Mathf.FloorToInt(Player.MaxHp * 0.2f));
+                yield return null;
+                yield return null;
+                Assert.IsTrue(Game.Spawner.InCrisis, "체력이 크게 깎이면 숨 돌릴 틈");
+            }
+            finally { Game.Spawner.Running = false; }
         }
 
         [Test]

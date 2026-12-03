@@ -61,7 +61,23 @@ namespace ParryRL.Survivor
         [Tooltip("정예 체력이 이 시간(초)마다 기본만큼 더 늘어난다")]
         [SerializeField] private float hpDoubleTime = 240f;
         [Tooltip("잡몹 체력 배율 (x = 초, y = 배율, 사이는 직선) — 처음 1분은 한 방, 2분부터 단단하게, 후반은 무기 성장이 앞지르게 (2026-11-25 사용자 결정 B안 + 봇 점검 뒤 \"처음 1분은 한 방\", 가안)")]
-        [SerializeField] private Vector2[] mobHpCurve = { new(0f, 1f), new(120f, 2f), new(360f, 1.7f), new(540f, 1.5f) };
+        [SerializeField] private Vector2[] mobHpCurve = { new(0f, 1f), new(180f, 2f), new(360f, 1.7f), new(540f, 1.5f) }; // 2026-12-03 ×2 도달을 2분 → 3분으로 (2분 턱 없애기)
+
+        [Header("초반 숨은 도움 (2026-12-03 사용자 결정 \"티 나지 않게 초반 난이도 낮추기\", 가안)")]
+        [Tooltip("이 시간(초)까지 초반 도움이 서서히 줄어 0이 된다")]
+        [SerializeField] private float earlyEaseTime = 180f;
+        [Tooltip("0분 잡몹이 닿는 피해 배율 (→ earlyEaseTime에 1)")]
+        [SerializeField] private float earlyContactMul = 0.7f;
+        [Tooltip("0분 잡몹 걸음 배율 (→ earlyEaseTime에 1)")]
+        [SerializeField] private float earlySpeedMul = 0.9f;
+        [Tooltip("위기: 체력이 이 비율 아래로 떨어지면 몇 초 동안 새 몹이 덜 나온다 (생성 속도 배율 · 시간 · 다시 걸리기까지)")]
+        [SerializeField] private float crisisHp = 0.3f, crisisSpawnMul = 0.4f, crisisTime = 5f, crisisCooldown = 20f;
+
+        /// <summary>초반 도움이 얼마나 남았나 (0분 1 → earlyEaseTime에 0).</summary>
+        public float EarlyEase => 1f - Mathf.Clamp01(SvGame.Elapsed / Mathf.Max(1f, earlyEaseTime));
+        /// <summary>위기라 몹이 덜 나오는 중인가.</summary>
+        public bool InCrisis => Time.time < _crisisUntil;
+        private float _crisisUntil = -99f, _crisisReadyAt;
 
         public static SvSpawner Instance { get; private set; }
         public bool Running { get; set; } = true;
@@ -151,7 +167,9 @@ namespace ParryRL.Survivor
             if (!Running || p == null || p.Dead) return;
             Vector2 going = p.MoveInput * Mathf.Clamp01(p.SpeedNow / 6f);
             _ahead = Vector2.Lerp(_ahead, going, 1f - Mathf.Exp(-1.2f * Time.deltaTime));
-            _budget = Mathf.Min(_budget + spawnPerSecond * Time.deltaTime, 30f);
+            // 위기: 체력이 크게 깎이면 잠깐 숨 돌릴 틈 (드러내지 않는다)
+            if (p.Hp < p.MaxHp * crisisHp && Time.time >= _crisisReadyAt) { _crisisUntil = Time.time + crisisTime; _crisisReadyAt = Time.time + crisisCooldown; }
+            _budget = Mathf.Min(_budget + spawnPerSecond * (InCrisis ? crisisSpawnMul : 1f) * Time.deltaTime, 30f);
             if (!BossSpawned && _gatesOpened < Mathf.Min(gateTimes.Length, SvGates.SealCount) && SvGame.Elapsed >= gateTimes[_gatesOpened]) OpenNextGate(p.Position);
             UpdateGates(p.Position);
             int regular = SvEnemy.Active.Count - LiveGates;
@@ -268,7 +286,8 @@ namespace ParryRL.Survivor
         public SvEnemyKind PickKind()
         {
             float t = SvGame.Elapsed;
-            float fire = t < fireFrom ? 0f : Mathf.Min(0.35f, (t - fireFrom) / 400f + 0.12f);
+            // 도깨비불은 적게 섞이기 시작해 서서히 늘어난다 (2026-12-03, 전에는 처음부터 12%)
+            float fire = t < fireFrom ? 0f : Mathf.Min(0.35f, (t - fireFrom) / 400f + 0.05f);
             float ghost = t < dalgyalFrom ? 0f : Mathf.Min(dalgyalMaxShare, 0.05f + (t - dalgyalFrom) / 600f);
             float r = Random.value;
             if (r < ghost) return SvEnemyKind.Dalgyal;
@@ -349,7 +368,14 @@ namespace ParryRL.Survivor
                 case SvEnemyKind.SmallDokkaebi: e.Spawn(at, Mathf.RoundToInt(6 * scale), 3.7f, 5, Xp(1)); break;
                 default: e.Spawn(at, Mathf.RoundToInt(10 * scale), 2.3f, 8, Xp(1)); break;
             }
-            if (!e.IsBig) { e.Speed *= mobSpeedMul; SvFoeVfx.MobArrive(at, false); }
+            if (!e.IsBig)
+            {
+                // 초반엔 잡몹이 살짝 느리고 덜 아프다 (3분에 걸쳐 원래대로)
+                float ease = EarlyEase;
+                e.Speed *= mobSpeedMul * Mathf.Lerp(1f, earlySpeedMul, ease);
+                e.ScaleContactDamage(Mathf.Lerp(1f, earlyContactMul, ease));
+                SvFoeVfx.MobArrive(at, false);
+            }
             SpawnedTotal++;
             int phase = SvNight.Phase;
             float fierce = (fierceChance != null && phase < fierceChance.Length ? fierceChance[phase] : 0f);
