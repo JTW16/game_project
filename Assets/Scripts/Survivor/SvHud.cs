@@ -241,7 +241,7 @@ namespace ParryRL.Survivor
             AbilityHover(_giant, () =>
             {
                 var w = SvGame.Instance != null ? SvGame.Instance.Weapons : null;
-                return $"<size=28><b>긴 봉 내리찍기</b></size>   S\n<color=#d8d0c0>바라보는 쪽으로 거대한 혼백 봉을 일직선으로 내리찍는다 (방향키로 겨눔)</color>\n" +
+                return $"<size=28><b>긴 봉 내리찍기</b></size>   S\n<color=#d8d0c0>적이 가장 많이 걸리는 쪽으로 거대한 혼백 봉을 일직선으로 내리찍는다</color>\n" +
                        $"<color=#9fd8c8>피해 {(w != null ? w.GiantDamage : 0)} · 길이 {(w != null ? w.GiantLength : 0f):0.0} · 쿨타임 {(w != null ? w.GiantCooldown : 0f):0.#}초</color>";
             });
             HelperIcon(_tiger, 0, "虎");
