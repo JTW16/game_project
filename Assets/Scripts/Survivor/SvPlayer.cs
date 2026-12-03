@@ -13,6 +13,8 @@ namespace ParryRL.Survivor
         [SerializeField] private float hurtRadius = 0.35f;
         [SerializeField] private int maxHp = 100;
         [SerializeField] private float hurtInvulnerable = 0.6f;
+        [Tooltip("초반(0분) 맞은 뒤 무적에 더하는 시간 — 3분에 걸쳐 0으로 (가안)")]
+        [SerializeField] private float earlyInvulBonus = 0.2f;
         [Tooltip("1초에 차는 체력 (가안)")]
         [SerializeField] private float regenPerSecond = 0f; // 저절로 차는 회복은 없앰 — 주먹밥 · 무녀로만 (2026-11-25 사용자 결정, 전에는 0.3)
 
@@ -352,7 +354,9 @@ namespace ParryRL.Survivor
             DamageTaken += amount;
             if (Hp == 0) _deadAt = Time.time;
             _regen = 0f; // 맞은 직후엔 바로 차지 않게
-            _invulUntil = Time.time + hurtInvulnerable;
+            // 초반엔 맞은 뒤 무적이 조금 길다 (0분 +0.2초 → 3분 0, 2026-12-03 숨은 도움, 가안)
+            float early = SvSpawner.Instance != null ? SvSpawner.Instance.EarlyEase : 0f;
+            _invulUntil = Time.time + hurtInvulnerable + earlyInvulBonus * early;
             _hurtAt = Time.time;
             Sfx.Play(amount >= 20 ? SfxId.HurtHeavy : SfxId.Hurt);
             Damaged?.Invoke(amount);

@@ -98,6 +98,9 @@ namespace ParryRL.Survivor
             Art.Scale = scale;
         }
 
+        /// <summary>닿는 피해에 배율 (초반 숨은 도움 — <see cref="SvSpawner.EarlyEase"/>).</summary>
+        public void ScaleContactDamage(float mul) => ContactDamage = Mathf.Max(1, Mathf.RoundToInt(ContactDamage * mul));
+
         public void MakeFierce()
         {
             if (Fierce || IsBig || IsGate) return;

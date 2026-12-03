@@ -14,7 +14,9 @@ namespace ParryRL.Survivor
         public int Level { get; private set; } = 1;
         public int Exp { get; private set; }
         public int LevelUpsPending { get; private set; }
-        public float MagnetRadius { get => _magnetBase * MagnetMul; set { _magnetBase = value; MagnetMul = 1f; } }
+        public float MagnetRadius { get => _magnetBase * MagnetMul * EarlyMagnetMul; set { _magnetBase = value; MagnetMul = 1f; } }
+        /// <summary>초반엔 보석 줍는 범위가 넓다 (0분 ×1.25 → 3분 ×1, 2026-12-03 숨은 도움, 가안).</summary>
+        private static float EarlyMagnetMul => SvSpawner.Instance != null ? 1f + 0.25f * SvSpawner.Instance.EarlyEase : 1f;
         public int ExpToNext => ExpFor(Level);
         /// <summary>얻은 순서대로 (화면의 칸 순서).</summary>
         public IReadOnlyList<string> Owned => _order;
