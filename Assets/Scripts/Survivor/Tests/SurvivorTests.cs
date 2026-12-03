@@ -1237,11 +1237,11 @@ namespace ParryRL.Tests
         [Test]
         public void Exp_Requirement_Grows_Faster_At_High_Level()
         {
-            Assert.AreEqual(5, SvProgress.ExpFor(1));
+            Assert.AreEqual(4, SvProgress.ExpFor(1));
             int sum4 = 0, sum18 = 0;
             for (int l = 1; l < 18; l++) { if (l < 4) sum4 += SvProgress.ExpFor(l); sum18 += SvProgress.ExpFor(l); }
-            Assert.AreEqual(25, sum4, "Lv4까지 누적 25 (2026-11-26 기획)");
-            Assert.AreEqual(988, sum18, "Lv18까지 누적 988");
+            Assert.AreEqual(19, sum4, "Lv4까지 누적 19 (2026-12-03 초반 몹 수를 줄인 만큼, 전 25)");
+            Assert.AreEqual(943, sum18, "Lv18까지 누적 943 (전 988 — 후반은 거의 그대로)");
             int gainEarly = SvProgress.ExpFor(6) - SvProgress.ExpFor(5);
             int gainLate = SvProgress.ExpFor(16) - SvProgress.ExpFor(15);
             Assert.Greater(gainLate, gainEarly * 2, "고레벨일수록 한 레벨에 더 많이 필요");
