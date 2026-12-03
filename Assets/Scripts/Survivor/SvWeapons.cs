@@ -436,7 +436,7 @@ namespace ParryRL.Survivor
 
         // ---------- 긴 봉 내리찍기 ----------
 
-        /// <summary>S: 쿨타임이 다 됐으면 바라보는 쪽으로 긴 봉을 내리찍는다.</summary>
+        /// <summary>S: 쿨타임이 다 됐으면 적이 가장 많이 걸리는 쪽으로 긴 봉을 내리찍는다.</summary>
         public bool TryGiant()
         {
             if (_player.Dead || GiantCooldownLeft > 0f) return false;
@@ -449,7 +449,8 @@ namespace ParryRL.Survivor
         public SvGiantStaffFx GiantFx => _giantFx;
 
         /// <summary>
-        /// 바라보는 쪽(방향키로 겨눔)으로 거대한 혼백 봉이 나타나 일직선으로 내리찍힌다.
+        /// 적이 가장 많이 걸리는 쪽(정예 · 보스는 3마리로 셈, 적이 없으면 바라보는 쪽)으로 거대한 혼백 봉이 나타나 일직선으로 내리찍힌다
+        /// (2026-12-03 사용자 결정 "다른 공격처럼 자동 타겟팅" — 전에는 바라보는 쪽, 방향키로 겨눔).
         /// 봉 그림(S6 giant_staff)이 먼저 뜨고, 땅에 닿는 순간 균열(line_crack)과 함께 판정.
         /// 퇴마사는 전용 동작(S9 giant_summon: 버팀 → 치켜듦 → 부적 충전 → 스미어 → 내리침 → 회복)을 쓰고, 없으면 패링 반격 동작을 빌린다.
         /// </summary>
@@ -460,7 +461,7 @@ namespace ParryRL.Survivor
             _giantAt = Time.time + GiantCooldown;
             _giantSecond = false;
             _giantFrom = _player.Position;
-            _giantDir = _player.Facing.sqrMagnitude > 0.01f ? _player.Facing.normalized : Vector2.right;
+            _giantDir = BestLine(_player.Position, GiantLength, GiantWidth);
             var art = Art;
             float total = giantWindup + giantSwing;
             if (art != null && SurvivorArt.Ok(art.heroGiantSummon) && art.heroGiantSummon.Length >= 6)
@@ -577,14 +578,19 @@ namespace ParryRL.Survivor
             return lines;
         }
 
-        /// <summary>8방향 중 띠 안에 적이 가장 많은 방향 (없으면 바라보는 쪽).</summary>
+        /// <summary>
+        /// 15°씩 24방향 중 띠 안에 적이 가장 많은 방향 (없으면 바라보는 쪽, 같으면 바라보는 쪽에 가까운 것).
+        /// 8방향이면 비스듬히 선 적 떼를 자주 빗나가 24방향으로 늘림 (2026-12-03, 가안).
+        /// </summary>
         private Vector2 BestLine(Vector2 from, float len, float width)
         {
-            Vector2 best = _player.Facing;
+            Vector2 facing = _player.Facing.sqrMagnitude > 0.01f ? _player.Facing.normalized : Vector2.right;
+            Vector2 best = facing;
             int bestN = 0;
-            for (int k = 0; k < 8; k++)
+            float bestDot = -2f;
+            for (int k = 0; k < 24; k++)
             {
-                Vector2 d = Quaternion.Euler(0f, 0f, k * 45f) * Vector2.right;
+                Vector2 d = Quaternion.Euler(0f, 0f, k * 15f) * Vector2.right;
                 int n = 0;
                 foreach (var e in SvEnemy.Active)
                 {
@@ -593,7 +599,8 @@ namespace ParryRL.Survivor
                     if (along < 0f || along > len) continue;
                     if (Mathf.Abs(to.x * d.y - to.y * d.x) <= width * 0.5f + e.Radius) n += e.IsBig ? 3 : 1;
                 }
-                if (n > bestN) { bestN = n; best = d; }
+                float dot = Vector2.Dot(d, facing);
+                if (n > 0 && (n > bestN || n == bestN && dot > bestDot)) { bestN = n; best = d; bestDot = dot; }
             }
             return best;
         }

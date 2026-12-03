@@ -1722,6 +1722,26 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
+        public IEnumerator Giant_Staff_Aims_At_The_Crowd_Not_Facing()
+        {
+            Game.Weapons.enabled = false;
+            Player.TryMove(Vector2.right);
+            Player.TryMove(Vector2.zero);
+            float len = Game.Weapons.GiantLength;
+            // 오른쪽을 보고 있지만 적은 왼쪽 아래 비스듬한 줄에 셋, 오른쪽엔 하나
+            Vector2 d = SvGeom.FromAngle(210f);
+            var crowd = new[] { SpawnAt(SvEnemyKind.Changgwi, d * len * 0.3f), SpawnAt(SvEnemyKind.Changgwi, d * len * 0.55f), SpawnAt(SvEnemyKind.Changgwi, d * len * 0.8f) };
+            var lone = SpawnAt(SvEnemyKind.Changgwi, new Vector2(len * 0.5f, 0f));
+            foreach (var e in crowd) { e.SetHealth(9999); e.Speed = 0f; }
+            lone.SetHealth(9999); lone.Speed = 0f;
+            yield return new WaitForFixedUpdate();
+            Game.Weapons.GiantSlam();
+            yield return Wait(0.45f);
+            foreach (var e in crowd) Assert.Less(e.Hp, 9999, "바라보는 쪽이 아니어도 적이 많은 줄로 내리찍는다");
+            Assert.AreEqual(9999, lone.Hp, "적이 적은 쪽은 안 맞는다");
+        }
+
+        [UnityTest]
         public IEnumerator Elite_And_Boss_Drop_One_Big_Gem()
         {
             Game.Weapons.enabled = false;
