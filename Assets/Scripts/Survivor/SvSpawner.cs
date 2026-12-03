@@ -11,7 +11,8 @@ namespace ParryRL.Survivor
         [Header("동시 수 (시간(초), 목표 마릿수) — 사이는 직선으로 잇는다. 2026-11-10 플레이 피드백 \"시작부터 너무 많음\" 반영 가안")]
         [SerializeField] private Vector2[] aliveCurve =
         {
-            new(0f, 12f), new(60f, 22f), new(120f, 35f), new(240f, 60f), new(360f, 110f), new(480f, 170f), new(540f, 200f),
+            new(0f, 10f), new(60f, 18f), new(120f, 28f), new(240f, 60f), // 2026-12-03 초반 약 −20% (전 12 · 22 · 35)
+            new(360f, 110f), new(480f, 170f), new(540f, 200f),
         };
         [SerializeField] private int maxAlive = 220;
         [Tooltip("경이 바뀔 때 한꺼번에 둘러싸는 파도: 기본 + 경마다 더함")]
@@ -40,7 +41,7 @@ namespace ParryRL.Survivor
         [Tooltip("퇴마사가 이 거리 안에 오면 큰 귀문의 몸이 생겨 맞을 수 있다 (멀면 잠들어 계산하지 않음)")]
         [SerializeField] private float gateWakeRange = 32f;
         [Tooltip("귀문지기(중간 보스 자리 — 팀원이 넣기 전 임시로 강한 정예): 정예 체력에 곱함 · 그림 배율")]
-        [SerializeField] private float keeperHpMul = 1.5f, keeperScale = 1.3f;
+        [SerializeField] private float keeperHpMul = 1f, keeperScale = 1.3f; // 체력: 2026-12-03 사용자 결정 "더 낮추자" → 정예와 같게 (전 ×1.5, 그 전 ×3, 가안)
 
         [Header("꼬마 도깨비 떼 (가안)")]
         [SerializeField] private float firstPack = 80f; // 2026-12-01 사용자 결정 "몹 종류가 다양해지는 때를 앞당기기" (전 150, 가안)

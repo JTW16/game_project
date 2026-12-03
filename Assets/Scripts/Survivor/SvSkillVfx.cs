@@ -211,7 +211,8 @@ namespace ParryRL.Survivor
                 SvVfx.Burst(SvP.Dust, SvVfx.P(tip, 0.05f), 10, 6.5f, 0.5f, 1.3f, 0.5f, new Color(0.9f, 0.85f, 0.8f, 0.8f));
                 SvVfx.Burst(SvP.Paper, q, 7, 2.8f, 7f, 0.4f, 1.4f, Color.white);
                 if (SvPost.Instance != null && main) SvPost.Instance.AddShock(SvVfx.P(tip), 3.2f, 1.15f, 0.45f);
-                SvGame.Instance?.Shake(0.18f * k, 0.18f);
+                // 화면 흔들림은 처음 내리칠 때만 — 8단계 균열이 0.5초마다 다시 터질 때는 흔들지 않는다 (2026-12-03 사용자 결정)
+                if (main) SvGame.Instance?.Shake(0.18f * k, 0.18f);
             });
 
             // 잔상: 갈라진 길의 빛이 가라앉고, 불티와 혼불이 떠오른다

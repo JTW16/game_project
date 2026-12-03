@@ -1266,11 +1266,11 @@ namespace ParryRL.Tests
         [Test]
         public void Exp_Requirement_Grows_Faster_At_High_Level()
         {
-            Assert.AreEqual(5, SvProgress.ExpFor(1));
+            Assert.AreEqual(4, SvProgress.ExpFor(1));
             int sum4 = 0, sum18 = 0;
             for (int l = 1; l < 18; l++) { if (l < 4) sum4 += SvProgress.ExpFor(l); sum18 += SvProgress.ExpFor(l); }
-            Assert.AreEqual(25, sum4, "Lv4까지 누적 25 (2026-11-26 기획)");
-            Assert.AreEqual(988, sum18, "Lv18까지 누적 988");
+            Assert.AreEqual(19, sum4, "Lv4까지 누적 19 (2026-12-03 초반 몹 수를 줄인 만큼, 전 25)");
+            Assert.AreEqual(943, sum18, "Lv18까지 누적 943 (전 988 — 후반은 거의 그대로)");
             int gainEarly = SvProgress.ExpFor(6) - SvProgress.ExpFor(5);
             int gainLate = SvProgress.ExpFor(16) - SvProgress.ExpFor(15);
             Assert.Greater(gainLate, gainEarly * 2, "고레벨일수록 한 레벨에 더 많이 필요");
@@ -1751,6 +1751,26 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
+        public IEnumerator Giant_Staff_Aims_At_The_Crowd_Not_Facing()
+        {
+            Game.Weapons.enabled = false;
+            Player.TryMove(Vector2.right);
+            Player.TryMove(Vector2.zero);
+            float len = Game.Weapons.GiantLength;
+            // 오른쪽을 보고 있지만 적은 왼쪽 아래 비스듬한 줄에 셋, 오른쪽엔 하나
+            Vector2 d = SvGeom.FromAngle(210f);
+            var crowd = new[] { SpawnAt(SvEnemyKind.Changgwi, d * len * 0.3f), SpawnAt(SvEnemyKind.Changgwi, d * len * 0.55f), SpawnAt(SvEnemyKind.Changgwi, d * len * 0.8f) };
+            var lone = SpawnAt(SvEnemyKind.Changgwi, new Vector2(len * 0.5f, 0f));
+            foreach (var e in crowd) { e.SetHealth(9999); e.Speed = 0f; }
+            lone.SetHealth(9999); lone.Speed = 0f;
+            yield return new WaitForFixedUpdate();
+            Game.Weapons.GiantSlam();
+            yield return Wait(0.45f);
+            foreach (var e in crowd) Assert.Less(e.Hp, 9999, "바라보는 쪽이 아니어도 적이 많은 줄로 내리찍는다");
+            Assert.AreEqual(9999, lone.Hp, "적이 적은 쪽은 안 맞는다");
+        }
+
+        [UnityTest]
         public IEnumerator Elite_And_Boss_Drop_One_Big_Gem()
         {
             Game.Weapons.enabled = false;
@@ -1852,7 +1872,7 @@ namespace ParryRL.Tests
                 var keeper = SvEnemy.Active.Find(e => e.IsGateKeeper);
                 Assert.IsNotNull(keeper, "무너진 자리에서 귀문지기가 나온다");
                 Assert.IsTrue(keeper.IsElite, "팀원이 중간 보스를 넣기 전엔 강한 정예");
-                Assert.Greater(keeper.MaxHp, 380, "보통 정예보다 단단하다 (×1.5)");
+                Assert.AreEqual(Mathf.RoundToInt(380 * (1f + SvGame.Elapsed / 240f)), keeper.MaxHp, 1, "체력은 그때의 정예와 같다 (2026-12-03 ×1.0)");
                 Assert.IsFalse(Game.Spawner.BossSpawned, "귀문을 부숴도 보스는 9분");
                 yield return WaitReal(1.8f); // 무너지는 연출이 가라앉은 뒤
                 yield return Capture("survivor_gate_keeper");

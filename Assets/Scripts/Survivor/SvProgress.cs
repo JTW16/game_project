@@ -34,8 +34,15 @@ namespace ParryRL.Survivor
         /// 다음 레벨까지 필요한 경험치 (가안). 보석 값이 밤마다 ×3까지 오르므로 제곱 항으로 레벨이 높을수록 더디게 한다.
         /// 2026-11-26 사용자 결정 "레벨업이 느림" → 목표 1분 Lv4 · 3분 Lv8 · 5분 Lv12 · 9분 Lv18 (누적 약 60~65%로, 기획 docs/2026-11-26_난이도_성장_기획.md).
         /// 전에는 8 + 5(L−1) + (L−1)²/2 (2026-11-18), 그 전엔 8 + 4(L−1) + (L−1)²/5.
+        /// 2026-12-03 사용자 결정 "초반 몹 수를 줄이고 경험치를 맞추자": 초반 몹 수를 약 20% 줄인 만큼 레벨 6까지 요구량 ×0.78,
+        /// 레벨 6 → 12 사이 ×0.78 → ×1로 이어 붙여 후반은 거의 그대로 (누적 Lv4 19 · Lv8 100 · Lv12 301 · Lv18 943, 가안).
         /// </summary>
-        public static int ExpFor(int level) => 5 + (level - 1) * 3 + (level - 1) * (level - 1) / 3;
+        public static int ExpFor(int level)
+        {
+            int baseExp = 5 + (level - 1) * 3 + (level - 1) * (level - 1) / 3;
+            float early = level <= 6 ? 0.78f : Mathf.Min(1f, 0.78f + 0.22f * (level - 6) / 6f);
+            return Mathf.Max(1, Mathf.RoundToInt(baseExp * early));
+        }
 
         private void Awake()
         {
