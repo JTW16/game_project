@@ -1753,7 +1753,7 @@ namespace ParryRL.Tests
                 var keeper = SvEnemy.Active.Find(e => e.IsGateKeeper);
                 Assert.IsNotNull(keeper, "무너진 자리에서 귀문지기가 나온다");
                 Assert.IsTrue(keeper.IsElite, "팀원이 중간 보스를 넣기 전엔 강한 정예");
-                Assert.Greater(keeper.MaxHp, 380, "보통 정예보다 단단하다 (×1.5)");
+                Assert.AreEqual(Mathf.RoundToInt(380 * (1f + SvGame.Elapsed / 240f)), keeper.MaxHp, 1, "체력은 그때의 정예와 같다 (2026-12-03 ×1.0)");
                 Assert.IsFalse(Game.Spawner.BossSpawned, "귀문을 부숴도 보스는 9분");
                 yield return WaitReal(1.8f); // 무너지는 연출이 가라앉은 뒤
                 yield return Capture("survivor_gate_keeper");

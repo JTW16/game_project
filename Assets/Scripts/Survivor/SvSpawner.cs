@@ -40,7 +40,7 @@ namespace ParryRL.Survivor
         [Tooltip("퇴마사가 이 거리 안에 오면 큰 귀문의 몸이 생겨 맞을 수 있다 (멀면 잠들어 계산하지 않음)")]
         [SerializeField] private float gateWakeRange = 32f;
         [Tooltip("귀문지기(중간 보스 자리 — 팀원이 넣기 전 임시로 강한 정예): 정예 체력에 곱함 · 그림 배율")]
-        [SerializeField] private float keeperHpMul = 1.5f, keeperScale = 1.3f;
+        [SerializeField] private float keeperHpMul = 1f, keeperScale = 1.3f; // 체력: 2026-12-03 사용자 결정 "더 낮추자" → 정예와 같게 (전 ×1.5, 그 전 ×3, 가안)
 
         [Header("꼬마 도깨비 떼 (가안)")]
         [SerializeField] private float firstPack = 80f; // 2026-12-01 사용자 결정 "몹 종류가 다양해지는 때를 앞당기기" (전 150, 가안)
