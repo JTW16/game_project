@@ -11,7 +11,8 @@ namespace ParryRL.Survivor
         [Header("동시 수 (시간(초), 목표 마릿수) — 사이는 직선으로 잇는다. 2026-11-10 플레이 피드백 \"시작부터 너무 많음\" 반영 가안")]
         [SerializeField] private Vector2[] aliveCurve =
         {
-            new(0f, 12f), new(60f, 22f), new(120f, 35f), new(240f, 60f), new(360f, 110f), new(480f, 170f), new(540f, 200f),
+            new(0f, 10f), new(60f, 18f), new(120f, 28f), new(240f, 60f), // 2026-12-03 초반 약 −20% (전 12 · 22 · 35)
+            new(360f, 110f), new(480f, 170f), new(540f, 200f),
         };
         [SerializeField] private int maxAlive = 220;
         [Tooltip("경이 바뀔 때 한꺼번에 둘러싸는 파도: 기본 + 경마다 더함")]
