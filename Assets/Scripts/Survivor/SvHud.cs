@@ -432,8 +432,8 @@ namespace ParryRL.Survivor
             // 2026-12-06 교수 피드백: 왼쪽 위 빌드 칸이 아래 기술 줄보다 시선을 끌었다 → 한 단계 작게 (52 → 44, 40 → 34) · 흐리게
             for (int i = 0; i < 1 + SvItems.SharedSlots; i++) _weaponSlots.Add(MakeSlot(new Vector2(20f + i * 54f, -22f), 44f, 24, _art != null ? _art.slotWeapon : null));
             for (int i = 0; i < SvItems.PassiveSlots; i++) _passiveSlots.Add(MakeSlot(new Vector2(20f + i * 42f, -80f), 34f, 20, _art != null ? _art.slotPassive : null));
-            foreach (var sl in _weaponSlots) sl.Bg.gameObject.AddComponent<CanvasGroup>().alpha = 0.78f;
-            foreach (var sl in _passiveSlots) sl.Bg.gameObject.AddComponent<CanvasGroup>().alpha = 0.78f;
+            foreach (var sl in _weaponSlots) sl.Bg.gameObject.AddComponent<CanvasGroup>().alpha = 0.65f;
+            foreach (var sl in _passiveSlots) sl.Bg.gameObject.AddComponent<CanvasGroup>().alpha = 0.65f;
         }
 
         private Slot MakeSlot(Vector2 pos, float size, int glyphSize, Sprite frameSprite)
@@ -534,7 +534,7 @@ namespace ParryRL.Survivor
             UiKit.Stretch(glyph.rectTransform);
             glyph.text = icon.enabled ? "" : name.Substring(0, 1);
             // 쿨타임 동안 위에서부터 걷히는 어두운 덮개
-            var cover = UiKit.Image("Cover", bg.rectTransform, new Color(0.02f, 0.02f, 0.03f, 0.78f));
+            var cover = UiKit.Image("Cover", bg.rectTransform, new Color(0.02f, 0.02f, 0.03f, 0.82f));
             cover.sprite = SvSprites.White;
             cover.type = Image.Type.Filled;
             cover.fillMethod = Image.FillMethod.Radial360;
@@ -548,7 +548,7 @@ namespace ParryRL.Survivor
             var ready = UiKit.Image("Ready", bg.rectTransform, new Color(0.75f, 1f, 0.92f, 0f));
             ready.sprite = SvSprites.Glow;
             ready.raycastTarget = false;
-            UiKit.Stretch(ready.rectTransform, -22f);
+            UiKit.Stretch(ready.rectTransform, -34f);
             ready.transform.SetAsFirstSibling();
             // 칸 틀: 왼쪽 위 빌드 칸과 같은 그림 (S14 기술 칸) — 칸마다 같은 틀이라 한 벌로 보인다
             if (_art != null && (_art.slotSkill != null || _art.slotWeapon != null))
@@ -557,6 +557,10 @@ namespace ParryRL.Survivor
                 fr.sprite = _art.slotSkill != null ? _art.slotSkill : _art.slotWeapon;
                 fr.raycastTarget = false;
                 UiKit.Stretch(fr.rectTransform, -6f);
+                // 칸 틀에 먹 그림자 — 바닥에서 칸이 떠 보이게 (2026-12-06 교수 피드백 "그림자 효과")
+                var sh = fr.gameObject.AddComponent<Shadow>();
+                sh.effectColor = new Color(0f, 0f, 0f, 0.85f);
+                sh.effectDistance = new Vector2(5f, -6f);
             }
             // 키 이름: 칸 아래 가장자리에 걸친 작은 먹 배지 (2026-12-02 — 위에 떠 있던 글자는 칸과 따로 놀았다)
             var badge = UiKit.Image("KeyBadge", bg.rectTransform, new Color(0.06f, 0.05f, 0.05f, 0.92f));
@@ -633,14 +637,14 @@ namespace ParryRL.Survivor
             a.Prev = f;
             a.Cover.fillAmount = f;
             a.Info.text = off ? "" : info; // 꺼진 칸은 흐리게만
-            // 쿨타임 중에는 그림도 어둡게 — 덮개가 걷히는 쪽만 밝아 남은 시간이 한눈에 (2026-12-06)
-            a.Icon.color = off ? new Color(0.5f, 0.5f, 0.5f) : f > 0.001f ? new Color(0.62f, 0.62f, 0.66f) : Color.white;
+            // 그림은 밝게 두고 덮개만 진하게 — 그림까지 어둡게 하면 덮인 쪽과 걷힌 쪽이 똑같이 검어 남은 양이 안 보였다 (12-06 확인)
+            a.Icon.color = off ? new Color(0.5f, 0.5f, 0.5f) : Color.white;
             float t = (Time.unscaledTime - a.ReadyAt) / ReadyFlash;
             var rt = (RectTransform)a.Icon.transform.parent;
             if (t >= 0f && t < 1f)
             {
                 float k = 1f - t;
-                a.Ready.color = new Color(0.75f, 1f, 0.92f, 0.9f * k);
+                a.Ready.color = new Color(0.8f, 1f, 0.94f, Mathf.Min(1f, 1.4f * k));
                 rt.localScale = Vector3.one * (1f + 0.14f * k * k);
             }
             else

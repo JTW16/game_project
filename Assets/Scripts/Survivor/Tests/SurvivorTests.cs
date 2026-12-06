@@ -1595,6 +1595,24 @@ namespace ParryRL.Tests
         // ---------- 캡처 ----------
 
         [UnityTest]
+        public IEnumerator Skill_Bar_Cooldown_Then_Ready_Flash()
+        {
+            // 2026-12-06 교수 피드백: 쿨타임 구역이 눈에 띄는지 — 쓰는 중(덮개 + 어두운 그림) · 끝나는 순간(번쩍) 찍기
+            Game.Weapons.enabled = false;
+            yield return Wait(0.3f);
+            Assert.IsTrue(Player.TrySlam(), "내려찍기");
+            Player.TryParry();
+            Game.Weapons.TryGiant();
+            yield return Wait(0.4f);
+            yield return Capture("survivor_skillbar_cooldown");
+            float until = Time.realtimeSinceStartup + 20f;
+            while (Time.realtimeSinceStartup < until && Player.SlamCooldownLeft > 0f) yield return null;
+            yield return null;
+            Assert.IsTrue(Game.Hud.AbilityFlashing("내려찍기"), "쿨타임이 끝나면 번쩍인다");
+            yield return Capture("survivor_skillbar_ready");
+        }
+
+        [UnityTest]
         public IEnumerator Capture_Scenes()
         {
             Game.Weapons.enabled = false;
@@ -2191,6 +2209,7 @@ namespace ParryRL.Tests
                 Game.Progress.Take(SvItems.Get(id), Player, Game.Weapons);
             Raise(SvSkills.Tiger, 3);
             Raise(SvItems.Staff, 2);
+            Game.Progress.Take(SvItems.CoresOf(SvItems.Staff)[0], Player, Game.Weapons); // 핵심 비급 이름도 무기 줄에
             // 일시 정지 화면: 무기 · 기술 수련 · 비급
             Game.SetPaused(true);
             yield return WaitReal(0.3f);

@@ -364,6 +364,13 @@ namespace ParryRL.Survivor
             Icon(row.rectTransform, item, new Vector2(8f, 0f), 60f, WeaponCol);
             NameAndLevel(row.rectTransform, item, lv, new Vector2(84f, -8f), 26, TextAnchor.UpperLeft, 360f);
             Pips(row.rectTransform, lv, item.MaxLevel, new Vector2(86f, -46f), 12f, WeaponCol);
+            // 고른 핵심 비급도 이름으로 (2026-12-06 — 한눈에 보이게)
+            var core = SvItems.CoreTaken(g.Progress, item.Id);
+            if (core != null)
+            {
+                var ct = Label(row.rectTransform, $"核 {core.Name}", 22, new Vector2(0f, 1f), new Vector2(330f, -10f), new Vector2(260f, 30f), TextAnchor.UpperLeft, new Color(0.95f, 0.72f, 0.95f));
+                ct.raycastTarget = false;
+            }
             // 오른쪽: 준 피해 막대 (가장 많이 준 무기 기준)
             int dmg = SvWeapons.DamageBy.TryGetValue(item.Id, out int d) ? d : 0;
             if (dmg <= 0) { SvHover.Attach(row, () => Describe(item.Id)); return; } // 아직 준 피해가 없으면 막대 · 0 없이
