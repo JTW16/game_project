@@ -334,17 +334,17 @@ namespace ParryRL.Survivor
             foreach (var it in weapons) if (SvWeapons.DamageBy.TryGetValue(it.Id, out int d)) maxDmg = Mathf.Max(maxDmg, d);
 
             // 무기 4줄 · 기술 수련 한 줄(공용 칸이라 최대 6) · 비급 4칸 (2026-11-25 기술 수련 줄을 넣으며 줄 높이를 줄임)
-            // 칸 이름 · 글 없이 아이콘 격자 (2026-12-01 스팀 스크린샷 확인 — Hades · Halls of Torment · Ravenswatch).
-            // 종류는 칸 테두리 색(무기 금 · 기술 남 · 비급 옥), 이름 · 수치는 마우스를 올리면.
+            // 2026-12-06 교수 피드백 "Esc 화면에 한눈에 볼 정보가 부족": 멈춘 화면이라 이름 · 단계 · 능력치 이름을 글자로 바로 보인다
+            // (플레이 중 HUD는 그대로 아이콘만). 종류는 칸 테두리 색(무기 금 · 기술 남 · 비급 옥).
             for (int i = 0; i < SvItems.WeaponSlots; i++)
-                WeaponRow(i < weapons.Count ? weapons[i] : null, -i * 80f, maxDmg);
+                WeaponRow(i < weapons.Count ? weapons[i] : null, -i * 76f, maxDmg);
             float sk = SvItems.SharedSlots > 1 ? (BuildW - 128f) / (SvItems.SharedSlots - 1) : 0f;
             for (int i = 0; i < SvItems.SharedSlots; i++)
-                SkillTile(i < skills.Count ? skills[i] : null, new Vector2(i * sk, -340f));
+                SkillTile(i < skills.Count ? skills[i] : null, new Vector2(i * sk, -314f));
             float ps = SvItems.PassiveSlots > 1 ? (BuildW - 194f) / (SvItems.PassiveSlots - 1) : 0f;
             for (int i = 0; i < SvItems.PassiveSlots; i++)
-                PassiveTile(i < passives.Count ? passives[i] : null, new Vector2(i * ps, -452f));
-            StatRow(g, -566f);
+                PassiveTile(i < passives.Count ? passives[i] : null, new Vector2(i * ps, -428f));
+            StatRow(g, -530f);
             SvFonts.Apply(_buildRoot);
         }
 
@@ -352,7 +352,7 @@ namespace ParryRL.Survivor
         {
             var g = Game;
             var row = UiKit.Image("Weapon", _buildRoot, new Color(0f, 0f, 0f, item != null ? 0.42f : 0.1f));
-            UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(BuildW, 74f));
+            UiKit.Place(row.rectTransform, new Vector2(0f, 1f), new Vector2(0f, y), new Vector2(BuildW, 70f));
             if (item == null)
             {
                 // 빈 무기 칸은 왼쪽 아이콘 자리만 흐린 틀로 (줄 전체가 큰 빈 띠로 보였다 — 2026-12-03)
@@ -361,8 +361,9 @@ namespace ParryRL.Survivor
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
-            Icon(row.rectTransform, item, new Vector2(10f, 0f), 64f, WeaponCol);
-            Pips(row.rectTransform, lv, item.MaxLevel, new Vector2(92f, -32f), 14f, WeaponCol); // 이름 · 수치는 마우스를 올리면
+            Icon(row.rectTransform, item, new Vector2(8f, 0f), 60f, WeaponCol);
+            NameAndLevel(row.rectTransform, item, lv, new Vector2(84f, -8f), 26, TextAnchor.UpperLeft, 360f);
+            Pips(row.rectTransform, lv, item.MaxLevel, new Vector2(86f, -46f), 12f, WeaponCol);
             // 오른쪽: 준 피해 막대 (가장 많이 준 무기 기준)
             int dmg = SvWeapons.DamageBy.TryGetValue(item.Id, out int d) ? d : 0;
             if (dmg <= 0) { SvHover.Attach(row, () => Describe(item.Id)); return; } // 아직 준 피해가 없으면 막대 · 0 없이
@@ -388,8 +389,8 @@ namespace ParryRL.Survivor
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
-            Icon(tile.rectTransform, item, new Vector2((194f - 52f) * 0.5f, 8f), 52f, PassiveCol, top: true);
-            Pips(tile.rectTransform, lv, item.MaxLevel, new Vector2(PipsStart(194f, item.MaxLevel, 12f), -68f), 12f, PassiveCol);
+            Icon(tile.rectTransform, item, new Vector2(8f, 0f), 54f, PassiveCol);
+            NameAndLevel(tile.rectTransform, item, lv, new Vector2(70f, -12f), 23, TextAnchor.UpperLeft, 120f);
             SvHover.Attach(tile, () => Describe(item.Id));
         }
 
@@ -398,14 +399,14 @@ namespace ParryRL.Survivor
         {
             var g = Game;
             var tile = UiKit.Image("Skill", _buildRoot, new Color(0.02f, 0.03f, 0.08f, item != null ? 0.5f : 0.18f));
-            UiKit.Place(tile.rectTransform, new Vector2(0f, 1f), pos, new Vector2(128f, 92f));
+            UiKit.Place(tile.rectTransform, new Vector2(0f, 1f), pos, new Vector2(128f, 104f));
             if (item == null)
             {
                 return;
             }
             int lv = g.Progress.LevelOf(item.Id);
-            Icon(tile.rectTransform, item, new Vector2((128f - 52f) * 0.5f, 8f), 52f, SkillCol, top: true);
-            Pips(tile.rectTransform, lv, item.MaxLevel, new Vector2(PipsStart(128f, item.MaxLevel, 10f), -72f), 10f, SkillCol); // 단계는 구슬로
+            Icon(tile.rectTransform, item, new Vector2((128f - 42f) * 0.5f, 5f), 42f, SkillCol, top: true);
+            NameAndLevel(tile.rectTransform, item, lv, new Vector2(4f, -50f), 20, TextAnchor.UpperCenter, 124f);
             SvHover.Attach(tile, () => Describe(item.Id));
         }
 
@@ -439,6 +440,30 @@ namespace ParryRL.Survivor
         /// 아래 능력치 줄: 아이콘 + 숫자 (글 이름 없음 — 2026-12-01 스팀 스크린샷 확인: Ravenswatch · HoloCure · Halls of Torment 오른쪽 줄).
         /// 아이콘은 그 능력치를 올리는 비급 그림을 그대로 쓴다. 마우스를 올리면 이름.
         /// </summary>
+        /// <summary>빌드창 칸의 이름 + "Lv 현재/최대" 글자 (이름은 흰 글씨, 단계는 금빛 작은 글씨).</summary>
+        private void NameAndLevel(RectTransform parent, SvItem item, int lv, Vector2 pos, int size, TextAnchor align, float width)
+        {
+            bool center = align == TextAnchor.UpperCenter;
+            var anchor = center ? new Vector2(0.5f, 1f) : new Vector2(0f, 1f);
+            if (center) pos.x = 0f;
+            var n = Label(parent, item.Name, size, anchor, pos, new Vector2(width, size + 6f), align, new Color(0.95f, 0.93f, 0.88f));
+            n.horizontalOverflow = HorizontalWrapMode.Overflow;
+            n.raycastTarget = false;
+            string lvText = lv >= item.MaxLevel ? "<color=#ffd77a>최대</color>" : $"Lv {lv}<color=#9a8f7c>/{item.MaxLevel}</color>";
+            var l = Label(parent, lvText, Mathf.RoundToInt(size * 0.85f), anchor, pos + new Vector2(0f, -(size + 4f)), new Vector2(width, size), align, new Color(1f, 0.86f, 0.55f));
+            l.raycastTarget = false;
+            if (!center)
+            {
+                // 무기 줄은 이름 오른쪽에 단계를 붙여 한 줄로
+                if (size >= 24)
+                {
+                    float nw = n.preferredWidth;
+                    l.rectTransform.anchoredPosition = pos + new Vector2(nw + 12f, -4f);
+                    l.alignment = TextAnchor.UpperLeft;
+                }
+            }
+        }
+
         private void StatRow(SvGame g, float y)
         {
             var p = g.Player;
@@ -465,7 +490,7 @@ namespace ParryRL.Survivor
             {
                 var s = stats[i];
                 var cell = UiKit.Image("Stat", _buildRoot, new Color(0f, 0f, 0f, 0.001f));
-                UiKit.Place(cell.rectTransform, new Vector2(0f, 1f), new Vector2(i % perRow * w, y - i / perRow * 50f), new Vector2(w - 6f, 42f));
+                UiKit.Place(cell.rectTransform, new Vector2(0f, 1f), new Vector2(i % perRow * w, y - i / perRow * 60f), new Vector2(w - 6f, 54f));
                 bool icon = s.Icon != null;
                 if (icon)
                 {
@@ -475,7 +500,10 @@ namespace ParryRL.Survivor
                     im.raycastTarget = false;
                     UiKit.Place(im.rectTransform, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(38f, 38f));
                 }
-                var v = Label(cell.rectTransform, s.Value, 26, new Vector2(0f, 0.5f), new Vector2(icon ? 46f : 0f, 0f), new Vector2(w - (icon ? 48f : 4f), 40f), TextAnchor.MiddleLeft, new Color(0.95f, 0.92f, 0.85f));
+                // 능력치 이름을 값 위에 작게 (마우스를 올리지 않아도 "버틴 시간"인지 보이게 — 2026-12-06 교수 피드백)
+                var nm = Label(cell.rectTransform, s.Tip, 19, new Vector2(0f, 1f), new Vector2(icon ? 46f : 0f, -1f), new Vector2(w - (icon ? 48f : 4f), 24f), TextAnchor.UpperLeft, new Color(0.84f, 0.8f, 0.72f));
+                nm.raycastTarget = false;
+                var v = Label(cell.rectTransform, s.Value, 24, new Vector2(0f, 0f), new Vector2(icon ? 46f : 0f, 2f), new Vector2(w - (icon ? 48f : 4f), 30f), TextAnchor.LowerLeft, new Color(0.95f, 0.92f, 0.85f));
                 v.raycastTarget = false;
                 string tip = s.Tip;
                 SvHover.Attach(cell, () => tip);

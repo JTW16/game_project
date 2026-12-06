@@ -1354,6 +1354,27 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
+        public IEnumerator Card_Text_Fits_At_Fixed_Size()
+        {
+            // 2026-12-06 교수 피드백: 카드 글자는 자동 맞춤 없이 고정 크기 — 그 크기로 모든 이름 · 설명이 칸에 들어가야 한다
+            yield return null;
+            var bad = new System.Collections.Generic.List<string>();
+            void Check(SvItem it)
+            {
+                int max = it.Kind == SvItemKind.Heal ? 1 : it.MaxLevel;
+                for (int lv = 1; lv <= max; lv++)
+                {
+                    string why = Game.Hud.CardTextOverflow(it, lv);
+                    if (why != null) bad.Add($"{it.Name} {lv}단계: {why}");
+                }
+            }
+            foreach (var it in SvItems.All) Check(it);
+            foreach (var it in SvItems.Cores) Check(it);
+            Check(SvItems.HealItem);
+            Assert.IsEmpty(bad, string.Join("\n", bad));
+        }
+
+        [UnityTest]
         public IEnumerator Loading_Screen_Shows_Then_Clears()
         {
             var menus = Game.Hud.Menus;
