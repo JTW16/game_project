@@ -542,7 +542,8 @@ namespace ParryRL.Survivor
             cover.fillClockwise = false;
             cover.fillAmount = 0f;
             UiKit.Stretch(cover.rectTransform, 3f);
-            var info = UiKit.Text("Info", bg.rectTransform, 26, TextAnchor.MiddleCenter);
+            var info = UiKit.Text("Info", bg.rectTransform, 34, TextAnchor.MiddleCenter);
+            info.fontStyle = FontStyle.Bold;
             UiKit.Stretch(info.rectTransform);
             // 쿨타임이 끝나는 순간 칸 둘레가 한 번 번쩍인다 (2026-12-06 교수 피드백 — 시선은 아이콘이 아니라 쿨타임 구역에)
             var ready = UiKit.Image("Ready", bg.rectTransform, new Color(0.75f, 1f, 0.92f, 0f));
@@ -630,8 +631,11 @@ namespace ParryRL.Survivor
 
         private static void AbilityHover(Ability a, System.Func<string> text) => SvHover.Attach((Image)a.Icon.transform.parent.GetComponent<Image>(), text);
 
-        private static void SetAbility(Ability a, float left, float total, string info, bool off = false)
+        private static void SetAbility(Ability a, float left, float total, string info, bool off = false, bool seconds = true)
         {
+            // 남은 초를 칸 가운데 숫자로 (2026-12-06 사용자 "숫자도 띄워" — 교수 피드백 쿨타임 구역 강조). 1초 아래는 소수 한 자리
+            if (seconds && !off && string.IsNullOrEmpty(info) && left > 0.05f)
+                info = left >= 1f ? Mathf.CeilToInt(left).ToString() : left.ToString("0.0");
             float f = off ? 1f : total > 0f ? Mathf.Clamp01(left / total) : 0f;
             if (!off && a.Prev > 0.001f && f <= 0.001f) a.ReadyAt = Time.unscaledTime; // 방금 준비됨
             a.Prev = f;
@@ -1503,7 +1507,7 @@ namespace ParryRL.Survivor
             if (ult != null)
             {
                 // 도력이 찰수록 덮개가 걷히고, 다 차면 빛나며 "준비"
-                SetAbility(_ult, ult.MaxGauge - ult.Gauge, ult.MaxGauge, ""); // 둘레 고리가 차고, 다 차면 빛난다 (숫자·"준비" 글자 없음)
+                SetAbility(_ult, ult.MaxGauge - ult.Gauge, ult.MaxGauge, "", seconds: false); // 둘레 고리가 차고, 다 차면 빛난다 (숫자·"준비" 글자 없음)
                 float glow = ult.Ready ? 0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * 6f) : 1f;
                 if (_ultFill != null)
                 {
