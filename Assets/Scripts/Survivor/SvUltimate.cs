@@ -83,7 +83,8 @@ namespace ParryRL.Survivor
             // 1) 세상이 멈추고 기를 모은다
             game?.HitStop(windup + 0.15f);
             _player.PlayAction(art != null && SurvivorArt.Ok(art.heroUltimate) ? art.heroUltimate : art?.heroSlam, windup + 0.4f, _player.Facing);
-            SvView.Instance?.Punch(0.12f, windup + 0.3f);
+            if (SvCameraDirector.IsOn(SvShot.Ultimate)) SvCameraDirector.Play(SvShot.Ultimate, mark: windup);
+            else SvView.Instance?.Punch(0.12f, windup + 0.3f);
             game?.Hud.Flash(new Color(0.75f, 1f, 0.95f), 0.25f, windup);
             Sfx.Play(SfxId.HeavyParry);
             SvSkillVfx.UltGather(_player.transform, _player.Position, windup);

@@ -224,7 +224,7 @@ namespace ParryRL.Survivor
             if (!_ok) return;
             float dt = Time.deltaTime;
             // 히트스탑(짧은 멈춤)에는 계속, 메뉴·카드·일시 정지에는 멈춤
-            if (Time.timeScale == 0f) dt = SvGame.InputBlocked ? 0f : Mathf.Min(Time.unscaledDeltaTime, 0.04f);
+            if (Time.timeScale == 0f) dt = SvGame.FxFrozen ? 0f : Mathf.Min(Time.unscaledDeltaTime, 0.04f);
             dt = Mathf.Min(dt, 0.1f);
             _clock += dt;
             if (SvPost.Instance != null) SvPost.Instance.Tick(dt);

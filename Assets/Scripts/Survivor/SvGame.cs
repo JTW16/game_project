@@ -22,6 +22,8 @@ namespace ParryRL.Survivor
         public static bool ShowHitboxes { get; set; }
         public static float Elapsed => Instance != null ? Instance._elapsed : 0f;
         /// <summary>카드 창·메뉴·결과 화면 중엔 조작을 막는다.</summary>
+        /// <summary>이펙트를 멈출 때: 메뉴 · 카드 · 일시 정지 · 메인 · 결과 화면. 컷신 중에는 이펙트가 계속 움직인다 (2026-12-07 — 보스 등장 때 솟는 불길 · 포효 고리가 컷신 내내 얼어 있었다).</summary>
+        public static bool FxFrozen => Instance == null || Instance._menu || Instance.Over || Instance.Paused || Instance.OnTitle;
         public static bool InputBlocked => Instance == null || Instance._menu || Instance.Over || Instance.Paused || Instance.OnTitle || Instance.InCinematic;
         /// <summary>테스트용: 보스 등장 컷신을 건너뛴다.</summary>
         public static bool SkipCinematics { get; set; }
@@ -59,7 +61,7 @@ namespace ParryRL.Survivor
         public float CounterRadius { get => counterRadius; set => counterRadius = value; }
         public int CounterDamage { get => counterDamage; set => counterDamage = value; }
 
-        private float _elapsed, _hitStopUntil, _winAt = -1f;
+        private float _elapsed, _hitStopUntil, _winAt = -1f, _loseAt = -1f;
         private bool _menu;
 
         private void Awake()
@@ -73,6 +75,7 @@ namespace ParryRL.Survivor
             SvPickup.ResetPool();
             SvGates.ResetRun();
             SvEnemyShot.ResetPool();
+            SvOccluder.Reveal = null;
 
             if (!_settingsApplied)
             {
@@ -120,6 +123,7 @@ namespace ParryRL.Survivor
             SvWind.Create(Player);
             SvPost.Attach(view.GetComponent<Camera>()); // 빛 번짐 · 일렁임 (스킬 이펙트)
             SvForeground.Create(art, view.GetComponent<Camera>()); // 씬에 있는 카메라는 아직 Awake 전일 수 있다
+            SvCameraDirector.Create(); // 카메라 연출 (2026-12-07 시험)
 
             OnTitle = ShowTitle && !_skipTitleOnce && !IsBench;
             _skipTitleOnce = false;
@@ -181,7 +185,7 @@ namespace ParryRL.Survivor
 
         private void Update()
         {
-            Time.timeScale = _menu || Over || Paused || OnTitle || InCinematic || Time.unscaledTime < _hitStopUntil ? 0f : SimSpeed;
+            Time.timeScale = _menu || Over || Paused || OnTitle || InCinematic || Time.unscaledTime < _hitStopUntil ? 0f : SimSpeed * SvCameraDirector.Speed;
             var menus = Hud.Menus;
             // 메인 화면 뒤에는 게임 화면 UI를 숨긴다
             // 메인 화면 뒤·컷신 중엔 게임 화면 UI를 숨긴다
@@ -200,7 +204,13 @@ namespace ParryRL.Survivor
             if (Paused) return;
             if (!_menu) _elapsed += Time.deltaTime;
 
-            if (Player.Dead) { End(false); return; }
+            if (Player.Dead)
+            {
+                // 쓰러짐 연출: 느린 화면으로 잠깐 내려다본 뒤 결과 화면
+                if (_loseAt < 0f) { _loseAt = Time.unscaledTime + (SvCameraDirector.IsOn(SvShot.Death) ? 1.6f : 0f); SvCameraDirector.Play(SvShot.Death); }
+                if (Time.unscaledTime >= _loseAt) End(false);
+                return;
+            }
             // 보스가 쓰러지는 그림을 잠깐 보여 준 뒤 승리 화면
             if (_winAt > 0f && Time.unscaledTime >= _winAt) { End(true); return; }
 
@@ -294,6 +304,7 @@ namespace ParryRL.Survivor
             Hud.Menus.ShowMain(false);
             Sfx.Play(SfxId.UiConfirm);
             Music.Play("field", 1.5f);
+            SvCameraDirector.Play(SvShot.RunStart);
         }
 
         public void SetPaused(bool on)
@@ -364,6 +375,7 @@ namespace ParryRL.Survivor
                 Shake(0.5f, 0.8f);
                 SvView.Instance?.Punch(0.08f, 0.8f);
                 HitStop(0.3f);
+                SvCameraDirector.Play(SvShot.BossKill, e.Position);
                 Spawner.Running = false;
                 // 남은 잡몹은 흩어진다
                 for (int i = SvEnemy.Active.Count - 1; i >= 0; i--) if (SvEnemy.Active[i] != e) SvEnemy.Active[i].Despawn();
@@ -379,6 +391,7 @@ namespace ParryRL.Survivor
                 SvPickup.Drop(e.Position, SvPickup.RandomKind());
                 Shake(0.25f, 0.3f);
                 SvView.Instance?.Punch(0.04f, 0.3f);
+                SvCameraDirector.Play(SvShot.EliteKill, e.Position);
             }
             else
             {
@@ -400,6 +413,7 @@ namespace ParryRL.Survivor
             Sfx.Play(SfxId.HeavyCue, 0.8f);
             Shake(0.15f, 0.4f);
             SvGates.MarkSpawn(gate);
+            SvCameraDirector.Play(SvShot.GateOpen, at);
             if (SvVfx.Ready) SvSkillVfx.SlamLand(at, 3.5f, 0.6f);
             SvFx.Ring(at, 1f, 6f, new Color(0.6f, 1f, 0.9f, 0.6f), 0.8f);
         }

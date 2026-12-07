@@ -41,7 +41,16 @@ namespace ParryRL.Survivor
         public float HoldZoom { get; set; } = 1f;
         public float HoldSharpness { get; set; } = 3.5f;
 
-        public float Tilt => tilt;
+        /// <summary>지금 실제 기울기 (연출로 더한 각도 포함).</summary>
+        public float Tilt => _tiltNow;
+        private float _tiltNow = 40f;
+        [Tooltip("2단 점프로 높이 뜨면 이만큼 더 위에서 내려다본다 (도, 가안 — 연출 시험 2026-12-07)")]
+        [SerializeField] private float leapTiltUp = 12f;
+        [Tooltip("가는 쪽을 이만큼 더 보여 준다 (초당 속도 배율 · 최대 거리, 가안)")]
+        [SerializeField] private float lookAhead = 0.32f, lookAheadMax = 2.4f;
+        private Vector3 _lead;
+        private Vector2 _heroPrev;
+        private bool _heroPrevSet;
         /// <summary>높이 떠서 카메라가 물러난 정도 (0~1).</summary>
         public float Lift { get; private set; }
         private float _rise;
@@ -63,20 +72,26 @@ namespace ParryRL.Survivor
 
         private void ApplyAngles()
         {
-            Rotation = Quaternion.Euler(-tilt, 0f, 0f);
+            // 연출(SvCameraDirector): 기울기 · 둘러보기는 세운 그림도 같이 돌고(Rotation), 화면 기울이기는 카메라만 돈다
+            float leap = SvCameraDirector.IsOn(SvShot.LeapTilt) ? leapTiltUp * Lift : 0f;
+            _tiltNow = Mathf.Clamp(tilt + SvCameraDirector.Tilt - leap, 8f, 68f);
+            Rotation = Quaternion.AngleAxis(SvCameraDirector.Yaw, Vector3.forward) * Quaternion.Euler(-_tiltNow, 0f, 0f);
             Up = Rotation * Vector3.up;
-            transform.rotation = Rotation;
+            transform.rotation = Rotation * Quaternion.Euler(0f, 0f, SvCameraDirector.Roll);
         }
 
         public void SnapToTarget()
         {
             if (Target != null) _focus = Target.position;
+            _lead = Vector3.zero;
+            _heroPrevSet = false;
             Lift = _rise = 0f;
             Place();
         }
 
         private void LateUpdate()
         {
+            SvCameraDirector.Tick();
             ApplyAngles();
             // 확대 펀치: 순간 좁혔다가 돌아온다 (패링·레벨업·내려찍기)
             float pl = _punchUntil - Time.unscaledTime;
@@ -105,6 +120,19 @@ namespace ParryRL.Survivor
             }
             // 보법을 밟는 동안은 카메라가 한 박자 늦게 따라온다 (확 튀어 나가는 느낌)
             else _focus = Vector3.Lerp(_focus, goal, 1f - Mathf.Exp(-(hero != null && hero.Dashing ? followSharpness * 0.55f : followSharpness) * Time.unscaledDeltaTime));
+            // 가는 쪽을 조금 더 보여 준다 (멈추면 천천히 가운데로)
+            Vector3 leadGoal = Vector3.zero;
+            if (hero != null && Time.deltaTime > 0f)
+            {
+                if (_heroPrevSet && SvCameraDirector.IsOn(SvShot.LookAhead) && !Hold.HasValue)
+                {
+                    Vector2 v = (hero.Position - _heroPrev) / Time.deltaTime;
+                    leadGoal = Vector3.ClampMagnitude(new Vector3(v.x, v.y, 0f) * lookAhead, lookAheadMax);
+                }
+                _heroPrev = hero.Position;
+                _heroPrevSet = true;
+            }
+            if (Time.deltaTime > 0f || Hold.HasValue) _lead = Vector3.Lerp(_lead, leadGoal, 1f - Mathf.Exp(-2.2f * Time.unscaledDeltaTime));
             Place();
         }
 
@@ -129,7 +157,8 @@ namespace ParryRL.Survivor
                 float k = _shakeAmp * left / Mathf.Max(0.01f, _shakeLen);
                 shake = new Vector3(Random.Range(-k, k), Random.Range(-k, k), 0f);
             }
-            transform.position = new Vector3(_focus.x, _focus.y, 0f) + Up * _rise + shake - Rotation * Vector3.forward * distance * _zoom * (1f + leapZoomOut * Lift);
+            Vector3 f = Vector3.Lerp(new Vector3(_focus.x, _focus.y, 0f) + _lead, SvCameraDirector.Focus, SvCameraDirector.FocusWeight);
+            transform.position = f + Up * _rise + shake - transform.rotation * Vector3.forward * distance * _zoom * SvCameraDirector.Zoom * (1f + leapZoomOut * Lift);
         }
 
         /// <summary>순간 확대 (amount = 시야각을 줄이는 비율, 0.05 = 5%). 흔들림 설정이 꺼져 있으면 약하게.</summary>
@@ -155,7 +184,7 @@ namespace ParryRL.Survivor
         {
             get
             {
-                float h = 2f * distance * (1f + crowdZoomOut) * Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
+                float h = 2f * distance * (1f + crowdZoomOut) * Mathf.Max(1f, SvCameraDirector.Zoom) * Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
                 float w = h * (Camera != null ? Camera.aspect : 16f / 9f);
                 return Mathf.Sqrt(w * w + h * h) * 0.5f + 1.5f;
             }

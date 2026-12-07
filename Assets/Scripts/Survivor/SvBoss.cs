@@ -255,6 +255,7 @@ namespace ParryRL.Survivor
             if (_art != null && !SvVfx.Ready) SvFx.Anim(_art.fxBossRoarRing, _enemy.Position, 2f, 7f, transformTime * 0.8f);
             SvFoeVfx.Roar(_enemy.Position, false);
             SvView.Instance?.Punch(0.06f, transformTime * 0.6f);
+            SvCameraDirector.Play(SvShot.BossTransform, _enemy.Position, _enemy.transform, transformTime);
             SvGame.Instance?.Hud.Popup("불가살이가 달아오른다", new Color(1f, 0.7f, 0.3f), 1.6f);
         }
 

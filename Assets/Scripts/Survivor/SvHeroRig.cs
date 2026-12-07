@@ -225,7 +225,7 @@ namespace ParryRL.Survivor
 
             // 뿌리(발)의 세계 자리 → 천 물리용 px
             Vector3 wp = transform.position;
-            _rootPx = new Vector2(wp.x, Vector3.Dot(wp, SvView.Up)) / _unit;
+            _rootPx = new Vector2(Vector3.Dot(wp, SvView.Rotation * Vector3.right), Vector3.Dot(wp, SvView.Up)) / _unit; // 둘러보기 연출에도 화면 기준
             if (!_has) { _prevRoot = _rootPx; _has = true; }
             if (dt > 0f)
             {
