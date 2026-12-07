@@ -798,6 +798,67 @@ Any character or yokai that appears must match its attached reference sprite exa
 
 연환격(긴 봉 두 번) · 낙화연격 · 반쪽 봉인 · 범의 무리 · 넋건지기 · 기술 수련 4 · 8단계 동작(충격파 두 겹 · 여진 · 균열 · 되돌아오는 산군 · 느려짐)은 지금 있는 이펙트를 크기 · 색 · 횟수만 바꿔 쓴다. 해 보고 모자라면 다음 요청서에 넣는다.
 
+## 6S15. S15 — 사흉수 (중간 보스 넷) (2026-12-08 추가, Claude가 Codex로 직접 뽑는다)
+
+설계서 2장 "보스 구성": 최종 보스 = 염라대왕, 중간 보스 = 불가살이 + **사흉수 넷**. 공격 · 등장 방식은 아직 미정이라 이번엔 **생김새(base)와 뼈대 부위 시트만** 뽑는다. 동작 시트 · 공격 이펙트는 패턴이 정해진 뒤.
+
+- 사흉수는 중국 옛 신화(산해경 · 좌전)의 괴수다. **신화에 적힌 모습 그대로**, 사람이 만든 옷 · 갑옷 · 장신구 · 조선 장식은 붙이지 않는다 (사용자 결정). `[STYLE]`의 "Joseon-era Korea" 줄 대신 아래 `[MYTH]` 줄을 쓴다.
+- 넷이 실루엣 · 색으로 서로, 그리고 불가살이(쇳빛 · 주황) · 정예(먹보라)와 겹치지 않게: 혼돈 = 둥근 자루(호박빛) · 궁기 = 날개 범(잿빛 · 먹색 날개) · 도올 = 긴 털 · 긴 꼬리(누런 황토) · 도철 = 뿔 · 큰 입(청동 녹빛).
+- **빨강 금지** (입 속 · 눈 포함). 옛 그림(`_local/ArtSource_P1-P10/boss/sahyung/`, 도트)은 디자인 참고만.
+
+`[MYTH]` — `[STYLE]`의 Setting 줄을 이것으로 바꾼다
+```text
+Setting: an ancient East Asian mythical beast from the Classic of Mountains and Seas, drawn as a wild animal monster — NO clothing, NO armor, NO jewelry, NO man-made ornaments.
+```
+
+`[HONDON]` — 혼돈 (渾敦)
+```text
+Creature: Hondon, the faceless chaos beast. A big round lumpy sack-like body like a bulging leather bag, with NO face at all (no eyes, no nose, no mouth, no ears), six short thick stumpy legs underneath, and four ragged feathered wings sprouting from its upper sides. It looks blind and eerie, dancing.
+Colors: muddy amber-yellow hide with a few big swirling cloud-shaped blotches in burnt orange (ember orange, NOT red), dusky ash-violet wings, dark brown legs.
+```
+
+`[GUNGGI]` — 궁기 (窮奇)
+```text
+Creature: Gunggi, the winged man-eating tiger. A huge lean muscular tiger with big black feathered wings half-raised from its shoulders, a ridge of a few chunky bristling hedgehog-like quill clusters along its neck and spine, long clawed paws, snarling.
+Colors: slate grey fur with bold charcoal tiger stripes, ink-black wings, bone-white claws and fangs, amber eyes.
+```
+
+`[DOOOL]` — 도올 (檮杌)
+```text
+Creature: Doool, the stubborn beast. A tiger-like body covered in long shaggy dog-like fur, an eerie stern HUMAN face of an old man (heavy brows, flat nose) with a pair of big curved boar tusks, and an extremely long tail, longer than its body, curling up high behind it.
+Colors: dun ochre-tan fur with a few dark brown stripes, pale grey-beige human face, bone-white tusks, small yellow eyes.
+```
+
+`[DOCHEOL]` — 도철 (饕餮)
+```text
+Creature: Docheol (Taotie), the glutton. A goat-like body with heavy curled ram horns, a HUMAN-like face with a huge gaping mouth full of tiger fangs (dark plum-purple inside, NOT red), an extra glaring eye under each armpit (on the flank behind the front leg), and front feet that are clawed human-like hands.
+Colors: tarnished bronze-verdigris green hide with a few big bold angular meander bands, bone-grey horns, ragged dark beard, yellow eyes.
+```
+
+### 6S15-1. base · `ArtSource/v2/boss/sahyung/<hondon|gunggi|doool|docheol>/base.png` (4장, `[STYLE]`+`[MYTH]` · 블록 · `[BASE]`)
+
+캔버스 1536x1024, 투명 배경(못 하면 #FF00FF — 혼돈 · 궁기는 보라가 있어 #00FF00). 참고 = `boss/bulgasari/p1_base.png` (그림체 · 굵기 · 크기만, 생김새는 따라 하지 않음). 몸 전체가 칸 안에 들어오고 날개 · 꼬리 끝도 잘리지 않게.
+
+**6S15-1 검수 (2026-12-08, Claude)**: 넷 다 통과. 첫 판은 투명 대신 어두운 배경 · 땅 그림자 · 도올이 앞(왼쪽)을 봐서, 그 그림을 디자인 참고로 붙여 단색 배경(혼돈 #00FF00, 나머지 #FF00FF) · 그림자 없음 · 오른쪽 보기로 다시 뽑았다. 배경은 Claude가 지우고 번짐을 걷어 투명 PNG로 넣었다. 그림체 · 굵기는 불가살이와 맞는다. 혼돈만 호박빛이 조금 밝다(가안 그대로 둠).
+
+### 6S15-2. 뼈대 부위 · `ArtSource/v2/rig_mobs/<hondon|gunggi|doool|docheol>.png` (4장)
+
+base가 통과한 뒤. 캔버스 1536x1024, 투명 배경. 참고 = 그 괴수의 base + `rig_mobs/boss1.png`(부위 나누는 방식).
+```text
+Cut-out puppet parts sheet of the creature in the attached base sprite, for skeletal 2D animation. Same design, colors, line weight and scale as the base.
+Draw each body part SEPARATELY on a 4 columns x 4 rows grid, one part per cell, centered, with wide empty gaps — nothing touching.
+Parts: {parts}.
+Each limb part ends in a rounded overlap at the joint so it can rotate under the part above it. Hidden parts are completed (draw the part fully, not cut by what covered it in the base).
+Three-quarter side view facing RIGHT, same as the base. No ground, no cast shadow, no effects. Transparent background.
+```
+`{parts}` (가안 — base를 보고 Claude가 맞춘다):
+- 혼돈: body sack (whole), wing near front, wing near back, wing far front, wing far back, six legs (near front / near middle / near back / far front / far middle / far back), body swirl blotch overlay
+- 궁기: head, lower jaw, neck+chest, torso, wing near, wing far, quill clusters (2), tail, near/far foreleg upper+lower, near/far hind leg upper+lower
+- 도올: human head, lower jaw with tusks, mane, torso, tail base, tail tip, near/far foreleg upper+lower, near/far hind leg upper+lower
+- 도철: head with horns, lower jaw, neck+beard, torso with armpit eyes, tail, near/far hand-foreleg upper+lower, near/far hind leg upper+lower
+
+---
+
 ## 7. 다 만든 뒤 (Claude가 할 일 — Codex는 하지 않음)
 
 - 배경 지우기 · 프레임 자르기 · 기준점 맞추기 · 게임 크기로 줄이기
