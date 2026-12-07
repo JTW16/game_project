@@ -1039,7 +1039,9 @@ namespace ParryRL.Tests
             Player.MaxHp = 1;
             Player.ClearInvulnerability();
             Player.TakeDamage(999);
-            yield return null;
+            // 쓰러짐 카메라 연출(1.6초, 2026-12-07 시험) 뒤에 결과 화면
+            float until = Time.realtimeSinceStartup + 3f;
+            while (!Game.Over && Time.realtimeSinceStartup < until) yield return null;
             yield return null;
             Assert.IsTrue(Game.Over && !Game.Won);
             Assert.IsTrue(Game.Hud.ResultShown, "결과 화면");

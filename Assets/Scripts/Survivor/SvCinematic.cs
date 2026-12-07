@@ -170,6 +170,7 @@ namespace ParryRL.Survivor
 
             // 1) 카메라가 보스 자리로 (조금 다가가며)
             if (view != null) { view.Hold = boss.transform.position; view.HoldZoom = 0.82f; }
+            SvCameraDirector.Play(SvShot.BossEntrance, boss.Position, mark: 1.8f);
             yield return WaitRoutine(1.1f);
             if (_skipRequested) goto Done;
 
@@ -228,6 +229,7 @@ namespace ParryRL.Survivor
             HideCard();
             Warn(false);
             if (view != null) { view.Hold = null; view.HoldZoom = 1f; }
+            if (_skipRequested) SvCameraDirector.Cancel(SvShot.BossEntrance);
             boss.Scripted = false;
             boss.Art.Renderer.enabled = true;
             boss.Art.Squash = Vector2.one;

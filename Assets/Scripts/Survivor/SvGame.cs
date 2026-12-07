@@ -59,7 +59,7 @@ namespace ParryRL.Survivor
         public float CounterRadius { get => counterRadius; set => counterRadius = value; }
         public int CounterDamage { get => counterDamage; set => counterDamage = value; }
 
-        private float _elapsed, _hitStopUntil, _winAt = -1f;
+        private float _elapsed, _hitStopUntil, _winAt = -1f, _loseAt = -1f;
         private bool _menu;
 
         private void Awake()
@@ -120,6 +120,7 @@ namespace ParryRL.Survivor
             SvWind.Create(Player);
             SvPost.Attach(view.GetComponent<Camera>()); // 빛 번짐 · 일렁임 (스킬 이펙트)
             SvForeground.Create(art, view.GetComponent<Camera>()); // 씬에 있는 카메라는 아직 Awake 전일 수 있다
+            SvCameraDirector.Create(); // 카메라 연출 (2026-12-07 시험)
 
             OnTitle = ShowTitle && !_skipTitleOnce && !IsBench;
             _skipTitleOnce = false;
@@ -181,7 +182,7 @@ namespace ParryRL.Survivor
 
         private void Update()
         {
-            Time.timeScale = _menu || Over || Paused || OnTitle || InCinematic || Time.unscaledTime < _hitStopUntil ? 0f : SimSpeed;
+            Time.timeScale = _menu || Over || Paused || OnTitle || InCinematic || Time.unscaledTime < _hitStopUntil ? 0f : SimSpeed * SvCameraDirector.Speed;
             var menus = Hud.Menus;
             // 메인 화면 뒤에는 게임 화면 UI를 숨긴다
             // 메인 화면 뒤·컷신 중엔 게임 화면 UI를 숨긴다
@@ -200,7 +201,13 @@ namespace ParryRL.Survivor
             if (Paused) return;
             if (!_menu) _elapsed += Time.deltaTime;
 
-            if (Player.Dead) { End(false); return; }
+            if (Player.Dead)
+            {
+                // 쓰러짐 연출: 느린 화면으로 잠깐 내려다본 뒤 결과 화면
+                if (_loseAt < 0f) { _loseAt = Time.unscaledTime + (SvCameraDirector.IsOn(SvShot.Death) ? 1.6f : 0f); SvCameraDirector.Play(SvShot.Death); }
+                if (Time.unscaledTime >= _loseAt) End(false);
+                return;
+            }
             // 보스가 쓰러지는 그림을 잠깐 보여 준 뒤 승리 화면
             if (_winAt > 0f && Time.unscaledTime >= _winAt) { End(true); return; }
 
@@ -243,7 +250,8 @@ namespace ParryRL.Survivor
             // 빛기둥 그림은 아래 끝이 칸 아래에 붙어 있다 → 높이 = 크기의 절반이면 발밑에서 솟는다
             if (art != null && !SvFx.Anim(art.fxLevelBurst, Player.Position, 1.4f, 2.8f, 0.9f)) SvFx.Anim(art.fxLevelUp, Player.Position, 1.3f, 2.6f, 0.8f);
             Hud.Flash(new Color(0.6f, 1f, 0.95f), 0.25f, 0.35f);
-            SvView.Instance?.Punch(0.05f, 0.35f);
+            if (SvCameraDirector.IsOn(SvShot.LevelUp)) SvCameraDirector.Play(SvShot.LevelUp);
+            else SvView.Instance?.Punch(0.05f, 0.35f);
             Offer = SvItems.Roll(Progress, 3);
             _menu = true;
             Hud.ShowCards(Offer, Progress);
@@ -294,6 +302,7 @@ namespace ParryRL.Survivor
             Hud.Menus.ShowMain(false);
             Sfx.Play(SfxId.UiConfirm);
             Music.Play("field", 1.5f);
+            SvCameraDirector.Play(SvShot.RunStart);
         }
 
         public void SetPaused(bool on)
@@ -364,6 +373,7 @@ namespace ParryRL.Survivor
                 Shake(0.5f, 0.8f);
                 SvView.Instance?.Punch(0.08f, 0.8f);
                 HitStop(0.3f);
+                SvCameraDirector.Play(SvShot.BossKill, e.Position);
                 Spawner.Running = false;
                 // 남은 잡몹은 흩어진다
                 for (int i = SvEnemy.Active.Count - 1; i >= 0; i--) if (SvEnemy.Active[i] != e) SvEnemy.Active[i].Despawn();
@@ -379,6 +389,7 @@ namespace ParryRL.Survivor
                 SvPickup.Drop(e.Position, SvPickup.RandomKind());
                 Shake(0.25f, 0.3f);
                 SvView.Instance?.Punch(0.04f, 0.3f);
+                SvCameraDirector.Play(SvShot.EliteKill, e.Position);
             }
             else
             {
@@ -400,6 +411,7 @@ namespace ParryRL.Survivor
             Sfx.Play(SfxId.HeavyCue, 0.8f);
             Shake(0.15f, 0.4f);
             SvGates.MarkSpawn(gate);
+            SvCameraDirector.Play(SvShot.GateOpen, at);
             if (SvVfx.Ready) SvSkillVfx.SlamLand(at, 3.5f, 0.6f);
             SvFx.Ring(at, 1f, 6f, new Color(0.6f, 1f, 0.9f, 0.6f), 0.8f);
         }

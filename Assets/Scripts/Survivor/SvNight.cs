@@ -124,7 +124,8 @@ namespace ParryRL.Survivor
             game.Hud.Banner($"{w.Name}  <size=46>{w.Hanja}</size>", "", "更"); // 부제는 빼고 화면이 어두워지는 걸로
             Sfx.Play(p >= 3 ? SfxId.BossRoar : SfxId.HeavyCue, p >= 3 ? 0.6f : 0.5f);
             game.Shake(0.12f + 0.06f * p, 0.5f);
-            SvView.Instance?.Punch(0.03f, 0.5f);
+            if (SvCameraDirector.IsOn(SvShot.Night)) SvCameraDirector.Play(SvShot.Night);
+            else SvView.Instance?.Punch(0.03f, 0.5f);
             game.Spawner?.OnWatch(p);
         }
 
