@@ -186,7 +186,7 @@ namespace ParryRL.Survivor
             else if (art != null)
             {
                 SvFx.FlatAnim(art.fxCrack, at, 0f, 9f, 1.2f);
-                SvFx.Anim(art.fxBossRoar != null && SurvivorArt.Ok(art.fxBossRoar) ? art.fxBossRoar : art.fxHitSpark, at, 1.5f, 5f, 0.6f);
+                SvFx.Anim(art.fxHitSpark, at, 1.5f, 5f, 0.6f); // 포효 불길 그림은 끝이 잘려 쓰지 않는다
             }
             SvFx.Debris(art != null ? art.fxDebris : null, at, 16, 7f, 12f, 0.5f);
             SvFoeVfx.Roar(at, true);
@@ -215,12 +215,10 @@ namespace ParryRL.Survivor
             game?.Shake(0.4f, 1.0f);
             view?.Punch(0.09f, 0.9f);
             game?.Hud.Flash(new Color(1f, 0.75f, 0.45f), 0.3f, 0.5f);
-            // 포효 불길 그림(bossroar)은 원본이 칸 끝에서 잘려 오른쪽 끝이 벽처럼 서고, 몸 한가운데에 겹쳐 놓여 부자연스러웠다 (2026-12-07 사용자 지적)
-            // → 그림 대신 입에서 뿜는 열기 · 연기 · 불티로
-            if (SvVfx.Ready) SvFoeVfx.RoarBreath(boss, boss.Art.FacingLeft, 1.1f);
+            // 입에서 뿜는 불길 · 입김은 그림으로도 입자로도 어색해서 뺐다 (2026-12-07 사용자 결정) — 소리 · 흔들림 · 발밑 고리로만
             SvFoeVfx.Roar(at, false);
+            // 퇴마사 반격 그림(옥색 부적 고리)을 주황으로 물들여 쓰던 건 초록이 비쳐 빼고 고리는 Roar에 맡긴다
             if (art != null && !SvVfx.Ready) SvFx.Anim(art.fxBossRoarRing, at, 2f, 7f, 0.9f);
-            else if (art != null) SvFx.FlatAnim(art.fxCounter, at, 0f, 14f, 0.9f, new Color(1f, 0.6f, 0.25f, 0.85f));
             ShowCard("불가살이  <size=56>不可殺伊</size>", "쇠를 먹고 자라는, 죽일 수 없는 짐승");
             yield return WaitRoutine(2.2f);
             if (entrance != null) boss.Art.Renderer.sprite = entrance[^1];

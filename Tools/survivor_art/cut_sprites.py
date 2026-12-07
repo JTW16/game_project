@@ -448,6 +448,8 @@ def fit(im, max_px):
 
 # 원본 프레임이 칸 끝에 닿아 잘린 이펙트: 좌우 끝을 서서히 투명하게 (딱 잘린 직선이 보이지 않게)
 FADE_EDGES = {'bossroar'}
+# 아래 끝이 칸에서 잘려 땅 위에 가로 직선이 서는 이펙트: 아래쪽을 서서히 투명하게 (땅에서 솟는 것처럼)
+FADE_BOTTOM = {'bossemerge'}
 # 세로로 쌓았지만 한 자리에서 나타나고 사라지는 이펙트 (긴 봉 내리찍기)
 ROW_CENTER = {'giantstaff', 'linecrack'}
 
@@ -457,6 +459,14 @@ def fade_lr(fr, k):
     w = a.shape[1]
     ramp = np.clip(np.minimum(np.arange(w), w - 1 - np.arange(w)) / max(1, w * k), 0, 1)
     a[..., 3] *= ramp[None, :]
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def fade_b(fr, k):
+    a = np.array(fr).astype(np.float32)
+    h = a.shape[0]
+    ramp = np.clip((h - 1 - np.arange(h)) / max(1, h * k), 0, 1) ** 1.5
+    a[..., 3] *= ramp[:, None]
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
 
@@ -492,6 +502,8 @@ def cut_fx(name, src, count, bg, rows=False, max_px=FX_MAX):
         fr = im.crop((x0, y0, x1, y1))
         if name in FADE_EDGES:
             fr = fade_lr(fr, 0.15)
+        if name in FADE_BOTTOM:
+            fr = fade_b(fr, 0.22)
         canvas = Image.new('RGBA', (cell, cell), (0, 0, 0, 0))
         if centered:
             pos = (round(x0 - left + (cell - (right - left)) / 2), round((cell - fr.height) / 2))

@@ -348,35 +348,6 @@ namespace ParryRL.Survivor
             SvVfx.Light(at, 8f, new Color(2.6f, 1.2f, 0.35f), 1f);
         }
 
-        /// <summary>
-        /// 보스 포효의 입김: 입에서 보는 쪽으로 열기(일렁임) · 짙은 연기 · 불티가 time초 동안 뿜어져 나가며 흩어진다.
-        /// 끝이 잘린 그림 대신 입자로 그려 끝이 자연스럽게 사라진다 (2026-12-07).
-        /// </summary>
-        public static void RoarBreath(SvEnemy e, bool left, float time)
-        {
-            if (!SvVfx.Ready || e == null) return;
-            Vector2 dir = left ? Vector2.left : Vector2.right;
-            // 입 = 엄니 뿌리(tuskN) 조금 앞. 뼈대가 없으면 몸 앞 머리 높이
-            Vector3 mouth = e.Rig != null ? e.Rig.Point("tuskN", 0f) + Flat(dir * 0.7f) + SvView.Up * 0.8f : SvVfx.P(e.Position + dir * 2.4f, 2.4f);
-            if (SvPost.Instance != null) SvPost.Instance.AddShock(mouth + Flat(dir * 2.5f), 6f, 1.2f, 0.6f);
-            SvVfx.Light(new Vector2(mouth.x, mouth.y) + dir * 2f, 6f, new Color(2.2f, 1f, 0.3f), time);
-            SvVfx.Burst(SvP.Spark, mouth, 26, 16f, 2f, 0.4f, 0.4f, MagmaPale, dir, 50f);
-            SvVfx.During(time, (k, dt) =>
-            {
-                float fade = 1f - k; // 처음이 가장 세고 점점 잦아든다
-                int n = Mathf.Max(1, Mathf.RoundToInt(dt * 90f * fade + Random.value));
-                for (int i = 0; i < n; i++)
-                {
-                    Vector2 v = SvGeom.FromAngle(SvGeom.AngleOf(dir) + Random.Range(-16f, 16f)) * Random.Range(7f, 13f) * (0.6f + 0.4f * fade);
-                    SvVfx.Emit(SvP.Smoke, mouth, Flat(v) + SvView.Up * Random.Range(0.2f, 1.4f), Random.Range(1f, 2f), Random.Range(0.7f, 1.1f), new Color(0.32f, 0.24f, 0.2f, 0.55f * fade + 0.15f));
-                    if (Random.value < 0.8f)
-                        SvVfx.Emit(SvP.Ember, mouth, Flat(v * Random.Range(1.1f, 1.5f)) + SvView.Up * Random.Range(0.4f, 2f), Random.Range(0.14f, 0.28f), Random.Range(0.4f, 0.8f), Random.value < 0.3f ? MagmaPale : Magma);
-                    if (Random.value < 0.25f)
-                        SvVfx.Emit(SvP.Wisp, mouth, Flat(v * 0.8f) + SvView.Up * 0.4f, Random.Range(0.6f, 1.1f), 0.5f, new Color(1f, 0.6f, 0.25f, 0.5f * fade));
-                }
-            });
-        }
-
         /// <summary>땅을 울리는 걸음.</summary>
         public static void Step(SvEnemy e, Vector3 foot)
         {
