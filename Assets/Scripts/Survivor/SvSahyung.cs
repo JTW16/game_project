@@ -97,6 +97,7 @@ namespace ParryRL.Survivor
             Lift = 0f;
             if (_e != null)
             {
+                ClearPose();
                 _e.ForcedVelocity = null;
                 _e.Holding = false;
                 _e.Invulnerable = false;
@@ -111,6 +112,46 @@ namespace ParryRL.Survivor
         {
             Stop();
             if (Current == this) Current = null;
+        }
+
+        private bool _posing;
+
+        /// <summary>특기 동작 그림 (그림 4장씩 — 동작 이름 · 단계 · 지난 시간으로 고른다). 근접 공격 자세는 SvEliteAttack이 맡는다.</summary>
+        private void Pose()
+        {
+            var art = _e.MobArt;
+            Sprite[] a = art?.skillA, b = art?.skillB;
+            float t = ClipT;
+            bool alt(float fps) => (int)(t * fps) % 2 == 0;
+            int f = Clip switch
+            {
+                "charge" => ClipIdx == 0 ? 0 : ClipIdx == 1 ? (alt(9f) ? 1 : 2) : 3,
+                "tail" => ClipIdx == 0 ? (t < 0.3f ? 0 : 1) : (t < 0.25f ? 2 : 3),
+                "vortex" => ClipIdx == 0 ? (t < 0.3f ? 0 : alt(8f) ? 1 : 2) : 3,
+                "dance" => ClipIdx == 0 ? (alt(3.5f) ? 0 : 1) : (t < 0.2f ? 2 : 3),
+                "dive" => ClipIdx == 0 ? (t < 0.25f ? 0 : 1) : ClipIdx,
+                "gale" => ClipIdx == 0 ? 0 : ClipIdx == 1 ? (t < 0.08f ? 1 : 2) : 3,
+                "devour" => ClipIdx == 0 ? (t < 0.3f ? 0 : 1) : (t < 0.25f ? 2 : 3),
+                "spit" => ClipIdx == 0 ? 0 : ClipIdx == 1 ? (t < 0.08f ? 1 : 2) : 3,
+                _ => -1,
+            };
+            var set = Clip is "charge" or "vortex" or "dive" or "devour" ? a : b;
+            if (f >= 0 && SurvivorArt.Ok(set))
+            {
+                _e.PoseOverride = set[Mathf.Min(f, set.Length - 1)];
+                _posing = true;
+            }
+            else if (_posing)
+            {
+                if (Clip != "attack") _e.PoseOverride = null;
+                _posing = false;
+            }
+        }
+
+        private void ClearPose()
+        {
+            if (_posing) _e.PoseOverride = null;
+            _posing = false;
         }
 
         private void SetClip(string clip, int idx = 0)
@@ -133,6 +174,7 @@ namespace ParryRL.Survivor
         {
             var player = SvPlayer.Instance;
             if (_e.Hp <= 0) return;
+            Pose();
             if (_run == null)
             {
                 // 근접 공격 자세 (준비 0 · 빨간 경고 1 · 내지름 2~4 · 회복 5)
@@ -169,6 +211,7 @@ namespace ParryRL.Survivor
             _e.ForcedVelocity = null;
             _melee.Blocked = false;
             SetClip("");
+            ClearPose();
             _nextSpecial = Time.time + Random.Range(specialGap.x, specialGap.y);
         }
 

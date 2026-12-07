@@ -894,6 +894,8 @@ Redraw creature 1 so it fits the game's style while keeping its quality:
 
 ### 6S15-2. 뼈대 부위 · `ArtSource/v2/rig_mobs/<hondon|gunggi|doool|docheol>.png` (4장)
 
+> **쓰지 않음 (2026-12-08)**: 부위를 잘라 돌리니 관절이 벌어지고 "종이 인형"처럼 따로 놀았다(사용자 지적). 사흉수는 아래 6S15-3 동작 그림으로 움직인다.
+
 base가 통과한 뒤. 캔버스 1536x1024, 투명 배경. 참고 = 그 괴수의 base + `rig_mobs/boss1.png`(부위 나누는 방식).
 ```text
 Cut-out puppet parts sheet of the creature in the attached base sprite, for skeletal 2D animation. Same design, colors, line weight and scale as the base.
@@ -907,6 +909,32 @@ Three-quarter side view facing RIGHT, same as the base. No ground, no cast shado
 - 궁기: head, lower jaw, neck+chest, torso, wing near, wing far, quill clusters (2), tail, near/far foreleg upper+lower, near/far hind leg upper+lower
 - 도올: human head, lower jaw with tusks, mane, torso, tail base, tail tip, near/far foreleg upper+lower, near/far hind leg upper+lower
 - 도철: head with horns, lower jaw, neck+beard, torso with armpit eyes, tail, near/far hand-foreleg upper+lower, near/far hind leg upper+lower
+
+### 6S15-3. 동작 그림 · `ArtSource/v2/boss/sahyung/<짐승>/<동작>.png` (짐승마다 5장, 2026-12-08)
+
+사용자 지적 "베이스 한 장 잘라 움직이는 종이 놀이 말고 동작마다 그림을 뽑아라"로 추가. 동작마다 키프레임 4장을 **다시 그린** 시트.
+- 동작: `move`(걷기) · `attack`(근접: 준비 · 빨간 경고 때 최대 준비 · 내지름 · 회복) · 특기 둘 · `death`(쓰러짐)
+  - 도올: `charge`(땅 긁기 · 질주 2 · 미끄러져 멈춤) · `tail`(꼬리 치켜듦 · 꼭대기 · 내려찍음 · 거둠)
+  - 혼돈: `vortex`(부풂 · 날개 휘젓기 2 · 터짐) · `dance`(왼쪽 · 오른쪽 · 뛰어오름 · 철퍼덕)
+  - 궁기: `dive`(웅크림 · 공중 날갯짓 · 내리꽂힘 · 착지) · `gale`(날개 뒤로 · 앞으로 반 · 앞으로 끝 · 거둠)
+  - 도철: `devour`(아가리 벌림 · 최대로 들이켬 · 덥석 · 씹기) · `spit`(고개 젖힘 · 앞으로 · 뱉음 · 거둠)
+- 참고 = 그 짐승의 `base.png` 하나. 캔버스 1536x1024, 2x2 칸(칸 768x512)에 한 장씩, 모두 같은 크기 · 같은 땅선. 배경은 6S15-1과 같은 크로마색.
+- Claude가 `python -I Tools/survivor_art/sahyung_motion.py <시트> <짐승> <동작>`으로 배경 지우기 · base 색 맞춤 · 가로 한 줄로 펴서 넣고, `cut_sprites.py`가 프레임으로 자른다 (걷기와 같은 배율).
+
+프롬프트 (도올 걷기 예 — `MOTION` 줄만 동작마다 바꾼다):
+```text
+Mode: built-in image_gen. Generate ONE 1536x1024 landscape PNG and save it as doool_move.png in the current working directory.
+
+This is an ANIMATION KEYFRAME SHEET for a 2.5D action game boss sprite.
+REFERENCE IMAGE 1 is the creature: Doool, the huge shaggy tiger-bodied beast with a giant wrinkled old-man human face, boar tusks and an extremely long spiked tail. Every frame must be EXACTLY this same creature: same design, anatomy, proportions, colors, fur/hide patterns, face, thick bold black ink outline, 3-4 tone hard-edged cel shading with ink cross-hatching in the shadows and the thin pale-jade rim light. Same hand-drawn rendering quality as image 1 in every frame. Never use red (mouth interiors dark plum-purple or black).
+
+MOTION: a heavy slow prowling walk cycle: four evenly spaced steps of one stride (contact, down, passing, up), legs clearly alternating, head steady, tail swaying.
+These are 4 consecutive keyframes of ONE animation, so the creature must look identical between frames except for the pose. It is a real redrawn pose each time (limbs, head, wings, tail, body actually bent and moved), NOT the same picture cut up and rotated.
+
+LAYOUT: an invisible 2 x 2 grid. Cell boundaries x=0,768,1536 and y=0,512,1024. Frame 1 top-left, frame 2 top-right, frame 3 bottom-left, frame 4 bottom-right. One full-body creature per cell, centered horizontally. All four creatures drawn at the SAME scale (body about 70% of the cell height), standing on the same ground line about 40 px above the bottom of their cell (airborne poses float higher). Every part (wing tips, tail tip, horns, claws) stays fully INSIDE its own cell with a clear empty margin; nothing touches or crosses a cell boundary, nothing overlaps another frame.
+VIEW: three-quarter side view facing RIGHT, seen from slightly above, the same as image 1. Do not flip.
+BACKGROUND: perfectly flat solid #FF00FF (RGB 255,0,255) edge to edge, including all gaps. No grid lines, no ground, no cast shadow, no dust, no motion lines, no speed lines, no effects, no text, no numbers.
+```
 
 ---
 

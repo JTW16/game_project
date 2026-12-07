@@ -10,6 +10,8 @@ namespace ParryRL.Survivor
         public Sprite[] move;
         public Sprite[] attack;
         public Sprite[] death;
+        [Tooltip("사흉수 특기 두 가지의 동작 그림 (각 4장: 사흉수 패턴 차례대로)")]
+        public Sprite[] skillA, skillB;
         public float moveFps = 7f;
         [Tooltip("그림 위 몸 높이 (유닛) — 그림자·느낌표 위치 계산용")]
         public float height = 1.45f;

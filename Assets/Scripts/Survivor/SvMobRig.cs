@@ -155,7 +155,6 @@ namespace ParryRL.Survivor
         private float _seed, _phase, _flip = 1f, _move, _time, _unit = 1f, _stiff = 1f, _speedUp, _ink;
         private Vector2 _v, _vPrev, _acc;
         private SvEnemyKind _kind;
-        private SvSahyung _sah;
         private bool _fierce, _open;
         private string _clip = "";
         private int _idx, _clipIdxPrev;
@@ -211,15 +210,15 @@ namespace ParryRL.Survivor
         public static SvMobRig Create(SvEnemy e, SvBillboard art)
         {
             if (!Enabled) return null;
+            // 사흉수는 동작마다 따로 그린 그림으로 움직인다 (잘라 돌리는 뼈대가 아님 — 2026-12-08 사용자 지적)
+            if (e.IsSahyung) return null;
             string n = NameOf(e.Kind, false);
             if (SvMobRigDef.Get(n) == null) return null;
             var r = Make(art.transform);
             r._e = e;
             r._art = art;
             r._kind = e.Kind;
-            r._sah = e.GetComponent<SvSahyung>();
-            if (e.IsSahyung) { var sc = SvEnemy.SahyungColors(e.Kind).light; r.MakeRim(new Color(sc.r, sc.g, sc.b, 0.55f), 0.014f); }
-            else if (e.IsBig) r.MakeRim(e.IsBoss ? new Color(0.95f, 0.42f, 0.1f, 0.55f) : new Color(0.62f, 0.3f, 1f, 0.6f), e.IsBoss ? 0.016f : 0.018f);
+            if (e.IsBig) r.MakeRim(e.IsBoss ? new Color(0.95f, 0.42f, 0.1f, 0.55f) : new Color(0.62f, 0.3f, 1f, 0.6f), e.IsBoss ? 0.016f : 0.018f);
             r.Wear(n, false);
             art.Renderer.forceRenderingOff = true;
             return r;
@@ -243,8 +242,7 @@ namespace ParryRL.Survivor
         private static string NameOf(SvEnemyKind k, bool phase2) => k switch
         {
             SvEnemyKind.Dokkaebibul => "dokkaebibul", SvEnemyKind.Dalgyal => "dalgyal", SvEnemyKind.SmallDokkaebi => "smalldokkaebi",
-            SvEnemyKind.Elite => "elite", SvEnemyKind.Boss => phase2 ? "boss2" : "boss1",
-            SvEnemyKind.Doool => "doool", SvEnemyKind.Hondon => "hondon", SvEnemyKind.Gunggi => "gunggi", SvEnemyKind.Docheol => "docheol", _ => "changgwi",
+            SvEnemyKind.Elite => "elite", SvEnemyKind.Boss => phase2 ? "boss2" : "boss1", _ => "changgwi",
         };
 
         private void Wear(string name, bool dark)
@@ -260,7 +258,7 @@ namespace ParryRL.Survivor
             {
                 _on[i] = true; _sx[i] = _sy[i] = 1f;
                 string b = d.Names[i];
-                _soft[i] = b.StartsWith("hair") || b is "tail" or "tailA" or "tailB" or "cape" or "skirt" or "ribbon" or "smoke" or "belt" or "trunk" or "mane" or "tongueA" or "tongueB" or "drops" || b == "jaw" && false;
+                _soft[i] = b.StartsWith("hair") || b is "tail" or "cape" or "skirt" or "ribbon" or "smoke" or "belt" or "trunk" or "mane" or "tongueA" or "tongueB" or "drops" || b == "jaw" && false;
             }
         }
 
@@ -290,8 +288,6 @@ namespace ParryRL.Survivor
                 if (_def.Name != want) Wear(want, false);
             }
             ReadClip(_art.Renderer.sprite, dt);
-            // 사흉수는 그림 한 장뿐이라 동작 이름을 기술 쪽에서 받는다
-            if (_sah != null) { _clip = _sah.Clip; _idx = _sah.ClipIdx; _clipT = _sah.ClipT; }
             float face = _art.FacingLeft ? -1f : 1f;
             _flip = Mathf.MoveTowards(_flip, face, dt * 14f);
             _unit = _e.MobArt != null ? _e.MobArt.height : 1f;
@@ -349,10 +345,6 @@ namespace ParryRL.Survivor
                 case SvEnemyKind.Dalgyal: Egg(dt, speed, stunned, attack); break;
                 case SvEnemyKind.Dokkaebibul: Flame(dt, speed, stunned, attack); break;
                 case SvEnemyKind.Boss: Beast(dt, speed, stunned); break;
-                case SvEnemyKind.Doool:
-                case SvEnemyKind.Gunggi:
-                case SvEnemyKind.Docheol: Quad(dt, speed, stunned); break;
-                case SvEnemyKind.Hondon: Blob(dt, speed, stunned); break;
             }
             Solve(dt);
         }
@@ -558,189 +550,6 @@ namespace ParryRL.Survivor
             _stiff *= 0.8f;
         }
 
-        /// <summary>사흉수 네 발 짐승 (도올 · 궁기 · 도철): 걷기 + 근접 + 저마다의 기술 자세.</summary>
-        private void Quad(float dt, float speed, bool stunned)
-        {
-            bool run = _clip == "charge" && _idx == 1;
-            bool fly = _clip == "dive" && _idx <= 2 && (_idx > 0 || _clipT > 0.25f);
-            _phase += dt * (run ? 3.2f : Mathf.Clamp(speed, 0.6f, 4f) * 0.36f);
-            float p = _phase * Mathf.PI * 2f, s = Mathf.Sin(p), m = run || fly ? 0f : _move, b = Mathf.Sin(_time * 1.8f + _seed), t = _time;
-            float lift1 = Mathf.Max(0f, Mathf.Cos(p)), lift2 = Mathf.Max(0f, -Mathf.Cos(p));
-            W("foreN", 22f * s * m); W("hindF", 20f * s * m); W("foreF", -22f * s * m); W("hindN", -20f * s * m);
-            W("fpawN", (-16f * s - 20f * lift1) * m); W("hpawF", (-14f * s - 18f * lift1) * m); W("fpawF", (16f * s - 20f * lift2) * m); W("hpawN", (14f * s - 18f * lift2) * m);
-            _rootWant.y = 0.016f * Mathf.Abs(Mathf.Cos(p)) * m + 0.006f * b;
-            W("body", 1.8f * Mathf.Sin(p * 2f) * m + 0.8f * b); W("head", -3f * Mathf.Sin(p * 2f - 0.7f) * m + 2.4f * b - 2f * m);
-            W("tail", 10f * Mathf.Sin(t * 2.1f)); Bd("tail", 0.4f * Mathf.Sin(t * 2.1f + 0.9f));
-            W("tailA", 6f * Mathf.Sin(t * 1.6f)); W("tailB", 12f * Mathf.Sin(t * 1.6f - 0.8f)); Bd("tailB", 0.3f * Mathf.Sin(t * 2f));
-            // 궁기 날개: 걸을 때도 천천히 숨 쉬듯
-            W("wingN", 5f * Mathf.Sin(t * 1.5f) + 4f * s * m); W("wingF", -5f * Mathf.Sin(t * 1.5f + 0.4f));
-            W("jaw", -4f - 3f * Mathf.Sin(t * 2.4f));
-            float jaw = 0f, shake = 0f, x = 0f, y = 0f;
-            switch (_clip)
-            {
-                case "attack":
-                    if (_idx <= 1)
-                    {
-                        float k = Ease(_clipT / 0.3f) * (_idx == 1 ? 1.15f : 1f);
-                        W("body", 14f * k); W("head", 18f * k); W("foreN", 70f * k); W("fpawN", 30f * k); W("foreF", 26f * k); W("hindN", -20f * k); W("hindF", -18f * k);
-                        W("wingN", -30f * k); W("wingF", 26f * k); W("tailA", 14f * k);
-                        jaw = 0.7f * k; y = 0.03f * k; x = -0.04f * k;
-                        if (_idx == 1) shake = 1f;
-                    }
-                    else if (_idx <= 4)
-                    {
-                        _stiff = 4f;
-                        W("body", -10f); W("head", -18f); W("foreN", 30f); W("fpawN", -26f); W("foreF", 10f); W("hindN", 14f); W("hindF", 12f);
-                        W("wingN", 22f); W("wingF", -18f); W("tailA", -10f);
-                        jaw = 1.1f; y = -0.04f; x = 0.07f;
-                    }
-                    else { float k = 1f - Ease(_clipT / 0.35f); W("body", -6f * k); W("head", -10f * k); W("foreN", 16f * k); y = -0.03f * k; }
-                    break;
-                case "charge":
-                    if (_idx == 0)
-                    {
-                        // 머리를 낮추고 앞발로 땅을 긁는다
-                        float k = Ease(_clipT / 0.25f), paw = Mathf.Sin(_time * 10f);
-                        W("head", -18f * k); W("body", -5f * k); y = -0.05f * k; x = -0.06f * k;
-                        W("foreN", -16f + 18f * paw); W("fpawN", -10f - 16f * Mathf.Max(0f, paw)); W("hindN", -16f * k); W("hindF", -14f * k); W("tailA", 18f * k); W("tailB", 20f * k);
-                        shake = 0.5f * k;
-                    }
-                    else if (_idx == 1)
-                    {
-                        _stiff = 2.4f;
-                        float g = Mathf.Sin(p), g2 = Mathf.Sin(p + 0.7f);
-                        W("foreN", 48f * g); W("foreF", 48f * g2); W("hindN", -48f * Mathf.Sin(p - 0.5f)); W("hindF", -48f * Mathf.Sin(p + 0.2f));
-                        W("fpawN", -26f * g); W("fpawF", -26f * g2); W("hpawN", 24f * g); W("hpawF", 24f * g2);
-                        W("body", 5f * Mathf.Cos(p) - 4f); W("head", -22f + 6f * Mathf.Cos(p + 1f)); y = 0.05f * Mathf.Abs(Mathf.Cos(p)) - 0.03f;
-                        W("tailA", -30f); W("tailB", -24f); Bd("tailB", -0.4f);
-                    }
-                    else { float k = 1f - Ease(_clipT / 0.4f); _stiff = 2f; W("body", 10f * k); W("head", 14f * k); W("foreN", 36f * k); W("foreF", 30f * k); W("fpawN", -22f * k); W("hindN", 16f * k); y = -0.05f * k; x = -0.06f * k; }
-                    break;
-                case "tail":
-                    if (_idx == 0)
-                    {
-                        float k = Ease(_clipT / 0.3f);
-                        W("tailA", 26f * k); W("tailB", 46f * k); Bd("tailB", 0.6f * k); W("body", 6f * k); W("head", 6f * k); W("hindN", -10f * k); W("hindF", -10f * k);
-                        shake = 0.4f * k;
-                    }
-                    else
-                    {
-                        float k = 1f - Ease((_clipT - 0.15f) / 0.35f);
-                        _stiff = 4f;
-                        W("tailA", -62f * k); W("tailB", -58f * k); Bd("tailB", -0.5f * k); W("body", -6f * k); W("head", -8f * k); y = -0.03f * k;
-                    }
-                    break;
-                case "dive":
-                    if (_idx == 0 && _clipT < 0.25f)
-                    {
-                        float k = Ease(_clipT / 0.25f);
-                        W("body", -6f * k); W("head", -10f * k); y = -0.06f * k; W("wingN", -40f * k); W("wingF", 34f * k);
-                        W("foreN", -20f * k); W("hindN", -20f * k); W("foreF", -16f * k); W("hindF", -16f * k);
-                    }
-                    else if (_idx <= 1)
-                    {
-                        // 날갯짓 · 다리는 접는다
-                        float f = Mathf.Sin(_time * 13f);
-                        _stiff = 2.6f;
-                        W("wingN", 34f * f - 6f); W("wingF", -30f * f + 6f); W("body", 6f + 3f * f); W("head", 8f);
-                        W("foreN", 40f); W("fpawN", -50f); W("foreF", 36f); W("fpawF", -46f); W("hindN", -40f); W("hpawN", 50f); W("hindF", -36f); W("hpawF", 46f);
-                        W("tail", -20f); jaw = 0.5f;
-                    }
-                    else if (_idx == 2)
-                    {
-                        _stiff = 4f;
-                        W("wingN", -50f); W("wingF", 44f); W("body", -16f); W("head", -12f); W("foreN", 60f); W("fpawN", -10f); W("foreF", 56f); W("hindN", 20f); W("hindF", 18f); jaw = 1.2f;
-                    }
-                    else { float k = 1f - Ease(_clipT / 0.6f); W("body", -8f * k); W("head", -14f * k); y = -0.08f * k; W("wingN", 26f * k); W("wingF", -22f * k); W("foreN", 22f * k); W("hindN", 16f * k); jaw = k; }
-                    break;
-                case "gale":
-                    if (_idx == 0)
-                    {
-                        float k = Ease(_clipT / 0.5f);
-                        W("wingN", -55f * k); W("wingF", 48f * k); W("body", 10f * k); W("head", 10f * k); W("hindN", -10f * k); shake = 0.5f * k; jaw = 0.5f * k;
-                    }
-                    else if (_idx == 1) { _stiff = 4.5f; W("wingN", 46f); W("wingF", -40f); W("body", -6f); W("head", -8f); jaw = 1f; }
-                    else { float k = Ease(_clipT / 0.2f); W("wingN", Mathf.Lerp(46f, -40f, k)); W("wingF", Mathf.Lerp(-40f, 34f, k)); }
-                    break;
-                case "devour":
-                    if (_idx == 0)
-                    {
-                        float k = Ease(_clipT / 0.4f);
-                        W("head", -8f * k + 3f * Mathf.Sin(_time * 22f)); W("body", -4f * k); W("foreN", -18f * k); W("foreF", -16f * k); W("hindN", -14f * k); W("hindF", -12f * k);
-                        y = -0.04f * k; x = -0.05f * k; jaw = 1.5f * k; shake = 0.5f;
-                    }
-                    else
-                    {
-                        float k = 1f - Ease((_clipT - 0.2f) / 0.5f);
-                        _stiff = 5f; W("head", -24f * k); W("body", -8f * k); W("foreN", 26f * k); x = 0.08f * k; y = -0.05f * k; jaw = -0.3f * k;
-                    }
-                    break;
-                case "spit":
-                    if (_idx == 0) { float k = Ease(_clipT / 0.5f); W("head", 22f * k); W("body", 8f * k); jaw = 0.4f * k; x = -0.04f * k; shake = 0.4f * k; }
-                    else if (_idx == 1) { _stiff = 4.5f; W("head", -20f); W("body", -6f); jaw = 1.4f; x = 0.05f; }
-                    else { float k = 1f - Ease(_clipT / 0.3f); W("head", -10f * k); jaw = 0.7f * k; }
-                    break;
-            }
-            if (stunned) { W("head", -18f + 4f * Mathf.Sin(_time * 5f)); W("wingN", 20f); W("wingF", -16f); y -= 0.03f; }
-            if (shake > 0f) { float q = Mathf.Sin(_time * 62f) * shake; W("body", 0.6f * q); W("head", 1f * q); x += 0.003f * q; }
-            W("jaw", -26f * jaw);
-            _rootWant += new Vector2(x, y);
-            Trail("tail", 16f, 0.3f); Trail("tailB", 12f, 0.25f);
-            _stiff *= 0.85f;
-        }
-
-        /// <summary>혼돈: 얼굴 없는 자루 몸. 여섯 다리가 제멋대로 걷고 네 날개가 따로 퍼덕인다.</summary>
-        private void Blob(float dt, float speed, bool stunned)
-        {
-            _phase += dt * Mathf.Clamp(speed, 0.6f, 4f) * 0.4f;
-            float p = _phase * Mathf.PI * 2f, s = Mathf.Sin(p), m = _move, t = _time + _seed;
-            W("legL1", 20f * s * m); W("legR1", -20f * Mathf.Sin(p + 0.6f) * m); W("legL2", -18f * Mathf.Sin(p + 1.9f) * m); W("legR2", 18f * Mathf.Sin(p + 2.6f) * m);
-            W("armA", 26f * Mathf.Sin(p * 1.3f + 0.4f) * m + 6f * Mathf.Sin(t * 3.1f)); W("armB", -24f * Mathf.Sin(p * 1.3f + 2f) * m + 6f * Mathf.Sin(t * 2.7f));
-            // 날개는 저마다 다른 박자로 (뒤엉킨 느낌)
-            W("wingL1", 10f * Mathf.Sin(t * 3.3f)); W("wingL2", -8f * Mathf.Sin(t * 2.7f + 1f)); W("wingR1", -10f * Mathf.Sin(t * 3.1f + 0.5f)); W("wingR2", 8f * Mathf.Sin(t * 2.3f + 2f));
-            float breathe = 1f + 0.025f * Mathf.Sin(t * 2.2f) + 0.03f * Mathf.Abs(s) * m;
-            float sx = breathe, sy = 2f - breathe, x = 0f, y = 0.012f * Mathf.Abs(s) * m, tilt = 3f * Mathf.Sin(p) * m;
-            switch (_clip)
-            {
-                case "attack":
-                    if (_idx <= 1)
-                    {
-                        float k = Ease(_clipT / 0.3f);
-                        tilt += 12f * k; sx -= 0.05f * k; sy += 0.07f * k; y += 0.04f * k; x -= 0.05f * k;
-                        W("wingL1", -24f * k); W("wingR1", 24f * k); W("armA", 50f * k); W("armB", 46f * k);
-                        if (_idx == 1) tilt += 1.4f * Mathf.Sin(_time * 60f);
-                    }
-                    else if (_idx <= 4) { _stiff = 4f; tilt -= 16f; sx += 0.1f; sy -= 0.08f; x += 0.1f; y -= 0.04f; W("armA", -30f); W("armB", -28f); W("wingL1", 20f); W("wingR1", -20f); }
-                    else { float k = 1f - Ease(_clipT / 0.35f); tilt -= 8f * k; x += 0.05f * k; }
-                    break;
-                case "vortex":
-                    if (_idx == 0)
-                    {
-                        // 몸이 맥박치며 날개를 빠르게 휘젓는다
-                        float f = Mathf.Sin(_time * 16f), k = Ease(_clipT / 0.4f);
-                        W("wingL1", 34f * f * k); W("wingL2", -30f * f * k); W("wingR1", -34f * f * k); W("wingR2", 30f * f * k);
-                        float pulse = 0.05f * Mathf.Sin(_time * 9f) * k;
-                        sx += 0.04f * k + pulse; sy -= 0.03f * k - pulse; tilt += 6f * Mathf.Sin(_time * 5f) * k;
-                        W("armA", 40f * Mathf.Sin(_time * 7f)); W("armB", -40f * Mathf.Sin(_time * 7f + 1f));
-                    }
-                    else { float k = 1f - Ease(_clipT / 0.5f); _stiff = 4f; sx += 0.16f * k; sy -= 0.12f * k; W("wingL1", -40f * k); W("wingR1", 40f * k); W("wingL2", -30f * k); W("wingR2", 30f * k); }
-                    break;
-                case "dance":
-                    {
-                        // 노래하듯 좌우로 흔들고 팔이 춤춘다
-                        float f = Mathf.Sin(_time * 7f);
-                        tilt += 14f * f; x += 0.04f * f; y += 0.03f * Mathf.Abs(Mathf.Sin(_time * 7f));
-                        W("armA", 60f * f); W("armB", -60f * f); W("wingL1", 20f * f); W("wingR1", 20f * f); W("wingL2", -16f * f); W("wingR2", -16f * f);
-                        if (_idx > 0) { float k = 1f - Ease(_clipT / 0.25f); sx += 0.1f * k; sy -= 0.08f * k; }
-                    }
-                    break;
-            }
-            if (stunned) { tilt += 8f * Mathf.Sin(_time * 5f); sy -= 0.05f; W("wingL1", 30f); W("wingR1", -30f); }
-            W("body", tilt);
-            Sc("body", sx, sy);
-            _rootWant += new Vector2(x, y);
-        }
-
         /// <summary>움직임의 반대쪽으로 끌리고, 갑자기 멈추면 앞으로 쏠린다.</summary>
         private void Trail(string bone, float deg, float bend)
         {
@@ -756,7 +565,7 @@ namespace ParryRL.Survivor
             for (int i = 0; i < n; i++)
             {
                 // 맞으면 윗몸·머리가 밀린 쪽으로 (SvMobMotion의 휘기)
-                if (bodyBend != 0f && _def.Names[i] is "torso" or "body" or "body2") _want[i] -= bodyBend * (_kind == SvEnemyKind.Boss || _e != null && _e.IsSahyung ? 20f : 55f);
+                if (bodyBend != 0f && _def.Names[i] is "torso" or "body" or "body2") _want[i] -= bodyBend * (_kind == SvEnemyKind.Boss ? 20f : 55f);
                 // 용수철: 몸은 빠르고 거의 안 튕기게, 머리칼·옷은 느리고 출렁이게
                 float k = (_soft[i] ? 70f : 260f) * _stiff, c = _soft[i] ? 7f : 2f * Mathf.Sqrt(k) * 0.82f;
                 int steps = dt > 0.02f ? 2 : 1;
@@ -843,8 +652,8 @@ namespace ParryRL.Survivor
             Array.Copy(_ang, c._ang, _ang.Length); Array.Copy(_bend, c._bend, _bend.Length); Array.Copy(_on, c._on, _on.Length);
             Array.Clear(c._vel, 0, c._vel.Length); Array.Clear(c._bendVel, 0, c._bendVel.Length);
             c._root = _root; c._flip = _flip < 0f ? -1f : 1f; c._unit = _unit; c._deadT = 0f; c._ink = 0f; c._stiff = 1f;
-            bool sah = SvEnemy.SahyungKind(_kind), big = _kind is SvEnemyKind.Boss or SvEnemyKind.Elite || sah;
-            c._deadLife = _kind == SvEnemyKind.Boss ? 2.6f : sah ? 2.2f : big ? 1.3f : 0.62f;
+            bool big = _kind is SvEnemyKind.Boss or SvEnemyKind.Elite;
+            c._deadLife = _kind == SvEnemyKind.Boss ? 2.6f : big ? 1.3f : 0.62f;
             c._deadDir = Mathf.Abs(knock.x) > 0.05f ? Mathf.Sign(knock.x) * c._flip : -1f;
             c._flop ??= new float[SvMobRigDef.MaxBones];
             for (int i = 0; i < c._flop.Length; i++) c._flop[i] = UnityEngine.Random.Range(-1f, 1f);
@@ -868,26 +677,14 @@ namespace ParryRL.Survivor
             }
             Array.Clear(_want, 0, _want.Length);
             Array.Clear(_bendWant, 0, _bendWant.Length);
-            bool fourLegs = _kind is SvEnemyKind.Boss or SvEnemyKind.Doool or SvEnemyKind.Gunggi or SvEnemyKind.Docheol;
-            float fall = Ease(t / (fourLegs || _kind == SvEnemyKind.Hondon ? 0.34f : 0.5f));
-            if (_kind == SvEnemyKind.Hondon)
-            {
-                // 자루가 푹 꺼지고 다리 · 날개가 늘어진다
-                for (int i = 1; i < _def.Count; i++) _want[i] = _flop[i] * 30f * fall;
-                W("wingL1", 40f * fall); W("wingL2", 30f * fall); W("wingR1", -40f * fall); W("wingR2", -30f * fall);
-                W("legL1", -30f * fall); W("legR1", 30f * fall);
-                _want[0] = 6f * Mathf.Sin(_deadT * 8f) * (1f - fall);
-                Sc("body", 1f + 0.12f * fall, 1f - 0.2f * fall);
-                _rootWant = new Vector2(0f, -0.14f * fall);
-            }
-            else if (fourLegs)
+            float fall = Ease(t / (_kind == SvEnemyKind.Boss ? 0.34f : 0.5f));
+            if (_kind == SvEnemyKind.Boss)
             {
                 // 무릎이 꺾이고 → 옆구리로 무너지고 → 머리가 떨어진다
                 float stagger = Mathf.Sin(_deadT * 9f) * (1f - fall);
                 W("foreN", 34f * fall); W("foreF", 28f * fall); W("hindN", -36f * fall); W("hindF", -30f * fall); W("fpawN", -60f * fall); W("fpawF", -50f * fall); W("hpawN", 60f * fall); W("hpawF", 50f * fall);
                 W("body", -7f * fall + 3f * stagger); W("head", -24f * fall + 6f * stagger); W("jaw", -18f * fall); W("trunk", -30f * fall); W("tail", -20f * fall);
                 W("spikeA", 14f * fall); W("spikeB", 16f * fall); W("spikeC", 18f * fall);
-                W("wingN", 40f * fall); W("wingF", -30f * fall); W("tailA", -20f * fall); W("tailB", -30f * fall);
                 _rootWant = new Vector2(0f, -0.2f * fall);
             }
             else

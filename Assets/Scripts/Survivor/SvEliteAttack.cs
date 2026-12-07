@@ -149,6 +149,13 @@ namespace ParryRL.Survivor
                     : atk[since < 0.05f ? 2 : since < 0.12f ? 3 : since < 0.32f ? 4 : 5];
                 return;
             }
+            if (atk.Length == 4)
+            {
+                // 사흉수: 준비 · 빨간 경고 · 내지름 · 회복
+                float since = Time.time - (_recoverUntil - recover);
+                _enemy.PoseOverride = _state == State.Windup ? atk[CueRed ? 1 : 0] : atk[since < 0.3f ? 2 : 3];
+                return;
+            }
             _enemy.PoseOverride = _state == State.Windup ? atk[0]
                 : atk[Mathf.Min(atk.Length - 1, Time.time < _recoverUntil - recover + 0.2f ? 1 : 2)];
         }
@@ -167,7 +174,8 @@ namespace ParryRL.Survivor
                     if (!CueRed && Time.time >= _strikeAt - redLead)
                     {
                         CueRed = true;
-                        if (_enemy.Rig != null) SvFoeVfx.Cue(_enemy, _enemy.Kind == SvEnemyKind.Hondon ? _enemy.Rig.Point("body", 0.8f, 0.05f) : _enemy.Rig.Point("head", 0.6f));
+                        if (_enemy.IsSahyung) SvFoeVfx.Cue(_enemy, SvSahyungVfx.Part(_enemy, "head"));
+                        else if (_enemy.Rig != null) SvFoeVfx.Cue(_enemy, _enemy.Rig.Point("head", 0.6f));
                         Sfx.Play(SfxId.HeavyCue, 0.9f);
                     }
                     if (Time.time >= _strikeAt) Strike(player);

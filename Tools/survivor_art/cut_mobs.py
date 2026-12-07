@@ -6,11 +6,8 @@ import json, math, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import fit_rig  # noqa: E402
-
 SRC, DST = 'ArtSource/v2/rig_mobs', 'Assets/Art/Survivor/Resources/MobRig'
-LIMBS = ('legL1', 'legL2', 'legR1', 'legR2', 'slvN', 'slvF', 'armN', 'armF', 'thN', 'thF', 'shN', 'shF', 'ftN', 'ftF', 'foreN', 'foreF', 'hindN', 'hindF', 'fpawN', 'fpawF', 'hpawN', 'hpawF')
+LIMBS = ('slvN', 'slvF', 'armN', 'armF', 'thN', 'thF', 'shN', 'shF', 'ftN', 'ftF', 'foreN', 'foreF', 'hindN', 'hindF', 'fpawN', 'fpawF', 'hpawN', 'hpawF')
 PAD = 4
 
 # 이름, 시트 칸(열, 행), 부모, 원본 A, 시트 A, 원본 B, 시트 B, [어둡게, 세로 조각 수, 굵기]
@@ -112,71 +109,6 @@ BOSS = [
     ('fpawN', (1, 3), 'foreN', (210, 228), (325, 505), (248, 256), (405, 560), dict(rows=1)),
 ]
 KINDS['boss1']['parts'] = KINDS['boss2']['parts'] = BOSS
-
-# 사흉수 (귀문지기, 6S15-2): 원본 점만 재고 시트 점은 fit_rig.py가 찾는다 — (이름, 칸, 부모, 원본 A, 원본 B, 선택)
-# 칸 = (열, 행[, 폭, 높이]), 선택 ref = 같은 시트 부위를 다른 자리에 한 번 더 (먼 쪽 다리 등), flip = 좌우 뒤집기
-SAHYUNG = {
-    'doool': dict(base='boss/sahyung/doool/base', grid=(4, 3), atlas=0.5, parts=[
-        ('tailA', (2, 0), 'body', (105, 140), (150, 52), dict(rows=4)),
-        ('tailB', (3, 0), 'tailA', (150, 52), (225, 60), dict(rows=4)),
-        ('hindF', (2, 1), 'body', (160, 160), (162, 185), dict(ref='hindN', dark=.72)),
-        ('hpawF', (3, 1), 'hindF', (162, 185), (165, 203), dict(ref='hpawN', dark=.72, rows=1)),
-        ('foreF', (0, 1), 'body', (270, 150), (285, 185), dict(ref='foreN', dark=.72)),
-        ('fpawF', (1, 1), 'foreF', (285, 185), (292, 207), dict(ref='fpawN', dark=.72, rows=1)),
-        ('body', (1, 0), 'root', (150, 150), (230, 140), dict(rows=3)),
-        ('hindN', (2, 1), 'body', (125, 150), (108, 185), {}),
-        ('hpawN', (3, 1), 'hindN', (108, 185), (102, 207), dict(rows=1)),
-        ('foreN', (0, 1), 'body', (210, 150), (218, 185), {}),
-        ('fpawN', (1, 1), 'foreN', (218, 185), (222, 212), dict(rows=1)),
-        ('head', (0, 0), 'body', (245, 140), (290, 100), dict(rows=2)),
-    ]),
-    'gunggi': dict(base='boss/sahyung/gunggi/base', grid=(4, 3), atlas=0.5, parts=[
-        ('wingF', (1, 1), 'body', (235, 100), (330, 160), dict(rows=3, dark=.8)),
-        ('tail', (3, 0), 'body', (118, 175), (68, 182), dict(rows=4)),
-        ('hindF', (2, 2), 'body', (180, 175), (185, 198), dict(ref='hindN', dark=.72)),
-        ('hpawF', (3, 2), 'hindF', (185, 198), (192, 214), dict(ref='hpawN', dark=.72, rows=1)),
-        ('foreF', (0, 2), 'body', (275, 160), (295, 195), dict(ref='foreN', dark=.72)),
-        ('fpawF', (1, 2), 'foreF', (295, 195), (310, 215), dict(ref='fpawN', dark=.72, rows=1)),
-        ('body', (2, 0), 'root', (165, 150), (235, 135), dict(rows=3)),
-        ('hindN', (2, 2), 'body', (140, 170), (125, 198), {}),
-        ('hpawN', (3, 2), 'hindN', (125, 198), (115, 218), dict(rows=1)),
-        ('jaw', (1, 0), 'head', (262, 120), (283, 135), {}),
-        ('head', (0, 0), 'body', (250, 115), (290, 98), dict(rows=2)),
-        ('foreN', (0, 2), 'body', (225, 150), (238, 195), {}),
-        ('fpawN', (1, 2), 'foreN', (238, 195), (248, 220), dict(rows=1)),
-        ('wingN', (0, 1), 'body', (175, 105), (55, 115), dict(rows=3, sa=(315, 530), sb=(45, 540))),
-    ]),
-    'docheol': dict(base='boss/sahyung/docheol/base', grid=(4, 3), atlas=0.5, parts=[
-        ('tail', (3, 0), 'body', (118, 112), (68, 178), dict(rows=4, sa=(1440, 51), sb=(1287, 313))),
-        ('hindF', (2, 1), 'body', (152, 138), (140, 178), dict(ref='hindN', dark=.72)),
-        ('hpawF', (3, 1), 'hindF', (140, 178), (152, 202), dict(ref='hpawN', dark=.72, rows=1)),
-        ('foreF', (0, 1), 'body', (258, 140), (272, 180), dict(ref='foreN', dark=.72)),
-        ('fpawF', (1, 1), 'foreF', (272, 180), (295, 207), dict(ref='fpawN', dark=.72, rows=1)),
-        ('body', (2, 0), 'root', (160, 140), (235, 125), dict(rows=3, sa=(917, 200), sb=(1112, 135))),
-        ('hindN', (2, 1), 'body', (130, 128), (100, 185), dict(sa=(1067, 390), sb=(873, 613))),
-        ('hpawN', (3, 1), 'hindN', (100, 185), (100, 212), dict(rows=1, sa=(1373, 390), sb=(1335, 625))),
-        ('jaw', (1, 0), 'head', (268, 82), (275, 167), dict(rows=2, sa=(607, 35), sb=(613, 325))),
-        ('head', (0, 0), 'body', (238, 112), (268, 72), dict(rows=2, sa=(231, 233), sb=(270, 126))),
-        ('foreN', (0, 1), 'body', (195, 138), (200, 180), dict(sa=(267, 400), sb=(133, 611))),
-        ('fpawN', (1, 1), 'foreN', (200, 180), (212, 212), dict(rows=1, sa=(513, 390), sb=(600, 625))),
-    ]),
-    'hondon': dict(base='boss/sahyung/hondon/base', grid=(4, 3), atlas=0.5, srange=(1.4, 2.4), parts=[
-        ('wingL1', (2, 0), 'body', (178, 100), (48, 28), dict(rows=3, dark=.85, sa=(1075, 185), sb=(835, 110))),
-        ('wingR1', (3, 0), 'body', (240, 92), (345, 35), dict(rows=3, dark=.85, sa=(1235, 235), sb=(1450, 130))),
-        ('wingL2', (2, 0), 'body', (130, 120), (45, 130), dict(ref='wingL1', rows=3)),
-        ('wingR2', (3, 0), 'body', (280, 110), (350, 130), dict(ref='wingR1', rows=3)),
-        ('legL2', (0, 1), 'body', (165, 185), (160, 235), dict(ref='legL1', dark=.78)),
-        ('legR2', (0, 1), 'body', (245, 185), (250, 232), dict(ref='legR1', dark=.78, flip=True)),
-        ('body', (0, 0, 2, 1), 'root', (200, 160), (300, 150), dict(rows=3, sa=(398, 193), sb=(591, 177))),
-        ('legL1', (0, 1), 'body', (90, 170), (65, 230), dict(sa=(275, 435), sb=(160, 610))),
-        ('legR1', (0, 1), 'body', (300, 175), (330, 232), dict(flip=True, sa=(275, 435), sb=(160, 610))),
-        ('armA', (1, 1), 'body', (130, 160), (125, 232), dict(rows=3, sa=(585, 435), sb=(575, 612))),
-        ('armB', (1, 1), 'body', (210, 165), (215, 230), dict(ref='armA', rows=3)),
-    ]),
-}
-for _k, _v in SAHYUNG.items():
-    _v['fit'] = True
-    KINDS[_k] = _v
 
 
 def load(p):
@@ -288,21 +220,12 @@ def build(kind, spec, dark=False):
     foot_y = ys.max()
     foot_x = xs[ys > foot_y - (ys.max() - ys.min()) * .06].mean() if not kind.startswith(('dokkaebibul', 'dalgyal')) else xs.mean()
     out = []
-    fits = fit_rig.fit(kind, spec, sheet, base, f'{SRC}/{kind}_fit.json') if spec.get('fit') else None
-    for part in spec['parts']:
-        if fits is not None:
-            name, cellspec, parent, A, B, opt = part
-            cell, _ = fit_rig.crop(sheet, cellspec, cw, ch, opt.get('flip', False))
-            got = fits[opt.get('ref', name)]
-            ox = oy = 0
-            a = (got['a'][0] / sx, got['a'][1] / sy); b = (got['b'][0] / sx, got['b'][1] / sy)
-        else:
-            name, (c, r), parent, A, a, B, b, opt = part
-            x0, y0, x1, y1 = int(c * cw), int(r * ch), int((c + 1) * cw), int((r + 1) * ch)
-            cell = sheet[y0:y1, x0:x1].copy()
-            yy, xx = np.where(cell[..., 3] > 0)
-            cell = cell[yy.min():yy.max() + 1, xx.min():xx.max() + 1]
-            ox, oy = x0 + xx.min(), y0 + yy.min()
+    for name, (c, r), parent, A, a, B, b, opt in spec['parts']:
+        x0, y0, x1, y1 = int(c * cw), int(r * ch), int((c + 1) * cw), int((r + 1) * ch)
+        cell = sheet[y0:y1, x0:x1].copy()
+        yy, xx = np.where(cell[..., 3] > 0)
+        cell = cell[yy.min():yy.max() + 1, xx.min():xx.max() + 1]
+        ox, oy = x0 + xx.min(), y0 + yy.min()
         if name in LIMBS:
             cell = uncap(cell)
         if kind == 'boss2':
@@ -390,10 +313,7 @@ def pack(kind, out, info, scale, suffix):
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     shots = []
-    only = sys.argv[2:]
     for kind, spec in KINDS.items():
-        if only and kind not in only:
-            continue
         if not os.path.exists(f'{SRC}/{kind}.png'):
             print('없음', kind)
             continue

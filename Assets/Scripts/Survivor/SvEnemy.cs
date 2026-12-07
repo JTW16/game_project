@@ -313,7 +313,7 @@ namespace ParryRL.Survivor
             else if (IsSahyung) { var g = SahyungColors(kind).light; SvBillboard.CreateGlow(transform, 7f, new Color(g.r, g.g, g.b, 0.26f)); }
             _hitDisc = SvBillboard.CreateHitDisc(transform, Radius, new Color(1f, 0.6f, 0.2f, 0.45f));
             if (kind == SvEnemyKind.Elite || kind == SvEnemyKind.Boss || IsSahyung)
-                if (Rig == null || SvFoePresence.Create(this) == null) MakeAura(kind == SvEnemyKind.Boss);
+                if ((Rig == null && !IsSahyung) || SvFoePresence.Create(this) == null) MakeAura(kind == SvEnemyKind.Boss); // 사흉수는 뼈대 없이도 짐승 빛 기운
             ByCollider[_col] = this;
         }
 

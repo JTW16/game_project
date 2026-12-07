@@ -53,19 +53,19 @@ namespace ParryRL.Survivor
 
         private void LateUpdate()
         {
-            if (_e == null || _e.Rig == null) return;
+            if (_e == null || (_e.Rig == null && !_e.IsSahyung)) return; // 사흉수는 뼈대 없이 그림 위 자리(SvSahyungVfx.Part)로
             float dt = Time.deltaTime;
             bool show = _e.Art.Renderer.enabled;
             _aura.enabled = show;
             if (!show || dt <= 0f) return;
-            bool sah = _e.IsSahyung, boss = _e.IsBoss || sah, hot = _e.IsBoss && _e.Rig.Name == "boss2";
+            bool sah = _e.IsSahyung, boss = _e.IsBoss || sah, hot = _e.IsBoss && _e.Rig != null && _e.Rig.Name == "boss2";
             var sc = SvEnemy.SahyungColors(_e.Kind);
             _power = Mathf.MoveTowards(_power, _e.Holding ? 1f : 0.62f, dt * 2f);
             _mat.SetFloat("_Power", _power);
             _mat.SetFloat("_Heat", hot ? 1f : _e.IsBoss ? 0.28f : 0f);
 
             // 눈빛: 움직이면 뒤로 꼬리를 끈다
-            Vector3 eye = _e.Kind == SvEnemyKind.Hondon ? _e.Rig.Point("body", 0.75f, 0.06f) : _e.Rig.Point("head", boss ? 0.62f : 0.55f, boss ? -0.02f : -0.06f);
+            Vector3 eye = sah ? SvSahyungVfx.Part(_e, "eye") : _e.Rig.Point("head", boss ? 0.62f : 0.55f, boss ? -0.02f : -0.06f);
             _eye += dt;
             if (_eye > 0.03f)
             {
@@ -87,12 +87,14 @@ namespace ParryRL.Survivor
                 else SvVfx.Emit(SvP.Ember, q, SvView.Up * Random.Range(0.5f, 1.4f), Random.Range(0.1f, 0.18f), Random.Range(0.5f, 0.9f), sah ? sc.light : boss ? new Color(1f, 0.6f, 0.25f) : new Color(0.72f, 0.42f, 1f));
             }
             // 걸음마다 (뼈대의 걸음 박자)
-            int step = Mathf.FloorToInt(_e.Rig.Phase * 2f);
+            // 사흉수는 걷기 그림 4장 중 발 디딤 두 장(0 · 2)에 맞춘다
+            int step = sah ? Mathf.FloorToInt(Time.time * (_e.MobArt != null ? _e.MobArt.moveFps : 6f) * 0.5f) : Mathf.FloorToInt(_e.Rig.Phase * 2f);
             if (step != _step)
             {
                 _step = step;
+                float face = _e.Art.FacingLeft ? -1f : 1f, h = _e.MobArt != null ? _e.MobArt.height : 3.4f;
                 if (_e.Velocity.magnitude > 0.4f && !_e.Holding)
-                    SvFoeVfx.Step(_e, _e.Kind == SvEnemyKind.Hondon ? _e.Rig.Point(step % 2 == 0 ? "legL1" : "legR1", 0.9f)
+                    SvFoeVfx.Step(_e, sah ? SvVfx.P(_e.Position + new Vector2((step % 2 == 0 ? 0.32f : -0.3f) * h * face, -0.1f), 0.05f)
                         : boss ? _e.Rig.Point(step % 2 == 0 ? "fpawN" : "fpawF", 0.4f) : _e.Rig.Point(step % 2 == 0 ? "ftN" : "ftF", 0.4f));
             }
         }

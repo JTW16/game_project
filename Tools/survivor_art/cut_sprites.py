@@ -100,11 +100,39 @@ CHARS = [
         ('death', 'boss/bulgasari/death.png', 4, 1.0),
         ('entrance', 'boss/bulgasari/entrance.png', 4, 1.0),
     ]),
-    # 사흉수 (귀문지기, 6S15): 움직임은 뼈대(cut_mobs)가 맡고 그림은 기본 자세 한 장 — 뼈대가 없을 때의 대신 그림
-    ('doool', 'Doool', 420, [('base', 'boss/sahyung/doool/base.png', 1, 1.0)]),
-    ('hondon', 'Hondon', 420, [('base', 'boss/sahyung/hondon/base.png', 1, 1.0)]),
-    ('gunggi', 'Gunggi', 420, [('base', 'boss/sahyung/gunggi/base.png', 1, 1.0)]),
-    ('docheol', 'Docheol', 420, [('base', 'boss/sahyung/docheol/base.png', 1, 1.0)]),
+    # 사흉수 (귀문지기, 6S15): 동작마다 따로 그린 4장 (6S15-3, Tools/survivor_art/sahyung_motion.py로 펴서 넣음). 걷기와 같은 배율
+    ('doool', 'Doool', 420, [
+        ('base', 'boss/sahyung/doool/base.png', 1, 1.0),
+        ('move', 'boss/sahyung/doool/move.png', 4, 1.0),
+        ('attack', 'boss/sahyung/doool/attack.png', 4, 'move'),
+        ('charge', 'boss/sahyung/doool/charge.png', 4, 'move'),
+        ('tail', 'boss/sahyung/doool/tail.png', 4, 'move'),
+        ('death', 'boss/sahyung/doool/death.png', 4, 'move'),
+    ]),
+    ('hondon', 'Hondon', 420, [
+        ('base', 'boss/sahyung/hondon/base.png', 1, 1.0),
+        ('move', 'boss/sahyung/hondon/move.png', 4, 1.0),
+        ('attack', 'boss/sahyung/hondon/attack.png', 4, 'move'),
+        ('vortex', 'boss/sahyung/hondon/vortex.png', 4, 'move'),
+        ('dance', 'boss/sahyung/hondon/dance.png', 4, 'move'),
+        ('death', 'boss/sahyung/hondon/death.png', 4, 'move'),
+    ]),
+    ('gunggi', 'Gunggi', 420, [
+        ('base', 'boss/sahyung/gunggi/base.png', 1, 1.0),
+        ('move', 'boss/sahyung/gunggi/move.png', 4, 1.0),
+        ('attack', 'boss/sahyung/gunggi/attack.png', 4, 'move'),
+        ('dive', 'boss/sahyung/gunggi/dive.png', 4, 'move'),
+        ('gale', 'boss/sahyung/gunggi/gale.png', 4, 'move'),
+        ('death', 'boss/sahyung/gunggi/death.png', 4, 'move'),
+    ]),
+    ('docheol', 'Docheol', 420, [
+        ('base', 'boss/sahyung/docheol/base.png', 1, 1.0),
+        ('move', 'boss/sahyung/docheol/move.png', 4, 1.0),
+        ('attack', 'boss/sahyung/docheol/attack.png', 4, 'move'),
+        ('devour', 'boss/sahyung/docheol/devour.png', 4, 'move'),
+        ('spit', 'boss/sahyung/docheol/spit.png', 4, 'move'),
+        ('death', 'boss/sahyung/docheol/death.png', 4, 'move'),
+    ]),
     # S8 조력자 — 산군(범)은 옆으로 긴 몸이라 몸 높이를 낮게, 무녀는 퇴마사와 같은 기준
     ('tiger', 'Helpers', 300, [
         ('run', 'helpers/tiger_run.png', 4, 1.0),
@@ -413,6 +441,7 @@ def cut_char(name, folder, body_px, parts):
     os.makedirs(dst, exist_ok=True)
     clear_prefix(dst, name + '_')
     items = []
+    scales = {}
     for part in parts:
         action, src, count, fix = part[:4]
         bg = part[4] if len(part) > 4 else 'alpha'
@@ -427,7 +456,9 @@ def cut_char(name, folder, body_px, parts):
             continue
         boxes = frame_boxes(im, count)
         hs = sorted(b[3] - b[1] for b in boxes)
-        s = body_px * fix / hs[len(hs) // 2]
+        # fix가 동작 이름이면 그 동작과 같은 배율 (사흉수: 엎드린 · 솟은 자세가 걷기와 같은 크기로 그려졌으므로 키를 다시 맞추지 않는다)
+        s = scales[fix] if isinstance(fix, str) else body_px * fix / hs[len(hs) // 2]
+        scales[action] = s
         for i, b in enumerate(boxes):
             items.append((f'{name}_{action}_{i}', im.crop(b), s))
     if not items:  # 아직 그림이 없는 캐릭터 (예: S8 조력자를 뽑기 전)

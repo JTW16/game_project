@@ -16,8 +16,36 @@ namespace ParryRL.Survivor
         private static Color InkOf(SvEnemy e) { var d = Dark(e); return new Color(d.r * 0.35f, d.g * 0.35f, d.b * 0.35f, 0.9f); }
         private static readonly Color Dust = new(0.82f, 0.74f, 0.66f, 0.65f);
         private static Vector3 Flat(Vector2 d) => new(d.x, d.y, 0f);
-        private static Vector3 Head(SvEnemy e, float t = 0.7f) => e.Rig == null ? SvVfx.P(e.Position, 1.8f)
-            : e.Kind == SvEnemyKind.Hondon ? e.Rig.Point("body", 0.85f, 0.05f) : e.Rig.Point("head", t);
+        /// <summary>
+        /// 그림 위 자리 (몸 높이 배율, 오른쪽을 볼 때 기준 — base 그림에서 잰 값). 동작 그림마다 조금씩 다르지만 이펙트 출발점으로 충분하다.
+        /// head = 아가리(혼돈은 몸 한가운데) · tail = 꼬리 끝 · wingN/wingF = 날개 끝 · eye = 빛나는 눈.
+        /// </summary>
+        public static Vector3 Part(SvEnemy e, string part)
+        {
+            Vector2 o = (e.Kind, part) switch
+            {
+                (SvEnemyKind.Doool, "head") => new(0.42f, 0.6f),
+                (SvEnemyKind.Doool, "eye") => new(0.4f, 0.7f),
+                (SvEnemyKind.Doool, "tail") => new(-0.02f, 0.9f),
+                (SvEnemyKind.Hondon, "head" or "eye") => new(0.05f, 0.52f),
+                (SvEnemyKind.Hondon, "wingN") => new(-0.65f, 0.95f),
+                (SvEnemyKind.Hondon, "wingF") => new(0.62f, 0.95f),
+                (SvEnemyKind.Gunggi, "head") => new(0.44f, 0.58f),
+                (SvEnemyKind.Gunggi, "eye") => new(0.4f, 0.7f),
+                (SvEnemyKind.Gunggi, "wingN") => new(-0.45f, 0.92f),
+                (SvEnemyKind.Gunggi, "wingF") => new(0.22f, 0.95f),
+                (SvEnemyKind.Gunggi, "tail") => new(-0.62f, 0.35f),
+                (SvEnemyKind.Docheol, "head") => new(0.46f, 0.64f),
+                (SvEnemyKind.Docheol, "eye") => new(0.2f, 0.47f),
+                (SvEnemyKind.Docheol, "tail") => new(-0.6f, 0.4f),
+                _ => new(0.3f, 0.6f),
+            };
+            float h = e.MobArt != null ? e.MobArt.height : 3.4f, face = e.Art != null && e.Art.FacingLeft ? -1f : 1f;
+            float lift = e.Sahyung != null ? e.Sahyung.Lift : 0f;
+            return SvVfx.P(e.Position + new Vector2(o.x * h * face, 0f), o.y * h + lift);
+        }
+
+        private static Vector3 Head(SvEnemy e, float t = 0.7f) => Part(e, "head");
         private static void Shock(Vector3 at, float r, float k, float t) { if (SvPost.Instance != null) SvPost.Instance.AddShock(at, r, k, t); }
 
         // ---------- 근접 (패링 가능) ----------
@@ -137,7 +165,7 @@ namespace ParryRL.Survivor
                 SvVfx.Emit(SvP.Stone, SvVfx.P(p0, 0.1f), Flat(-dir * Random.Range(3f, 6f)) + SvView.Up * Random.Range(2f, 5f), 0.3f, 0.8f, Color.white);
             }
             if (Random.value < dt * 50f * t) SvVfx.Emit(SvP.Ember, SvVfx.P(e.Position + Random.insideUnitCircle * 1.5f, Random.Range(0.2f, 2f)), SvView.Up * 2f, 0.2f, 0.5f, Light(e));
-            if (e.Rig != null && Random.value < dt * 18f) SvVfx.Emit(SvP.Smoke, Head(e, 0.95f), Flat(dir * 1.8f) + SvView.Up * 0.4f, Random.Range(0.5f, 0.8f), 0.5f, new Color(0.9f, 0.86f, 0.8f, 0.55f));
+            if (Random.value < dt * 18f) SvVfx.Emit(SvP.Smoke, Head(e, 0.95f), Flat(dir * 1.8f) + SvView.Up * 0.4f, Random.Range(0.5f, 0.8f), 0.5f, new Color(0.9f, 0.86f, 0.8f, 0.55f));
         }
 
         public static void ChargeStart(SvEnemy e, Vector2 dir)
@@ -196,7 +224,7 @@ namespace ParryRL.Survivor
         public static void TailWindup(SvEnemy e, Vector2 at, float r, float t, float dt)
         {
             if (!SvVfx.Ready) return;
-            Vector3 tip = e.Rig != null ? e.Rig.Point("tailB", 0.95f) : SvVfx.P(e.Position, 3f);
+            Vector3 tip = Part(e, "tail");
             int n = Mathf.RoundToInt(dt * (30f + 60f * t) + Random.value * 0.5f);
             for (int i = 0; i < n; i++)
             {
@@ -330,7 +358,7 @@ namespace ParryRL.Survivor
                 Vector2 off = SvGeom.FromAngle(a) * r * Random.Range(0.9f, 1.3f);
                 SvVfx.Emit(i % 2 == 0 ? SvP.Dust : SvP.Leaf, SvVfx.P(at + off, 0.1f), Flat(new Vector2(-off.y, off.x).normalized * 5f - off.normalized * 2f) + SvView.Up * 0.6f, i % 2 == 0 ? Random.Range(0.7f, 1.1f) : 0.3f, 0.5f, i % 2 == 0 ? Dust : new Color(0.7f, 0.75f, 0.8f));
             }
-            if (e.Rig != null && Random.value < dt * 16f) SvVfx.Emit(SvP.Ink, e.Rig.Point("wingN", Random.Range(0.4f, 1f)), SvView.Up * -1.5f, Random.Range(0.4f, 0.7f), 0.7f, InkOf(e));
+            if (Random.value < dt * 16f) SvVfx.Emit(SvP.Ink, Vector3.Lerp(Part(e, "eye"), Part(e, Random.value < 0.5f ? "wingN" : "wingF"), Random.Range(0.4f, 1f)), SvView.Up * -1.5f, Random.Range(0.4f, 0.7f), 0.7f, InkOf(e));
             if (Random.value < dt * 9f) SvVfx.Wind(SvVfx.P(at + SvGeom.FromAngle(Random.value * 360f) * r, 0.4f), Random.value * 360f, new Vector2(2.4f, 0.4f), 0.3f, Hdr(Light(e), 1.2f, 0.8f), Edge(e), SvOrder.Overhead + 1, Vector3.zero, p => { p.Ink = 0.6f; });
         }
 
@@ -363,10 +391,10 @@ namespace ParryRL.Survivor
 
         public static void GaleWindup(SvEnemy e, Vector2 dir, float t, float dt)
         {
-            if (!SvVfx.Ready || e.Rig == null) return;
+            if (!SvVfx.Ready) return;
             foreach (var wing in new[] { "wingN", "wingF" })
             {
-                Vector3 tip = e.Rig.Point(wing, 0.9f);
+                Vector3 tip = Part(e, wing);
                 int n = Mathf.RoundToInt(dt * (24f + 40f * t) + Random.value * 0.5f);
                 for (int i = 0; i < n; i++)
                 {
