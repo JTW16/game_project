@@ -839,7 +839,58 @@ Colors: tarnished bronze-verdigris green hide with a few big bold angular meande
 
 캔버스 1536x1024, 투명 배경(못 하면 #FF00FF — 혼돈 · 궁기는 보라가 있어 #00FF00). 참고 = `boss/bulgasari/p1_base.png` (그림체 · 굵기 · 크기만, 생김새는 따라 하지 않음). 몸 전체가 칸 안에 들어오고 날개 · 꼬리 끝도 잘리지 않게.
 
-**6S15-1 검수 (2026-12-08, Claude)**: 넷 다 통과. 첫 판은 투명 대신 어두운 배경 · 땅 그림자 · 도올이 앞(왼쪽)을 봐서, 그 그림을 디자인 참고로 붙여 단색 배경(혼돈 #00FF00, 나머지 #FF00FF) · 그림자 없음 · 오른쪽 보기로 다시 뽑았다. 배경은 Claude가 지우고 번짐을 걷어 투명 PNG로 넣었다. 그림체 · 굵기는 불가살이와 맞는다. 혼돈만 호박빛이 조금 밝다(가안 그대로 둠).
+**6S15-1 다시 뽑음 (2026-12-08, 사용자 지적 "단색이라 퀄리티가 떨어지고 중간 보스 위엄이 없다 — 명암과 기괴함을 더해 다시")**: 첫 판(평평한 단색, 위 `[HONDON]`~`[DOCHEOL]`)은 버렸다. 두 단계로 뽑는다:
+
+1. `[MIDBOSS]` 그림체 + 괴수별 기괴한 설명으로 뽑는다 (참고 그림 없음). → 디테일은 좋지만 선이 가늘고 실사풍이라 게임 그림과 따로 논다 (A안).
+2. 1의 그림 + `boss/bulgasari/p1_base.png`를 붙여 **굵은 먹선으로 다시 그리기** (`[MIDBOSS_INK]`). → **B안, 사용자 선택 (2026-12-08)**. 이것이 `base.png`다.
+
+배경: 혼돈 · 궁기 #00FF00, 도올 · 도철 #FF00FF (자홍 배경에서 궁기의 잿빛 털이 분홍으로 물들어 초록으로 다시 뽑음). Claude가 배경을 지우고 번짐을 걷어 투명 PNG로 넣는다. 크기는 게임에서 약 3.4 유닛(불가살이 3.9 · 퇴마사 1.7, 가안).
+
+`[MIDBOSS]` — 중간 보스 그림체 (`[STYLE]` 대신)
+```text
+Generate one image, 1536x1024 landscape: a single MID-BOSS creature sprite for a dark folk-horror 2.5D action game.
+
+RENDERING (most important): high-end hand-painted dark fantasy boss art with bold black ink outlines, NOT flat colors.
+- Strong dramatic light from the upper left. Every color has 3-4 tone values: highlight, midtone, shadow and a deep core shadow.
+- Ink cross-hatching and dry-brush strokes inside the shadows; painterly texture on fur, hide, horn and bone (grime, scars, cracks, matted clumps).
+- Darker occlusion where body parts meet; a thin cold sickly rim light (pale jade) along the far edge of the silhouette.
+- Rich and detailed like a premium indie boss sprite, but the silhouette stays big, bold and instantly readable when scaled down.
+MOOD: imposing, ancient and wrong. It must feel like a dreaded boss: massive, heavy, menacing posture, head held high or lunging, with unsettling grotesque details (wrong anatomy, too-human features, exposed bone, emaciation, too many teeth or eyes). Eerie, not gory.
+Setting: an ancient East Asian mythical beast from the Classic of Mountains and Seas, drawn as a wild monster — NO clothing, NO armor, NO jewelry, NO man-made ornaments.
+COLOR RULES: muted, desaturated night palette with one accent color. NEVER use red or blood (mouth interiors are dark plum-purple or black).
+VIEW: full body, three-quarter side view facing RIGHT, seen from slightly above. Whole body inside the canvas with margin (wing tips, tail tip, horns, feet not cut off), filling about 75% of the canvas height.
+No ground, NO cast shadow under the feet, no floor, no effects or smoke detached from the body. No text.
+```
+
+괴수별 설명 (`[MIDBOSS]` 뒤에 붙임):
+```text
+CREATURE: Hondon (渾敦), the faceless chaos beast. A huge swollen sack-like body of stretched, sagging dull amber hide, with NO face at all — but the taut skin shows the faint pressed-in shapes of human faces and palms pushing outward from inside. Coarse stitched seams across it. Six mismatched legs underneath: some thick and beast-like, some thin with backward-bending human knees. Four huge tattered moth-like wings in ash-violet, spread wide and high above the body to make it look enormous. Accent: dull amber with burnt-orange cloud swirls (ember orange, NOT red).
+Background: perfectly flat solid #00FF00 (pure green) edge to edge.
+Save the result as hondon_base.png in the current working directory.
+
+CREATURE: Gunggi (窮奇), the winged man-eating tiger. A gigantic gaunt tiger with jutting ribs and shoulder blades under slate-grey striped hide, its jaw splitting back much too far into rows of bone-white fangs, small glowing amber eyes (three on each side, set in a line). Huge black feathered wings raised high like a cloak, with bare bony finger-like struts showing through torn feathers. A ridge of long bristling quills down its spine. Massive clawed paws, crouched and ready to pounce, head high.
+Background: perfectly flat solid #FF00FF (pure magenta) edge to edge.
+Save the result as gunggi_base.png in the current working directory.
+
+CREATURE: Doool (檮杌), the stubborn beast. A huge hunched tiger-like body under long matted shaggy ochre fur with dark stripes, carrying an unnaturally LARGE, wrinkled, pale old man's human face — heavy brows, sunken staring eyes, grim mouth — with curved boar tusks growing out through the cheeks. Mane of ragged grey hair. An extremely long heavy tail, longer than the body, arching high over its back and ending in a cluster of bony spikes. Thick claws, slow, crushing, heavy stance.
+Background: perfectly flat solid #FF00FF (pure magenta) edge to edge.
+Save the result as doool_base.png in the current working directory.
+
+CREATURE: Docheol (饕餮), the insatiable glutton. A tall gaunt goat-like body with huge heavy curled ram horns, a stretched HUMAN-like face whose jaw hangs unhinged far down to its chest in a gaping maw packed with rows of tiger fangs (dark plum-purple inside). An extra glaring yellow eye under each armpit. Front feet are long-fingered human hands with long black nails. Ribs and hip bones showing. Its tarnished bronze-verdigris hide is carved with bold angular meander patterns like an ancient bronze ritual vessel. Ragged dark beard.
+Background: perfectly flat solid #FF00FF (pure magenta) edge to edge.
+Save the result as docheol_base.png in the current working directory.
+```
+
+`[MIDBOSS_INK]` — 2단계 (첫 번째 첨부 = 1의 그림, 두 번째 첨부 = 불가살이 p1_base)
+```text
+Redraw creature 1 so it fits the game's style while keeping its quality:
+- THICK, bold, slightly uneven black ink outline around the whole silhouette and major parts, as thick as in the second image.
+- Keep rich shading: 3 tone values per color with HARD-EDGED shadow shapes plus ink cross-hatching in the deep shadows, a thin pale-jade rim light on the far edge. No soft airbrush, no photographic texture.
+- Simplify fine detail: fur and feathers become a few big chunky clumps with ink strokes, not thousands of thin hairs. Keep every grotesque feature clearly readable.
+- Keep it imposing and eerie. Never use red.
+- Three-quarter side view facing RIGHT, whole body inside the canvas with margin, about 75% of canvas height.
+- No ground, no cast shadow under the feet. Background: perfectly flat solid {bg} edge to edge. No text.
+```
 
 ### 6S15-2. 뼈대 부위 · `ArtSource/v2/rig_mobs/<hondon|gunggi|doool|docheol>.png` (4장)
 
