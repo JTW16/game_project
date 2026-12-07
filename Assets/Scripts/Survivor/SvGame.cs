@@ -253,8 +253,7 @@ namespace ParryRL.Survivor
             // 빛기둥 그림은 아래 끝이 칸 아래에 붙어 있다 → 높이 = 크기의 절반이면 발밑에서 솟는다
             if (art != null && !SvFx.Anim(art.fxLevelBurst, Player.Position, 1.4f, 2.8f, 0.9f)) SvFx.Anim(art.fxLevelUp, Player.Position, 1.3f, 2.6f, 0.8f);
             Hud.Flash(new Color(0.6f, 1f, 0.95f), 0.25f, 0.35f);
-            if (SvCameraDirector.IsOn(SvShot.LevelUp)) SvCameraDirector.Play(SvShot.LevelUp);
-            else SvView.Instance?.Punch(0.05f, 0.35f);
+            SvView.Instance?.Punch(0.05f, 0.35f);
             Offer = SvItems.Roll(Progress, 3);
             _menu = true;
             Hud.ShowCards(Offer, Progress);

@@ -5,10 +5,10 @@ using UnityEngine.UI;
 
 namespace ParryRL.Survivor
 {
-    /// <summary>카메라 연출 종류 (2026-12-07 시험 — 고른 것만 남긴다).</summary>
+    /// <summary>카메라 연출 종류 (2026-12-07 시험 — 고른 것만 남긴다. 레벨업 연출은 2026-12-08 사용자 결정으로 뺌).</summary>
     public enum SvShot
     {
-        RunStart, LevelUp, Ultimate, EliteKill, BossEntrance, BossTransform,
+        RunStart, Ultimate, EliteKill, BossEntrance, BossTransform,
         BossKill, Death, GateOpen, Night, LeapTilt, LookAhead,
     }
 
@@ -21,13 +21,13 @@ namespace ParryRL.Survivor
     {
         public static readonly string[] Names =
         {
-            "판 시작 — 위에서 내려오기", "레벨업 — 다가가기", "궁극기 — 낮게 돌기", "정예 처치 — 느린 화면",
+            "판 시작 — 위에서 내려오기", "궁극기 — 낮게 돌기", "정예 처치 — 느린 화면",
             "보스 등장 — 올려다보며 돌기", "보스 변신 — 화면 기울이기", "보스 처치 — 느리게 돌며 오르기", "쓰러짐 — 내려다보기",
             "귀문 열림 — 비추고 오기", "밤이 됨 — 물러나기", "2단 점프 — 더 위에서", "이동 — 가는 쪽 보여 주기",
         };
 
         /// <summary>연출마다 켜짐 (개발용 — Shift + 숫자키로 끄고 켠다).</summary>
-        public static readonly bool[] On = { true, true, true, true, true, true, true, true, true, true, true, true };
+        public static readonly bool[] On = { true, true, true, true, true, true, true, true, true, true, true };
         public static bool IsOn(SvShot s) => On[(int)s];
 
         public static SvCameraDirector Instance { get; private set; }
@@ -79,7 +79,6 @@ namespace ParryRL.Survivor
             r.Len = id switch
             {
                 SvShot.RunStart => 2.6f,
-                SvShot.LevelUp => 1.3f,
                 SvShot.Ultimate => mark + 1.3f,
                 SvShot.EliteKill => 1.0f,
                 SvShot.BossEntrance => 4.0f,
@@ -167,14 +166,6 @@ namespace ParryRL.Survivor
                     p.Zoom = 1f + 1.0f * k;
                     p.Tilt = -26f * k;
                     p.Yaw = -12f * k;
-                    break;
-                }
-                case SvShot.LevelUp:
-                {
-                    float e = Env(s, L, 0.3f, 0.6f);
-                    p.Zoom = 1f - 0.16f * e;
-                    p.Tilt = 6f * e;
-                    p.Roll = 2f * e * r.Side;
                     break;
                 }
                 case SvShot.Ultimate:
@@ -270,9 +261,9 @@ namespace ParryRL.Survivor
         private static readonly KeyCode[] Keys =
         {
             KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6,
-            KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9, KeyCode.Alpha0, KeyCode.Minus, KeyCode.Equals,
+            KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9, KeyCode.Alpha0, KeyCode.Minus,
         };
-        private static readonly string[] KeyNames = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" };
+        private static readonly string[] KeyNames = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-" };
 
         private Text _list;
         private CanvasGroup _listGroup;

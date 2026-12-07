@@ -86,7 +86,7 @@ namespace ParryRL.Tests
         public IEnumerator Shots_Off_Leave_The_Camera_Alone()
         {
             for (int i = 0; i < SvCameraDirector.On.Length; i++) SvCameraDirector.On[i] = false;
-            SvCameraDirector.Play(SvShot.LevelUp);
+            SvCameraDirector.Play(SvShot.RunStart);
             SvCameraDirector.Play(SvShot.Night);
             Assert.IsFalse(SvCameraDirector.Busy, "꺼진 연출이 걸렸다");
             yield return null;
@@ -107,7 +107,6 @@ namespace ParryRL.Tests
             Vector2 R = Vector2.right;
             yield return Shot("00_base", 3f, i => Player.TryMove(i < 50 ? R : Vector2.zero), null);
             yield return Shot("01_run_start", 3.2f, i => { if (i == 3) SvCameraDirector.Play(SvShot.RunStart); }, null);
-            yield return Shot("02_level_up", 2f, i => { if (i == 8) SvCameraDirector.Play(SvShot.LevelUp); }, null);
             yield return Shot("03_ultimate", 2.8f, i => { if (i == 8) { Game.Ultimate.Fill(); Game.Ultimate.TryUltimate(); } }, null);
             SvEnemy elite = null;
             yield return Shot("04_elite_kill", 2.4f, i => { if (i == 15 && elite != null) elite.TakeDamage(999999, R, 0f); },
