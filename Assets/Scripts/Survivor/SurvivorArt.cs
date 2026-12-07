@@ -40,6 +40,8 @@ namespace ParryRL.Survivor
         public SvMobArt dokkaebibul = new();
         [Tooltip("정예 = 범탈 창귀. 공격 1번째 프레임(빨간 발톱)이 예고 자세")]
         public SvMobArt elite = new();
+        [Tooltip("사흉수 (귀문지기 · 중간 보스) — 움직임은 뼈대가 맡고, 이건 뼈대가 없을 때의 기본 자세")]
+        public SvMobArt doool = new(), hondon = new(), gunggi = new(), docheol = new();
         public SvMobArt dalgyal = new();
         public SvMobArt smallDokkaebi = new();
 

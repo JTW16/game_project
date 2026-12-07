@@ -34,6 +34,10 @@ namespace ParryRL.Survivor
         public SpriteRenderer CueRenderer => _cue;
         /// <summary>준비·회복 중 (보스가 다른 기술을 쓰지 않게).</summary>
         public bool Busy => _state != State.Idle;
+        /// <summary>사흉수가 기술을 쓰는 동안 근접 공격을 시작하지 않는다.</summary>
+        public bool Blocked { get; set; }
+        /// <summary>마지막으로 내지른 때 (사흉수 뼈대 자세).</summary>
+        public float LastStrikeAt { get; private set; } = -9f;
         /// <summary>베는 순간 바닥에 남길 그림 (보스 = 땅 갈라짐).</summary>
         public Sprite[] StrikeFx { get; set; }
         /// <summary>베는 순간 세워서 보여 줄 그림 (보스 = 위로 터지는 앞발 충격). null이면 정예 발톱 자국.</summary>
@@ -157,13 +161,13 @@ namespace ParryRL.Survivor
             switch (_state)
             {
                 case State.Idle:
-                    if (Time.time >= _nextAt && (player.Position - _enemy.Position).magnitude <= triggerRange) BeginWindup();
+                    if (!Blocked && Time.time >= _nextAt && (player.Position - _enemy.Position).magnitude <= triggerRange) BeginWindup();
                     break;
                 case State.Windup:
                     if (!CueRed && Time.time >= _strikeAt - redLead)
                     {
                         CueRed = true;
-                        if (_enemy.Rig != null) SvFoeVfx.Cue(_enemy, _enemy.Rig.Point("head", 0.6f));
+                        if (_enemy.Rig != null) SvFoeVfx.Cue(_enemy, _enemy.Kind == SvEnemyKind.Hondon ? _enemy.Rig.Point("body", 0.8f, 0.05f) : _enemy.Rig.Point("head", 0.6f));
                         Sfx.Play(SfxId.HeavyCue, 0.9f);
                     }
                     if (Time.time >= _strikeAt) Strike(player);
@@ -182,11 +186,13 @@ namespace ParryRL.Survivor
         private void Strike(SvPlayer player)
         {
             AttackCount++;
+            LastStrikeAt = Time.time;
             _state = State.Recover;
             _recoverUntil = Time.time + recover;
             _warn?.Hide(true);
             Hide();
-            if (_enemy.IsBoss) SvFoeVfx.PawSlam(_enemy, _enemy.Position, _dir, radius, angle, Phase);
+            if (_enemy.IsSahyung) SvSahyungVfx.Strike(_enemy, _enemy.Position, _dir, radius, angle);
+            else if (_enemy.IsBoss) SvFoeVfx.PawSlam(_enemy, _enemy.Position, _dir, radius, angle, Phase);
             else SvFoeVfx.EliteStrike(_enemy, _enemy.Position, _dir, radius, angle);
             if (_warn == null) SvFx.Sector(_enemy.Position, _dir, radius, angle, new Color(1f, 0.25f, 0.2f, 0.8f), 0.25f);
             var art = SvGame.Instance != null ? SvGame.Instance.Art : null;
@@ -238,9 +244,10 @@ namespace ParryRL.Survivor
             _zone.SetPropertyBlock(_block);
             _block.SetColor("_Color", new Color(1f, 0.2f, 0.15f, CueRed ? 0.6f : 0.35f));
             _zoneFill.SetPropertyBlock(_block);
-            if (_warn != null) _warn.Show(SvWarnShape.Sector, _enemy.Position, _dir, radius, angle, 0f, t, CueRed, _enemy.IsBoss ? 1 : 0);
+            if (_warn != null) _warn.Show(SvWarnShape.Sector, _enemy.Position, _dir, radius, angle, 0f, t, CueRed, _enemy.IsBoss || _enemy.IsSahyung ? 1 : 0);
             _zone.enabled = _zoneFill.enabled = _warn == null;
-            if (_enemy.IsBoss) SvFoeVfx.PawWindup(_enemy, t, CueRed, Phase, Time.deltaTime);
+            if (_enemy.IsSahyung) SvSahyungVfx.MeleeWindup(_enemy, _dir, t, CueRed, Time.deltaTime);
+            else if (_enemy.IsBoss) SvFoeVfx.PawWindup(_enemy, t, CueRed, Phase, Time.deltaTime);
             else SvFoeVfx.EliteWindup(_enemy, t, CueRed, Time.deltaTime);
 
             // 느낌표: 머리 위, 노랑 → (공격 직전) 빨강. 바뀌는 순간 한 번 커졌다 가라앉음

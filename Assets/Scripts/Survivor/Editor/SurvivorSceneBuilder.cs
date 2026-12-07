@@ -82,6 +82,11 @@ namespace ParryRL.EditorTools
             art.changgwi = Mob("Changgwi", "changgwi", 1.58f, 7f);
             art.dokkaebibul = Mob("Dokkaebibul", "dokkaebibul", 1.0f, 9f);
             art.elite = Mob("Elite", "elite", 2.9f, 6f);
+            // 사흉수: 불가살이(3.9)보다 조금 작게 (가안). 혼돈은 날개까지 넓어 조금 크게
+            art.doool = Mob("Doool", "doool", 3.3f, 6f);
+            art.hondon = Mob("Hondon", "hondon", 3.5f, 6f);
+            art.gunggi = Mob("Gunggi", "gunggi", 3.4f, 6f);
+            art.docheol = Mob("Docheol", "docheol", 3.4f, 6f);
             art.changgwiDark = Dark(Mob("ChanggwiDark", "changgwidark", 1.58f, 7f), art.changgwi);
             art.dokkaebibulDark = Dark(Mob("DokkaebibulDark", "dokkaebibuldark", 1.0f, 9f), art.dokkaebibul);
             art.dalgyal = Mob("Dalgyal", "dalgyal", 1.75f, 6f);

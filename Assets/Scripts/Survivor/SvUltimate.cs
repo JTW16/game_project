@@ -134,7 +134,7 @@ namespace ParryRL.Survivor
                 if (e == null || !e.isActiveAndEnabled) continue;
                 SvSkillVfx.SoulPull(e.Position, at);
                 float m = mul * SvSkills.UltDamageMul * (_half ? 0.5f : 1f);
-                int dmg = e.IsBoss ? Mathf.RoundToInt(e.MaxHp * bossPercent * SvSkills.UltBigMul * (_half ? 0.5f : 1f)) : e.IsElite ? Mathf.RoundToInt(eliteDamage * m * SvSkills.UltBigMul) : Mathf.RoundToInt(damage * m);
+                int dmg = e.IsBoss ? Mathf.RoundToInt(e.MaxHp * bossPercent * SvSkills.UltBigMul * (_half ? 0.5f : 1f)) : e.IsElite || e.IsSahyung ? Mathf.RoundToInt(eliteDamage * m * SvSkills.UltBigMul) : Mathf.RoundToInt(damage * m);
                 SvWeapons.Hit(e, dmg, e.Position - at, 14f, Source);
                 // 수련 4단계: 살아남은 적은 3초 동안 느려진다
                 if (SvSkills.UltSlow && e.isActiveAndEnabled && e.Hp > 0) e.Slow(0.5f, 3f);

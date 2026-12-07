@@ -423,14 +423,34 @@ namespace ParryRL.Survivor
             Sfx.Play(SfxId.BossLand);
             if (Spawner.BossSpawned) return;
             var keeper = Spawner.SpawnGateKeeper(at + new Vector2(0f, -2.6f));
-            SvFoeVfx.EliteArrive(keeper.Position);
-            Hud.Popup("귀문지기 출현", new Color(0.8f, 0.65f, 1f), 1.6f);
+            if (keeper.IsSahyung)
+            {
+                // 알림은 큰 사건만 짧게 — 이름은 위 체력 막대가 보여 준다
+                SvSahyungVfx.Arrive(keeper);
+                Hud.Popup("귀문지기 출현", SvEnemy.SahyungColors(keeper.Kind).light, 1.6f);
+                Sfx.Play(SfxId.BossRoar, 0.7f);
+                Shake(0.4f, 0.5f);
+            }
+            else
+            {
+                SvFoeVfx.EliteArrive(keeper.Position);
+                Hud.Popup("귀문지기 출현", new Color(0.8f, 0.65f, 1f), 1.6f);
+            }
         }
 
         /// <summary>귀문지기를 잡았다: 핵심 비급 창 하나 (카드 창이 비면 바로 뜬다).</summary>
         private void OnGateKeeperDown(SvEnemy keeper)
         {
             Progress.AddCoreReward();
+            if (!keeper.IsSahyung) return;
+            // 사흉수는 정예 블록을 타지 않으니 떨굴 것을 여기서 (정예와 같게 + 날아가던 탄을 거둔다)
+            SvGem.DropBig(keeper.Position, 50, boss: false);
+            SvPickup.Drop(keeper.Position + new Vector2(0.8f, -0.4f), SvPickup.RandomKind());
+            SvEnemyShot.ClearAll();
+            Shake(0.4f, 0.4f);
+            SvView.Instance?.Punch(0.06f, 0.4f);
+            HitStop(0.12f);
+            Hud.Flash(SvEnemy.SahyungColors(keeper.Kind).light, 0.3f, 0.4f);
         }
 
         public void OnParry(SvPlayer player, SvEnemy elite)

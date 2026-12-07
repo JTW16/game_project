@@ -100,6 +100,11 @@ CHARS = [
         ('death', 'boss/bulgasari/death.png', 4, 1.0),
         ('entrance', 'boss/bulgasari/entrance.png', 4, 1.0),
     ]),
+    # 사흉수 (귀문지기, 6S15): 움직임은 뼈대(cut_mobs)가 맡고 그림은 기본 자세 한 장 — 뼈대가 없을 때의 대신 그림
+    ('doool', 'Doool', 420, [('base', 'boss/sahyung/doool/base.png', 1, 1.0)]),
+    ('hondon', 'Hondon', 420, [('base', 'boss/sahyung/hondon/base.png', 1, 1.0)]),
+    ('gunggi', 'Gunggi', 420, [('base', 'boss/sahyung/gunggi/base.png', 1, 1.0)]),
+    ('docheol', 'Docheol', 420, [('base', 'boss/sahyung/docheol/base.png', 1, 1.0)]),
     # S8 조력자 — 산군(범)은 옆으로 긴 몸이라 몸 높이를 낮게, 무녀는 퇴마사와 같은 기준
     ('tiger', 'Helpers', 300, [
         ('run', 'helpers/tiger_run.png', 4, 1.0),

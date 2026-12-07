@@ -54,7 +54,7 @@ namespace ParryRL.Survivor
         /// <summary>적이 맞았을 때 (살아 있을 때만 부른다).</summary>
         public static void Hit(SvEnemy e)
         {
-            if (_instance == null || e == null || e.IsBoss || e.MaxHp <= 0) return;
+            if (_instance == null || e == null || e.IsBoss || e.IsSahyung || e.MaxHp <= 0) return; // 사흉수는 위 막대
             _instance.OnHit(e);
         }
 

@@ -1910,7 +1910,8 @@ namespace ParryRL.Tests
                 for (int i = 0; i < 100; i++) Assert.IsFalse(SvGates.IsBroken(SvGates.Pick(at, 16f)), "무너진 귀문에서는 몹이 안 나온다");
                 var keeper = SvEnemy.Active.Find(e => e.IsGateKeeper);
                 Assert.IsNotNull(keeper, "무너진 자리에서 귀문지기가 나온다");
-                Assert.IsTrue(keeper.IsElite, "팀원이 중간 보스를 넣기 전엔 강한 정예");
+                Assert.AreEqual(SvEnemyKind.Doool, keeper.Kind, "첫 귀문지기는 사흉수 도올 (6S15, 부순 순서대로 도올 → 혼돈 → 궁기 → 도철)");
+                Assert.IsTrue(keeper.IsSahyung && keeper.IsBig);
                 Assert.AreEqual(Mathf.RoundToInt(380 * (1f + SvGame.Elapsed / 240f)), keeper.MaxHp, 1, "체력은 그때의 정예와 같다 (2026-12-03 ×1.0)");
                 Assert.IsFalse(Game.Spawner.BossSpawned, "귀문을 부숴도 보스는 9분");
                 yield return WaitReal(1.8f); // 무너지는 연출이 가라앉은 뒤

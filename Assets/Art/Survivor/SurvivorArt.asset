@@ -135,6 +135,34 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 7a8413de8d7729d44a6d03bdf6534c69, type: 3}
     moveFps: 6
     height: 2.9
+  doool:
+    idle: {fileID: 21300000, guid: a9ae108babd574440b9fe6a9cb415e83, type: 3}
+    move: []
+    attack: []
+    death: []
+    moveFps: 6
+    height: 3.3
+  hondon:
+    idle: {fileID: 21300000, guid: 2f4d812cba5a29042878470e8588a595, type: 3}
+    move: []
+    attack: []
+    death: []
+    moveFps: 6
+    height: 3.5
+  gunggi:
+    idle: {fileID: 21300000, guid: 231f6e084a919ea4c9d44581639bbcb2, type: 3}
+    move: []
+    attack: []
+    death: []
+    moveFps: 6
+    height: 3.4
+  docheol:
+    idle: {fileID: 21300000, guid: abc01f15013075e41b74286d614e75c8, type: 3}
+    move: []
+    attack: []
+    death: []
+    moveFps: 6
+    height: 3.4
   dalgyal:
     idle: {fileID: 21300000, guid: 2081f64ab09aca04aac43e75469afb1d, type: 3}
     move:

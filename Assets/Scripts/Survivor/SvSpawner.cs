@@ -40,7 +40,11 @@ namespace ParryRL.Survivor
         [SerializeField] private float gateOffscreenExtra = 4f;
         [Tooltip("퇴마사가 이 거리 안에 오면 큰 귀문의 몸이 생겨 맞을 수 있다 (멀면 잠들어 계산하지 않음)")]
         [SerializeField] private float gateWakeRange = 32f;
-        [Tooltip("귀문지기(중간 보스 자리 — 팀원이 넣기 전 임시로 강한 정예): 정예 체력에 곱함 · 그림 배율")]
+        [Tooltip("귀문지기(사흉수)가 나오는 차례 — 큰 귀문을 부순 순서대로 (6S15, 가안: 쉬운 것부터)")]
+        [SerializeField] private SvEnemyKind[] keeperOrder = { SvEnemyKind.Doool, SvEnemyKind.Hondon, SvEnemyKind.Gunggi, SvEnemyKind.Docheol };
+        /// <summary>지금까지 나온 귀문지기 수.</summary>
+        public int KeepersSpawned { get; private set; }
+        [Tooltip("귀문지기 체력 = 정예 체력 × 이 값 · 사흉수가 아닌 귀문지기의 그림 배율")]
         [SerializeField] private float keeperHpMul = 1f, keeperScale = 1.3f; // 체력: 2026-12-03 사용자 결정 "더 낮추자" → 정예와 같게 (전 ×1.5, 그 전 ×3, 가안)
 
         [Header("꼬마 도깨비 떼 (가안)")]
@@ -245,16 +249,22 @@ namespace ParryRL.Survivor
         }
 
         /// <summary>
-        /// 큰 귀문이 무너진 자리에서 귀문지기(중간 보스)를 내보낸다. 잡으면 핵심 비급 창 (<see cref="SvGame.OnEnemyKilled"/>).
-        /// 지금은 임시로 강한 정예 — 팀원이 중간 보스를 넣으면 여기서 그 적을 만든다.
+        /// 큰 귀문이 무너진 자리에서 귀문지기(중간 보스 = 사흉수, 부순 순서대로 도올 → 혼돈 → 궁기 → 도철)를 내보낸다.
+        /// 잡으면 핵심 비급 창 (<see cref="SvGame.OnEnemyKilled"/>). 체력은 그때의 정예 × keeperHpMul (설계서 "귀문 부수기").
         /// </summary>
         public SvEnemy SpawnGateKeeper(Vector2 at)
         {
-            var e = Spawn(SvEnemyKind.Elite, at);
-            e.SetHealth(Mathf.RoundToInt(e.MaxHp * keeperHpMul));
-            e.MakeGateKeeper(keeperScale);
+            var kind = keeperOrder != null && keeperOrder.Length > 0 ? keeperOrder[KeepersSpawned % keeperOrder.Length] : SvEnemyKind.Elite;
+            KeepersSpawned++;
+            var e = Spawn(kind, at);
+            e.SetHealth(Mathf.RoundToInt(KeeperBaseHp * keeperHpMul));
+            // 사흉수는 그림이 이미 중간 보스 크기라 키우지 않는다 (임시 정예일 때만 ×keeperScale)
+            e.MakeGateKeeper(e.IsSahyung ? 1f : keeperScale);
             return e;
         }
+
+        /// <summary>그때의 정예 체력 (귀문지기 체력의 바탕).</summary>
+        public int KeeperBaseHp => Mathf.RoundToInt(380 * (1f + SvGame.Elapsed / hpDoubleTime));
 
         /// <summary>보스를 화면 밖에서 불러낸다 (한 판에 한 번).</summary>
         public SvEnemy SpawnBoss()
@@ -365,6 +375,10 @@ namespace ParryRL.Survivor
                 case SvEnemyKind.Dokkaebibul: e.Spawn(at, Mathf.RoundToInt(7 * scale), 3.2f, 6, Xp(2)); break;
                 case SvEnemyKind.Elite: e.Spawn(at, Mathf.RoundToInt(380 * eliteScale), 2.1f, 18, 15); break;
                 case SvEnemyKind.Boss: e.Spawn(at, bossHp, 1.6f, 18, 0); break;
+                case SvEnemyKind.Doool:
+                case SvEnemyKind.Hondon:
+                case SvEnemyKind.Gunggi:
+                case SvEnemyKind.Docheol: e.Spawn(at, Mathf.RoundToInt(380 * eliteScale), kind == SvEnemyKind.Hondon ? 1.7f : 2.2f, 20, 0); break;
                 case SvEnemyKind.Dalgyal: e.Spawn(at, Mathf.RoundToInt(40 * scale), 1.6f, 12, Xp(4)); break;
                 case SvEnemyKind.SmallDokkaebi: e.Spawn(at, Mathf.RoundToInt(6 * scale), 3.7f, 5, Xp(1)); break;
                 default: e.Spawn(at, Mathf.RoundToInt(10 * scale), 2.3f, 8, Xp(1)); break;

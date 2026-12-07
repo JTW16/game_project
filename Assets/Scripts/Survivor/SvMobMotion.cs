@@ -61,7 +61,7 @@ namespace ParryRL.Survivor
         /// <summary>맞은 순간: 밀린 쪽으로 윗몸이 꺾인다.</summary>
         public void Hurt(Vector2 dir, float knock)
         {
-            float k = _e.IsBoss ? 0.25f : _e.IsElite ? 0.6f : 1f;
+            float k = _e.IsBoss ? 0.25f : _e.IsSahyung ? 0.35f : _e.IsElite ? 0.6f : 1f;
             _bendV += Mathf.Clamp(dir.normalized.x * (4f + knock * 0.5f), -11f, 11f) * k;
             _hit = 1f;
         }
@@ -75,7 +75,7 @@ namespace ParryRL.Survivor
             _prevAge += dt;
             _hit = Mathf.MoveTowards(_hit, 0f, dt * 9f);
             bool fire = _e.Kind == SvEnemyKind.Dokkaebibul, ghost = _e.Kind == SvEnemyKind.Dalgyal, small = _e.Kind == SvEnemyKind.SmallDokkaebi;
-            float weight = _e.IsBoss ? 3f : _e.IsElite ? 1.8f : small ? 0.7f : 1f;
+            float weight = _e.IsBoss ? 3f : _e.IsSahyung ? 2.4f : _e.IsElite ? 1.8f : small ? 0.7f : 1f;
             _vel = Vector2.Lerp(_vel, velocity, 1f - Mathf.Exp(-dt * 10f));
             float face = _art.FacingLeft ? -1f : 1f, speed = _vel.magnitude;
             _move = Mathf.Lerp(_move, walking && speed > 0.15f ? 1f : 0f, 1f - Mathf.Exp(-dt * 9f));
@@ -122,7 +122,7 @@ namespace ParryRL.Survivor
             // 윗몸은 늦게 따라온다 (용수철)
             float h = Mathf.Max(0.5f, _e.VisualHeight);
             float want = -_vel.x * (ghost ? 0.16f : fire ? 0.12f : 0.05f) + lunge * 0.32f;
-            float stiff = _e.IsBoss ? 60f : _e.IsElite ? 90f : 130f;
+            float stiff = _e.IsBoss ? 60f : _e.IsSahyung ? 70f : _e.IsElite ? 90f : 130f;
             _bendV += (want - _bend) * stiff * dt - _bendV * (_e.IsBig ? 8f : 9f) * dt;
             _bend = Mathf.Clamp(_bend + _bendV * dt, -0.55f * h, 0.55f * h);
 
@@ -130,7 +130,9 @@ namespace ParryRL.Survivor
             // 부위가 나뉘어 있으면 몸은 뼈대가 움직이므로 통째 기울이기는 조금만
             _art.Lean = _e.Rig != null ? _lean * 0.3f : _lean;
             _art.Squash = sq;
-            if (!fire && !ghost) _art.Height = _e.Hover + hop;
+            // 사흉수가 날아오르는 동안(궁기 덮치기)은 기술이 높이를 정한다
+            float lift = _e.Sahyung != null ? _e.Sahyung.Lift : 0f;
+            if (!fire && !ghost) _art.Height = _e.Hover + hop + lift;
 
             // 그림이 바뀌면 앞 그림을 짧게 겹친다 (정예·보스) + 탄력
             var sprite = _art.Renderer.sprite;

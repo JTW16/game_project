@@ -1453,6 +1453,10 @@ namespace ParryRL.Survivor
             _hp.text = ""; // 막대가 곧 체력 — 숫자는 일시 정지 화면에
             var boss = g.Boss;
             bool bossOn = boss != null && boss.isActiveAndEnabled && boss.Hp > 0 && !g.Over;
+            // 보스가 없으면 살아 있는 사흉수(귀문지기)가 같은 자리 막대를 쓴다
+            var mid = !bossOn && SvSahyung.Current != null ? SvSahyung.Current.Enemy : null;
+            bool midOn = mid != null && mid.isActiveAndEnabled && mid.Hp > 0 && mid.IsGateKeeper && !g.Over;
+            if (midOn) { boss = mid; bossOn = true; }
             if (_bossRoot.gameObject.activeSelf != bossOn) _bossRoot.gameObject.SetActive(bossOn);
             if (bossOn)
             {
@@ -1460,9 +1464,10 @@ namespace ParryRL.Survivor
                 // 그로기 동안은 이름 옆에 남은 시간, 체력 바가 옥빛으로 맥박친다 (지금 몰아칠 때라는 걸 알게)
                 var ai = boss.TryGetComponent(out SvBoss b) ? b : null;
                 bool groggy = ai != null && ai.Groggy;
-                _bossName.text = "불가살이"; // 그로기는 막대 맥박으로
+                _bossName.text = midOn ? SvSahyung.NameOf(mid.Kind) : "불가살이"; // 그로기는 막대 맥박으로
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f);
-                _bossFill.color = groggy ? Color.Lerp(_bossFillColor, new Color(0.6f, 1f, 0.92f), 0.35f + 0.4f * pulse) : _bossFillColor;
+                var baseFill = midOn ? Color.Lerp(_bossFillColor, SvEnemy.SahyungColors(mid.Kind).light, 0.55f) : _bossFillColor;
+                _bossFill.color = groggy ? Color.Lerp(baseFill, new Color(0.6f, 1f, 0.92f), 0.35f + 0.4f * pulse) : baseFill;
             }
 
             UpdateSlots(prog);
