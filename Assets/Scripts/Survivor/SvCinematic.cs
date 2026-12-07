@@ -171,6 +171,8 @@ namespace ParryRL.Survivor
             // 1) 카메라가 보스 자리로 (조금 다가가며)
             if (view != null) { view.Hold = boss.transform.position; view.HoldZoom = 0.82f; }
             SvCameraDirector.Play(SvShot.BossEntrance, boss.Position, mark: 1.8f);
+            SvOccluder.Reveal = boss.Position; // 앞을 가린 나무 · 소품은 흐리게
+            SvOccluder.RevealHalfW = 3.2f;
             yield return WaitRoutine(1.1f);
             if (_skipRequested) goto Done;
 
@@ -213,10 +215,9 @@ namespace ParryRL.Survivor
             game?.Shake(0.4f, 1.0f);
             view?.Punch(0.09f, 0.9f);
             game?.Hud.Flash(new Color(1f, 0.75f, 0.45f), 0.3f, 0.5f);
-            var roar = art != null && SurvivorArt.Ok(art.fxBossRoar) ? art.fxBossRoar : null;
-            // 포효 그림은 왼쪽 입에서 오른쪽으로 뿜는 모양 → 보스가 보는 쪽으로 몸 앞에 놓는다
-            float side = boss.Art.FacingLeft ? -1f : 1f;
-            if (roar != null) SvFx.Anim(roar, at + new Vector2(side * 3.2f, 0f), 2.2f, 6.5f, 1.0f, boss.Art.FacingLeft);
+            // 포효 불길 그림(bossroar)은 원본이 칸 끝에서 잘려 오른쪽 끝이 벽처럼 서고, 몸 한가운데에 겹쳐 놓여 부자연스러웠다 (2026-12-07 사용자 지적)
+            // → 그림 대신 입에서 뿜는 열기 · 연기 · 불티로
+            if (SvVfx.Ready) SvFoeVfx.RoarBreath(boss, boss.Art.FacingLeft, 1.1f);
             SvFoeVfx.Roar(at, false);
             if (art != null && !SvVfx.Ready) SvFx.Anim(art.fxBossRoarRing, at, 2f, 7f, 0.9f);
             else if (art != null) SvFx.FlatAnim(art.fxCounter, at, 0f, 14f, 0.9f, new Color(1f, 0.6f, 0.25f, 0.85f));
@@ -230,6 +231,7 @@ namespace ParryRL.Survivor
             Warn(false);
             if (view != null) { view.Hold = null; view.HoldZoom = 1f; }
             if (_skipRequested) SvCameraDirector.Cancel(SvShot.BossEntrance);
+            SvOccluder.Reveal = null;
             boss.Scripted = false;
             boss.Art.Renderer.enabled = true;
             boss.Art.Squash = Vector2.one;

@@ -22,6 +22,8 @@ namespace ParryRL.Survivor
         public static bool ShowHitboxes { get; set; }
         public static float Elapsed => Instance != null ? Instance._elapsed : 0f;
         /// <summary>카드 창·메뉴·결과 화면 중엔 조작을 막는다.</summary>
+        /// <summary>이펙트를 멈출 때: 메뉴 · 카드 · 일시 정지 · 메인 · 결과 화면. 컷신 중에는 이펙트가 계속 움직인다 (2026-12-07 — 보스 등장 때 솟는 불길 · 포효 고리가 컷신 내내 얼어 있었다).</summary>
+        public static bool FxFrozen => Instance == null || Instance._menu || Instance.Over || Instance.Paused || Instance.OnTitle;
         public static bool InputBlocked => Instance == null || Instance._menu || Instance.Over || Instance.Paused || Instance.OnTitle || Instance.InCinematic;
         /// <summary>테스트용: 보스 등장 컷신을 건너뛴다.</summary>
         public static bool SkipCinematics { get; set; }
@@ -73,6 +75,7 @@ namespace ParryRL.Survivor
             SvPickup.ResetPool();
             SvGates.ResetRun();
             SvEnemyShot.ResetPool();
+            SvOccluder.Reveal = null;
 
             if (!_settingsApplied)
             {
