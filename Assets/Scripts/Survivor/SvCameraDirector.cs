@@ -22,7 +22,7 @@ namespace ParryRL.Survivor
         public static readonly string[] Names =
         {
             "판 시작 — 위에서 내려오기", "궁극기 — 낮게 돌기", "정예 처치 — 느린 화면",
-            "보스 등장 — 올려다보며 돌기", "보스 변신 — 화면 기울이기", "보스 처치 — 느리게 돌며 오르기", "쓰러짐 — 내려다보기",
+            "보스 등장 — 올려다보며 돌기", "보스 변신 — 다가가기", "보스 처치 — 느리게 오르기", "쓰러짐 — 내려다보기",
             "귀문 열림 — 비추고 오기", "밤이 됨 — 물러나기", "2단 점프 — 더 위에서", "이동 — 가는 쪽 보여 주기",
         };
 
@@ -195,7 +195,7 @@ namespace ParryRL.Survivor
                     p.Speed = s < 0.35f ? 0.25f : Mathf.Lerp(0.25f, 1f, S((s - 0.35f) / 0.4f));
                     p.FocusW = 0.4f * e;
                     p.Zoom = 1f - 0.15f * e;
-                    p.Roll = 3f * e * r.Side;
+                    // 화면 돌리기 · 기울이기는 뺐다 (2026-12-08 사용자 "보스 처치 · 정예 처치 · 보스 변신에서 효과 빼줘")
                     break;
                 }
                 case SvShot.BossEntrance:
@@ -210,18 +210,18 @@ namespace ParryRL.Survivor
                 case SvShot.BossTransform:
                 {
                     float e = Env(s, L, 0.5f, 0.6f);
-                    p.Roll = 5f * e * r.Side;
                     p.Zoom = 1f - 0.12f * e;
+                    // 화면 돌리기 · 기울이기는 뺐다 (2026-12-08 사용자 "보스 처치 · 정예 처치 · 보스 변신에서 효과 빼줘")
                     p.FocusW = 0.5f * e;
                     break;
                 }
                 case SvShot.BossKill:
                 {
-                    // 느린 화면으로 쓰러지는 보스를 비추고 → 퇴마사 쪽으로 돌아오며 둘레를 돌고 위로 오른다
+                    // 느린 화면으로 쓰러지는 보스를 비추고 → 퇴마사 쪽으로 돌아오며 위로 오른다
                     float e = Env(s, L, 0.2f, 0.8f);
                     p.Speed = s < 1f ? 0.3f : Mathf.Lerp(0.3f, 1f, S((s - 1f) / 0.6f));
                     p.FocusW = 0.5f * (1f - S(s / 1.6f));
-                    p.Yaw = 30f * S(s / 1.8f) * e * r.Side;
+                    // 화면 돌리기 · 기울이기는 뺐다 (2026-12-08 사용자 "보스 처치 · 정예 처치 · 보스 변신에서 효과 빼줘")
                     p.Tilt = 8f * e - 14f * S((s - 1f) / 1.6f) * e;
                     p.Zoom = 1f - 0.18f * e + 0.3f * S((s - 1f) / 1.6f) * e;
                     break;

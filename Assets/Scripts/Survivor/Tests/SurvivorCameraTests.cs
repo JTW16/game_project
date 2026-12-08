@@ -83,6 +83,27 @@ namespace ParryRL.Tests
         }
 
         [UnityTest]
+        public IEnumerator Kill_And_Transform_Shots_Do_Not_Spin()
+        {
+            // 2026-12-08 사용자 결정: 보스 처치 · 정예 처치 · 보스 변신은 화면을 돌리거나 기울이지 않는다
+            Player.MaxHp = 100000;
+            Player.Heal(100000);
+            Game.Spawner.Spawn(SvEnemyKind.Changgwi, Player.Position + new Vector2(5f, 1f)).Speed = 0f;
+            yield return Real(0.2f);
+            foreach (var id in new[] { SvShot.EliteKill, SvShot.BossTransform, SvShot.BossKill })
+            {
+                SvCameraDirector.Preview(id);
+                float until = Time.realtimeSinceStartup + 6f;
+                while (SvCameraDirector.Playing(id) && Time.realtimeSinceStartup < until)
+                {
+                    Assert.AreEqual(0f, SvCameraDirector.Yaw, 0.001f, $"{id}: 화면이 돈다");
+                    Assert.AreEqual(0f, SvCameraDirector.Roll, 0.001f, $"{id}: 화면이 기운다");
+                    yield return null;
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Shots_Off_Leave_The_Camera_Alone()
         {
             for (int i = 0; i < SvCameraDirector.On.Length; i++) SvCameraDirector.On[i] = false;
