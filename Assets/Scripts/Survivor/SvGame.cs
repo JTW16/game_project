@@ -17,6 +17,13 @@ namespace ParryRL.Survivor
         [SerializeField] private float counterRadius = 4.5f;
         [SerializeField] private int counterDamage = 45;
         [SerializeField] private float parryHitStop = 0.12f;
+        [Header("귀문 무너짐 충격파 (가안)")]
+        [Tooltip("이 거리 안의 퇴마사를 밀어낸다 (귀문지기가 나오는 자리 기준)")]
+        [SerializeField] private float gateShoveRadius = 9f;
+        [Tooltip("귀문지기 자리에서 이 거리까지 밀려난다")]
+        [SerializeField] private float gateShoveTo = 8.5f;
+        [SerializeField] private float gateShoveTime = 0.35f;
+        [SerializeField] private float gateShoveInvul = 1.2f;
 
         public static SvGame Instance { get; private set; }
         public static bool ShowHitboxes { get; set; }
@@ -436,7 +443,9 @@ namespace ParryRL.Survivor
             HitStop(0.12f);
             Sfx.Play(SfxId.BossLand);
             if (Spawner.BossSpawned) return;
-            var keeper = Spawner.SpawnGateKeeper(at + new Vector2(0f, -2.6f), SvGates.SealSlot(gate.GateIndex));
+            Vector2 keeperAt = at + new Vector2(0f, -2.6f);
+            ShoveFromGate(keeperAt);
+            var keeper = Spawner.SpawnGateKeeper(keeperAt, SvGates.SealSlot(gate.GateIndex));
             if (keeper.IsSahyung)
             {
                 // 알림은 큰 사건만 짧게 — 이름은 위 체력 막대가 보여 준다
@@ -450,6 +459,21 @@ namespace ParryRL.Survivor
                 SvFoeVfx.EliteArrive(keeper.Position);
                 Hud.Popup("귀문지기 출현", new Color(0.8f, 0.65f, 1f), 1.6f);
             }
+        }
+
+        /// <summary>
+        /// 귀문을 때리던 퇴마사가 바로 앞에 나오는 귀문지기에게 맞지 않게, 무너지는 충격파로 밀어내고 잠깐 무적 (2026-12-08 사용자 결정 "무너질 때 밀어내기").
+        /// </summary>
+        private void ShoveFromGate(Vector2 keeperAt)
+        {
+            var p = Player;
+            if (p == null || p.Dead) return;
+            Vector2 d = p.Position - keeperAt;
+            float dist = d.magnitude;
+            if (dist >= gateShoveRadius) return;
+            // 바로 위(귀문 쪽)에 겹쳐 있으면 아래로
+            Vector2 dir = dist > 0.2f ? d / dist : Vector2.down;
+            p.Shove(dir, Mathf.Max(0.5f, gateShoveTo - dist), gateShoveTime, gateShoveInvul);
         }
 
         /// <summary>귀문지기를 잡았다: 핵심 비급 창 하나 (카드 창이 비면 바로 뜬다).</summary>

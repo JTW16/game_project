@@ -1892,6 +1892,38 @@ namespace ParryRL.Tests
         // ---------- 귀문 부수기 (2026-11-26) ----------
 
         [UnityTest]
+        public IEnumerator Breaking_A_Gate_Shoves_The_Hero_Clear_Of_The_Keeper()
+        {
+            // 2026-12-08 사용자 결정: 귀문을 붙어서 때리다 무너지면 충격파가 밀어내고 잠깐 무적 — 나오는 사흉수에게 바로 맞지 않게
+            Game.Weapons.enabled = false;
+            Game.Progress.HoldLevelUps = true;
+            Assert.IsTrue(Game.Spawner.OpenNextGate(Player.Position));
+            Vector2 at = SvGates.All[SvGates.Seals[0]];
+            Teleport(at + new Vector2(0.3f, -3.4f));
+            Game.Spawner.UpdateGates(Player.Position);
+            var body = Game.Spawner.GateBody(0);
+            Assert.IsNotNull(body);
+            Player.MaxHp = 100;
+            Player.Heal(100);
+            Player.ClearInvulnerability();
+            SvWeapons.Hit(body, body.Hp + 10, Vector2.zero, 0f, SvItems.Staff);
+            Assert.IsTrue(SvGates.SlotBroken(0));
+            var keeper = SvEnemy.Active.Find(e => e != null && e.IsGateKeeper);
+            Assert.IsNotNull(keeper, "귀문지기가 나온다");
+            Assert.IsTrue(Player.Invulnerable, "무너지는 순간 무적");
+            Assert.IsTrue(Player.Shoved, "충격파에 떠밀린다");
+            Vector2 start = Player.Position;
+            float near0 = (start - keeper.Position).magnitude;
+            yield return Wait(0.6f);
+            // 둘레 소품(담 · 바위)에 걸리면 덜 밀리니 넉넉히 본다
+            Assert.Greater((Player.Position - start).magnitude, 3f, "밀려났다");
+            Assert.Greater((Player.Position - keeper.Position).magnitude, near0 + 3f, "귀문지기에게서 멀어졌다");
+            Assert.Less(Player.Position.y, at.y - 3.4f, "귀문 반대쪽(아래)으로");
+            Assert.AreEqual(100, Player.Hp, "나오자마자 맞지 않는다");
+            Assert.IsFalse(Player.Shoved, "밀려남은 짧게 끝난다");
+        }
+
+        [UnityTest]
         public IEnumerator Gates_Open_On_Time_Break_Into_A_Keeper_That_Gives_A_Core()
         {
             Game.Weapons.enabled = false;

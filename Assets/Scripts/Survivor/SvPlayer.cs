@@ -422,6 +422,23 @@ namespace ParryRL.Survivor
         /// <summary>테스트용: 무적 시간을 지운다.</summary>
         public void ClearInvulnerability() => _invulUntil = 0f;
 
+        // 떠밀림 (귀문이 무너질 때 충격파): 입력을 잠깐 덮어쓰고 줄어드는 속도로 밀려난다
+        private Vector2 _shoveDir;
+        private float _shoveUntil, _shoveTime = 1f, _shoveDist;
+
+        /// <summary>떠밀린다: <paramref name="time"/>초 동안 <paramref name="distance"/>만큼 밀려나고, <paramref name="invul"/>초 무적.</summary>
+        public void Shove(Vector2 dir, float distance, float time, float invul)
+        {
+            if (Dead) return;
+            _shoveDir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.down;
+            _shoveDist = distance;
+            _shoveTime = Mathf.Max(0.05f, time);
+            _shoveUntil = Time.time + _shoveTime;
+            _invulUntil = Mathf.Max(_invulUntil, Time.time + invul);
+        }
+
+        public bool Shoved => Time.time < _shoveUntil;
+
         // 사흉수의 빨아들이기 (혼돈 소용돌이 · 도철 들이켜기): 이번 물리 단계에 더해지는 바깥 힘 — 걷기로 버틸 수 있는 세기로 준다
         private Vector2 _pull;
         private int _pullFrame = -9;
@@ -457,6 +474,12 @@ namespace ParryRL.Survivor
                 _carry *= Mathf.Exp(-drag * dt);
             }
             if (!Dashing && Time.frameCount - _pullFrame <= 1) v += _pull;
+            if (!Dashing && Shoved)
+            {
+                // 처음 세게, 끝에 멎는다 (평균 = 거리 ÷ 시간)
+                float k = 1f - (_shoveUntil - Time.time) / _shoveTime;
+                v = _shoveDir * (_shoveDist / _shoveTime * 2f * (1f - Mathf.Clamp01(k)));
+            }
             if (Diving) v = Time.time < _diveAt ? Vector2.zero : _diveDir * _diveSpeed;
             else if (Slamming && Height > 0f && _vy < 0f) v *= 0.3f;
             // 담·나무 같은 소품은 물리로 밀리지 않는 몸이라 직접 밀어낸다
