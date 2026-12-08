@@ -955,6 +955,26 @@ MonoBehaviour:
   - {fileID: 21300000, guid: ea16d7f41c888cc49b789cce4828beef, type: 3}
   gateDormant: {fileID: 21300000, guid: 2a0fb65ac29c1574eba5a8441bf544a3, type: 3}
   gateActive: {fileID: 21300000, guid: b5729ce2b8cbbe44f9cc90df1efb26cc, type: 3}
+  gateDoool:
+  - {fileID: 21300000, guid: 0f1aa29e6b7388c48856360ae7f35da8, type: 3}
+  - {fileID: 21300000, guid: 28d338d9e4c196c4c86ef8c2f785c962, type: 3}
+  - {fileID: 21300000, guid: a936e12ffce06a14bae39baffd19f085, type: 3}
+  - {fileID: 21300000, guid: 8f4363583bf5f274a97c6e14e39fa19d, type: 3}
+  gateHondon:
+  - {fileID: 21300000, guid: 39b46cf05f4ff654dbb5da243f2c89be, type: 3}
+  - {fileID: 21300000, guid: 8578a897a15fa794288e98cab8ec1298, type: 3}
+  - {fileID: 21300000, guid: d8eb9a82dfec59940b549edadb331bea, type: 3}
+  - {fileID: 21300000, guid: 4e09924462a178d4ba5132daea07ed85, type: 3}
+  gateGunggi:
+  - {fileID: 21300000, guid: c60d9fb474219d24faf152ea9c4bd52c, type: 3}
+  - {fileID: 21300000, guid: 5375c6e97359158419b20b55a2a02813, type: 3}
+  - {fileID: 21300000, guid: ab7aaf7d2b8289740ad46674b817f571, type: 3}
+  - {fileID: 21300000, guid: a04f3056d6608174395167e42b56bb75, type: 3}
+  gateDocheol:
+  - {fileID: 21300000, guid: 3f4a26ddb52fd5e4a9aa50afcdb07651, type: 3}
+  - {fileID: 21300000, guid: 0558599bd6f65a64e861dfea16283e0c, type: 3}
+  - {fileID: 21300000, guid: 4ba72efe75f42c34c9cda5536f7f0b5d, type: 3}
+  - {fileID: 21300000, guid: 8427f21a1c615204e86b64dd2a50113f, type: 3}
   itemGourd: {fileID: 21300000, guid: c227a1dfdd8150f449bad69a51649afb, type: 3}
   itemThunder: {fileID: 21300000, guid: f29e78236a46d43429a5de5578b2cbef, type: 3}
   fxGateSpawn:

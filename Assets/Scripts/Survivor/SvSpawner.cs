@@ -113,7 +113,9 @@ namespace ParryRL.Survivor
                 return n;
             }
         }
-        private bool GateAlive(int s) => _gateBody[s] != null && _gateBody[s].isActiveAndEnabled && _gateBody[s].IsGate && _gateBody[s].Hp > 0;
+        // 문 몸은 풀에서 돌려 쓴다 — 무너진 귀문이 쥐고 있던 몸이 다른 귀문의 몸으로 다시 쓰일 수 있으니 귀문 번호까지 맞아야 내 몸
+        private bool GateAlive(int s) => _gateBody[s] != null && _gateBody[s].isActiveAndEnabled && _gateBody[s].IsGate && _gateBody[s].Hp > 0
+            && _gateBody[s].GateIndex == SvGates.Seals[s];
         /// <summary>그 큰 귀문의 몸 (깨어 있지 않으면 null).</summary>
         public SvEnemy GateBody(int slot) => GateAlive(slot) ? _gateBody[slot] : null;
 
@@ -230,6 +232,7 @@ namespace ParryRL.Survivor
                 if (SvGates.SlotBroken(s) || BossSpawned)
                 {
                     if (alive) _gateBody[s].Despawn();
+                    _gateBody[s] = null;
                     continue;
                 }
                 float d2 = (SvGates.All[seals[s]] - center).sqrMagnitude;
@@ -249,12 +252,13 @@ namespace ParryRL.Survivor
         }
 
         /// <summary>
-        /// 큰 귀문이 무너진 자리에서 귀문지기(중간 보스 = 사흉수, 부순 순서대로 도올 → 혼돈 → 궁기 → 도철)를 내보낸다.
+        /// 큰 귀문이 무너진 자리에서 귀문지기(중간 보스 = 사흉수)를 내보낸다. 짐승은 그 귀문이 몇 번째로 열렸나로 정한다
+        /// (1 · 3 · 5 · 7분 = 도올 · 혼돈 · 궁기 · 도철 — 귀문 그림도 그 짐승 모양이라, 늦게 부숴도 그 짐승). slot이 없으면 나온 순서대로.
         /// 잡으면 핵심 비급 창 (<see cref="SvGame.OnEnemyKilled"/>). 체력은 그때의 정예 × keeperHpMul (설계서 "귀문 부수기").
         /// </summary>
-        public SvEnemy SpawnGateKeeper(Vector2 at)
+        public SvEnemy SpawnGateKeeper(Vector2 at, int slot = -1)
         {
-            var kind = keeperOrder != null && keeperOrder.Length > 0 ? keeperOrder[KeepersSpawned % keeperOrder.Length] : SvEnemyKind.Elite;
+            var kind = KeeperKind(slot >= 0 ? slot : KeepersSpawned);
             KeepersSpawned++;
             var e = Spawn(kind, at);
             e.SetHealth(Mathf.RoundToInt(KeeperBaseHp * keeperHpMul));
@@ -262,6 +266,10 @@ namespace ParryRL.Survivor
             e.MakeGateKeeper(e.IsSahyung ? 1f : keeperScale);
             return e;
         }
+
+        /// <summary>n번째 큰 귀문의 귀문지기 (사흉수 순서가 비었으면 강한 정예).</summary>
+        public SvEnemyKind KeeperKind(int slot) =>
+            keeperOrder != null && keeperOrder.Length > 0 ? keeperOrder[Mathf.Abs(slot) % keeperOrder.Length] : SvEnemyKind.Elite;
 
         /// <summary>그때의 정예 체력 (귀문지기 체력의 바탕).</summary>
         public int KeeperBaseHp => Mathf.RoundToInt(380 * (1f + SvGame.Elapsed / hpDoubleTime));

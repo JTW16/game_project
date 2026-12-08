@@ -254,6 +254,20 @@ namespace ParryRL.Survivor
         public int Index => _index;
         public bool Open { get; private set; }
 
+        /// <summary>큰 귀문 체력이 이 비율 아래면 금 간 그림 (가안).</summary>
+        public const float CrackedBelow = 0.5f;
+
+        /// <summary>이 큰 귀문에서 나올 사흉수의 귀문 그림 4장 (없으면 null — 보통 귀문 그림).</summary>
+        private Sprite[] BeastArt(out SvEnemyKind kind)
+        {
+            kind = SvEnemyKind.Elite;
+            var game = SvGame.Instance;
+            if (game == null || game.Art == null || game.Spawner == null) return null;
+            kind = game.Spawner.KeeperKind(SvGates.SealSlot(_index));
+            var s = game.Art.SahyungGate(kind);
+            return s != null && s.Length >= 4 && s[0] != null ? s : null;
+        }
+
         public void Set(int index, SpriteRenderer art, SpriteRenderer glow, Sprite dormant, Sprite active)
         {
             _index = index;
@@ -271,11 +285,15 @@ namespace ParryRL.Survivor
             // 큰 귀문은 정해진 시각에 깨어나며 0.8초 동안 1.5배로 솟는다
             _seal = SvGates.IsSeal(_index);
             if (_bb != null) _bb.Scale = _seal ? Mathf.Lerp(1f, SvGates.SealScale, Mathf.SmoothStep(0f, 1f, SvGates.SinceOpen(_index) / 0.8f)) : 1f;
+            // 큰 귀문은 그 귀문에서 나올 사흉수 모양으로 (잠듦 · 깨어남 · 금 감 · 무너짐 — 6S15-4)
+            var kind = SvEnemyKind.Elite;
+            var beast = _seal ? BeastArt(out kind) : null;
             if (_seal && SvGates.IsBroken(_index))
             {
                 Open = false;
-                _art.sprite = _dormant;
-                _art.color = new Color(0.3f, 0.3f, 0.33f, _artBase.a);
+                // 사흉수 귀문은 무너진 잔해 그림, 그림이 없으면 잠든 문을 잿빛으로
+                _art.sprite = beast != null ? beast[3] : _dormant;
+                _art.color = beast != null ? new Color(0.72f, 0.72f, 0.75f, _artBase.a) : new Color(0.3f, 0.3f, 0.33f, _artBase.a);
                 var g = _glow.color;
                 g.a = 0f;
                 _glow.color = g;
@@ -294,9 +312,11 @@ namespace ParryRL.Survivor
             float since = SvGates.SinceSpawn(_index);
             // 몹이 나오고 1.2초 동안 열린 문 · 빛은 그 뒤 천천히 가라앉는다
             Open = since < 1.2f;
-            if (_active != null) _art.sprite = Open ? _active : _dormant;
+            if (beast != null) _art.sprite = Open ? beast[1] : SvGates.SealHpRatio(_index) < CrackedBelow ? beast[2] : beast[0];
+            else if (_active != null) _art.sprite = Open ? _active : _dormant;
             float k = Mathf.Clamp01(1f - since / 1.6f);
             var c = _glowBase;
+            if (beast != null) { var l = SvEnemy.SahyungColors(kind).light; c = new Color(l.r, l.g, l.b, _glowBase.a); }
             c.a = Mathf.Lerp(_glowBase.a, 0.55f, k) * (0.85f + 0.15f * Mathf.Sin(Time.time * 2.2f + _index));
             if (_seal) c.a = Mathf.Max(c.a, 0.32f + 0.12f * Mathf.Sin(Time.time * 3f + _index)); // 큰 귀문은 늘 더 밝다
             _glow.color = c;

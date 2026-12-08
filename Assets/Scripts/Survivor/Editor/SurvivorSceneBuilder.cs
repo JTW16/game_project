@@ -268,6 +268,10 @@ namespace ParryRL.EditorTools
             art.storyPanels = Frames(ui, "story_");
             art.gateDormant = Frames(props, "gate_0").FirstOrDefault();
             art.gateActive = Frames(props, "gate_1").FirstOrDefault();
+            art.gateDoool = Numbered(Frames(props, "gatedoool_"));
+            art.gateHondon = Numbered(Frames(props, "gatehondon_"));
+            art.gateGunggi = Numbered(Frames(props, "gategunggi_"));
+            art.gateDocheol = Numbered(Frames(props, "gatedocheol_"));
             art.itemGourd = Frames(fx, "drop_0").FirstOrDefault();
             art.itemThunder = Frames(fx, "drop_1").FirstOrDefault();
             art.fxGateSpawn = Frames(fx, "gatespawn_");

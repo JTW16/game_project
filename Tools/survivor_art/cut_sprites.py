@@ -264,6 +264,11 @@ PIECES = [
     ('panelbig', 'ui/panel_large.png', 1, 'Ui', 1024),
     # S10: 맵의 귀문(잠든 문 · 열린 문) · 정예 아이템(흡혼 호리병 · 벽력부 — 이펙트 폴더, 가운데 피벗)
     ('gate', 'props/ghost_gate.png', 2, 'Props', 1024),
+    # 6S15-4 (2026-12-08): 사흉수 큰 귀문 — 짐승마다 잠듦 · 깨어남 · 금 감 · 무너짐 (sahyung_gate.py가 만든 한 줄)
+    ('gatedoool', 'props/gate_doool.png', 4, 'Props', 1024),
+    ('gatehondon', 'props/gate_hondon.png', 4, 'Props', 1024),
+    ('gategunggi', 'props/gate_gunggi.png', 4, 'Props', 1024),
+    ('gatedocheol', 'props/gate_docheol.png', 4, 'Props', 1024),
     ('drop', 'items/elite_drops.png', 2, 'Fx', 384),
     # S14: 기술 수련 족자 · 칸 틀(기술 · 빈 공용 · 시작 봉) · 핵심 비급 창(제목 띠 · 갈림길) · 새 핵심 아이콘 15 · 경공 아이콘 · 주먹밥
     ('cards', 'ui/card_skill.png', 1, 'Ui', 768),

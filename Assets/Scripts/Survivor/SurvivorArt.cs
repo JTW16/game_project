@@ -162,6 +162,17 @@ namespace ParryRL.Survivor
         public Sprite[] storyPanels;
         [Tooltip("맵의 귀문: 잠든 문 · 열린 문 (피벗 아래 가운데)")]
         public Sprite gateDormant, gateActive;
+        /// <summary>사흉수 큰 귀문 (잠듦 · 깨어남 · 금 감 · 무너짐) — 그 귀문에서 나올 짐승 모양 (6S15-4).</summary>
+        public Sprite[] gateDoool, gateHondon, gateGunggi, gateDocheol;
+
+        public Sprite[] SahyungGate(SvEnemyKind k) => k switch
+        {
+            SvEnemyKind.Doool => gateDoool,
+            SvEnemyKind.Hondon => gateHondon,
+            SvEnemyKind.Gunggi => gateGunggi,
+            SvEnemyKind.Docheol => gateDocheol,
+            _ => null,
+        };
         [Tooltip("흡혼 호리병 · 벽력부")]
         public Sprite itemGourd, itemThunder;
         [Tooltip("귀문에서 요괴가 나옴 · 호리병 빨아들임 · 벽력부 벼락")]

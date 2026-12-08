@@ -436,7 +436,7 @@ namespace ParryRL.Survivor
             HitStop(0.12f);
             Sfx.Play(SfxId.BossLand);
             if (Spawner.BossSpawned) return;
-            var keeper = Spawner.SpawnGateKeeper(at + new Vector2(0f, -2.6f));
+            var keeper = Spawner.SpawnGateKeeper(at + new Vector2(0f, -2.6f), SvGates.SealSlot(gate.GateIndex));
             if (keeper.IsSahyung)
             {
                 // 알림은 큰 사건만 짧게 — 이름은 위 체력 막대가 보여 준다

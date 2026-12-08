@@ -938,6 +938,48 @@ BACKGROUND: perfectly flat solid #FF00FF (RGB 255,0,255) edge to edge, including
 
 ---
 
+### 6S15-4. 사흉수 큰 귀문 · `ArtSource/v2/props/gate_<짐승>.png` (짐승마다 시트 2장, 2026-12-08)
+
+사용자 요청 "큰 귀문을 그 뒤에 나오는 사흉수 컨셉에 맞게 다 다르게". 1 · 3 · 5 · 7분 큰 귀문 = 도올 · 혼돈 · 궁기 · 도철 귀문.
+- 시트 a (잠듦 · 깨어남): 참고 = 보통 귀문(`props/ghost_gate.png`) + 그 짐승의 `base.png`. 배경은 6S15-1과 같은 크로마색.
+  - 도올: 호랑이 줄무늬 · 할퀸 기둥, 멧돼지 엄니 용마루, 상인방의 노인 얼굴, 갈기털 금줄 · 황토 빛
+  - 혼돈: 녹아내리는 자루 같은 문, 지붕을 덮은 날개 넷, 다리 여섯, 얼굴 없음 · 보라 빛
+  - 궁기: 펼친 날개 처마, 쇠깃털 용마루, 범 발톱 기둥, 칼날 깃 장식 · 강철 푸른 빛
+  - 도철: 문 전체가 도철의 얼굴, 돌이빨 아가리 문간, 양뿔, 기둥의 눈, 도철 무늬 · 옥빛
+- 시트 b (금 감 · 무너짐): 참고 = **통과한 시트 a** + base. 처음엔 시트 a 없이 뽑았더니 문짝이 사라지고 생김새가 바뀌어(혼돈 · 궁기 · 도철) 다시 뽑았다.
+- Claude가 `python -I Tools/survivor_art/sahyung_gate.py <시트 폴더>`로 배경 지우기 · 시트 b 색을 잠든 문에 맞춤 · 연기 줄기 떼기 · 잠든 문 높이를 보통 귀문과 같은 픽셀로 → 가로 한 줄 4칸, 그다음 `cut_sprites.py`(`gate<짐승>_0~3`).
+
+프롬프트 a (도올 예 — 짐승 설명 · DESIGN 줄 · 빛 색 · 배경만 바꾼다):
+```text
+Mode: built-in image_gen. Generate ONE 1536x1024 landscape PNG and save it as doool_gate_a.png in the current working directory.
+
+This is a GAME PROP SHEET: a "Great Ghost Gate" for a 2.5D Korean folklore action game. Two versions of the SAME gate side by side.
+REFERENCE IMAGE 1 is the normal ghost gate of the game: copy its art style exactly (thick bold black ink outline, flat hard-edged cel shading, muted dark folk palette, crooked Korean tiled roof, chunky stone footings, ink-splash cracks in the ground at the base), its three-quarter view from slightly above, and its overall size/footprint.
+REFERENCE IMAGE 2 is the beast that lives behind this gate: Doool, the shaggy tiger-bodied beast with a giant wrinkled old-man human face, boar tusks and a very long spiked tail.
+DESIGN: the gate is rebuilt in Doool's image: the two posts are thick tiger-striped timber gouged by deep claw marks, the roof ridge ends curl up into two huge yellowed boar tusks, a giant carved wrinkled old-man face (Doool's face, eyes closed) sits in the middle of the lintel, the geumjul rope is replaced by a heavy rope of coarse shaggy mane hair hung with bone-white talismans, a row of iron spikes like its tail spikes runs along the roof edge. It must still read clearly as a gate (two posts, lintel, roof, doorway) and be instantly recognisable as THIS beast's gate. Grotesque and imposing, a mid-boss lair. Never use red anywhere (any glow is dull OCHRE / amber-earth; mouths and voids are dark plum or black).
+
+LEFT HALF (x 0-768): 1 DORMANT: doors/mouth shut or nearly shut, only a thin crack of dull OCHRE / amber-earth light leaking through, quiet and menacing.
+RIGHT HALF (x 768-1536): 2 AWAKENED: doors/mouth flung wide open, thick dull OCHRE / amber-earth spirit-mist pouring out over the threshold, inside the dark doorway the faint silhouette and two glowing eyes of the beast itself staring out.
+Both versions: SAME size, SAME position of the posts and base, centered in their half, base about 60 px above the bottom edge, everything (roof tips, horns, wings, quills) fully inside its half with a clear empty margin. Nothing crosses the middle line x=768.
+BACKGROUND: perfectly flat solid #FF00FF edge to edge. No ground plane, no cast shadow, no grid lines, no text, no numbers.
+```
+
+프롬프트 b (혼돈 예):
+```text
+Mode: built-in image_gen. Generate ONE 1536x1024 landscape PNG and save it as hondon_gate_b.png in the current working directory.
+
+REFERENCE IMAGE 1 shows a game prop: the LEFT gate in it (doors shut, thin murky VIOLET crack of light) is the DORMANT gate. Redraw THAT EXACT GATE twice, as damage states, for a 2.5D action game.
+It must be the very same object: identical silhouette, size, position, roof, wings/horns/ornaments, colors, patterns, the SAME closed wooden double doors with iron ring handles, same thick bold black ink outline and flat hard-edged cel shading. Do not redesign, recolor or simplify anything. REFERENCE IMAGE 2 is only the beast it belongs to (for the debris motif).
+Never use red anywhere.
+
+LEFT HALF (x 0-768): CRACKED — the exact dormant gate (doors still SHUT) badly damaged mid-fight: big jagged ink cracks across posts, doors and carvings, a few roof tiles knocked off, chunks chipped from the edges, murky VIOLET light bleeding out of the cracks. Same size and same base position as the reference.
+RIGHT HALF (x 768-1536): BROKEN — the same gate collapsed into a low pile of rubble on the SAME base footprint and stone footings: snapped posts, the fallen roof and its ornaments, splintered door planks with an iron ring, torn talismans, the beast motif still recognisable in the debris. No glow, only two or three thin dark-grey smoke wisps.
+Both centered in their half, base about 60 px above the bottom edge, everything fully inside its half with a clear empty margin, nothing crosses x=768.
+BACKGROUND: perfectly flat solid #00FF00 edge to edge. No ground plane, no cast shadow, no grid lines, no text.
+```
+
+---
+
 ## 7. 다 만든 뒤 (Claude가 할 일 — Codex는 하지 않음)
 
 - 배경 지우기 · 프레임 자르기 · 기준점 맞추기 · 게임 크기로 줄이기
