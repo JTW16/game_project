@@ -210,6 +210,8 @@ namespace ParryRL.Survivor
         public static SvMobRig Create(SvEnemy e, SvBillboard art)
         {
             if (!Enabled) return null;
+            // 사흉수는 동작마다 따로 그린 그림으로 움직인다 (잘라 돌리는 뼈대가 아님 — 2026-12-08 사용자 지적)
+            if (e.IsSahyung) return null;
             string n = NameOf(e.Kind, false);
             if (SvMobRigDef.Get(n) == null) return null;
             var r = Make(art.transform);

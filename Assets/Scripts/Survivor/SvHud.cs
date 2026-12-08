@@ -1172,6 +1172,11 @@ namespace ParryRL.Survivor
                 // 족자 세 종류를 같은 크기 칸에 (2026-12-02 "족자 크기가 다르다" — 그림 비율 0.56~0.65를 그대로 쓰면 폭이 제각각이었다)
                 float h = CardH, w = art ? h * CardAspect : 350f;
                 var rt = c.Bg.rectTransform;
+                // 비급 족자(옥빛)는 그림 아래에 술이 달려 족자 몸이 그림 높이의 80%뿐이다 (무기 · 기술은 91%) — 2026-12-08 "청록 카드만 작다":
+                // 칸을 1.134배 키우고 기준점을 내려 몸의 위 · 아래 끝을 다른 족자와 맞춘다 (술은 아래로 더 내려옴)
+                bool tall = art && item.Kind == SvItemKind.Passive;
+                if (tall) h = CardH * 1.134f;
+                rt.pivot = new Vector2(0.5f, tall ? 0.599f : 0.5f);
                 rt.sizeDelta = new Vector2(w, h);
                 c.Bg.sprite = art ? look.Scroll : (_art != null ? _art.card : null);
                 c.Bg.color = item.Kind == SvItemKind.Skill && (_art == null || _art.cardSkill == null) ? new Color(0.62f, 0.72f, 1f) : Color.white;
@@ -1453,6 +1458,10 @@ namespace ParryRL.Survivor
             _hp.text = ""; // 막대가 곧 체력 — 숫자는 일시 정지 화면에
             var boss = g.Boss;
             bool bossOn = boss != null && boss.isActiveAndEnabled && boss.Hp > 0 && !g.Over;
+            // 보스가 없으면 살아 있는 사흉수(귀문지기)가 같은 자리 막대를 쓴다
+            var mid = !bossOn && SvSahyung.Current != null ? SvSahyung.Current.Enemy : null;
+            bool midOn = mid != null && mid.isActiveAndEnabled && mid.Hp > 0 && mid.IsGateKeeper && !g.Over;
+            if (midOn) { boss = mid; bossOn = true; }
             if (_bossRoot.gameObject.activeSelf != bossOn) _bossRoot.gameObject.SetActive(bossOn);
             if (bossOn)
             {
@@ -1460,9 +1469,10 @@ namespace ParryRL.Survivor
                 // 그로기 동안은 이름 옆에 남은 시간, 체력 바가 옥빛으로 맥박친다 (지금 몰아칠 때라는 걸 알게)
                 var ai = boss.TryGetComponent(out SvBoss b) ? b : null;
                 bool groggy = ai != null && ai.Groggy;
-                _bossName.text = "불가살이"; // 그로기는 막대 맥박으로
+                _bossName.text = midOn ? SvSahyung.NameOf(mid.Kind) : "불가살이"; // 그로기는 막대 맥박으로
                 float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f);
-                _bossFill.color = groggy ? Color.Lerp(_bossFillColor, new Color(0.6f, 1f, 0.92f), 0.35f + 0.4f * pulse) : _bossFillColor;
+                var baseFill = midOn ? Color.Lerp(_bossFillColor, SvEnemy.SahyungColors(mid.Kind).light, 0.55f) : _bossFillColor;
+                _bossFill.color = groggy ? Color.Lerp(baseFill, new Color(0.6f, 1f, 0.92f), 0.35f + 0.4f * pulse) : baseFill;
             }
 
             UpdateSlots(prog);

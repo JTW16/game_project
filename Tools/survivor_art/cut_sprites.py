@@ -100,6 +100,39 @@ CHARS = [
         ('death', 'boss/bulgasari/death.png', 4, 1.0),
         ('entrance', 'boss/bulgasari/entrance.png', 4, 1.0),
     ]),
+    # 사흉수 (귀문지기, 6S15): 동작마다 따로 그린 4장 (6S15-3, Tools/survivor_art/sahyung_motion.py로 펴서 넣음). 걷기와 같은 배율
+    ('doool', 'Doool', 420, [
+        ('base', 'boss/sahyung/doool/base.png', 1, 1.0),
+        ('move', 'boss/sahyung/doool/move.png', 4, 1.0),
+        ('attack', 'boss/sahyung/doool/attack.png', 4, 'move'),
+        ('charge', 'boss/sahyung/doool/charge.png', 4, 'move'),
+        ('tail', 'boss/sahyung/doool/tail.png', 4, 'move'),
+        ('death', 'boss/sahyung/doool/death.png', 4, 'move'),
+    ]),
+    ('hondon', 'Hondon', 420, [
+        ('base', 'boss/sahyung/hondon/base.png', 1, 1.0),
+        ('move', 'boss/sahyung/hondon/move.png', 4, 1.0),
+        ('attack', 'boss/sahyung/hondon/attack.png', 4, 'move'),
+        ('vortex', 'boss/sahyung/hondon/vortex.png', 4, 'move'),
+        ('dance', 'boss/sahyung/hondon/dance.png', 4, 'move'),
+        ('death', 'boss/sahyung/hondon/death.png', 4, 'move'),
+    ]),
+    ('gunggi', 'Gunggi', 420, [
+        ('base', 'boss/sahyung/gunggi/base.png', 1, 1.0),
+        ('move', 'boss/sahyung/gunggi/move.png', 4, 1.0),
+        ('attack', 'boss/sahyung/gunggi/attack.png', 4, 'move'),
+        ('dive', 'boss/sahyung/gunggi/dive.png', 4, 'move'),
+        ('gale', 'boss/sahyung/gunggi/gale.png', 4, 'move'),
+        ('death', 'boss/sahyung/gunggi/death.png', 4, 'move'),
+    ]),
+    ('docheol', 'Docheol', 420, [
+        ('base', 'boss/sahyung/docheol/base.png', 1, 1.0),
+        ('move', 'boss/sahyung/docheol/move.png', 4, 1.0),
+        ('attack', 'boss/sahyung/docheol/attack.png', 4, 'move'),
+        ('devour', 'boss/sahyung/docheol/devour.png', 4, 'move'),
+        ('spit', 'boss/sahyung/docheol/spit.png', 4, 'move'),
+        ('death', 'boss/sahyung/docheol/death.png', 4, 'move'),
+    ]),
     # S8 조력자 — 산군(범)은 옆으로 긴 몸이라 몸 높이를 낮게, 무녀는 퇴마사와 같은 기준
     ('tiger', 'Helpers', 300, [
         ('run', 'helpers/tiger_run.png', 4, 1.0),
@@ -231,6 +264,11 @@ PIECES = [
     ('panelbig', 'ui/panel_large.png', 1, 'Ui', 1024),
     # S10: 맵의 귀문(잠든 문 · 열린 문) · 정예 아이템(흡혼 호리병 · 벽력부 — 이펙트 폴더, 가운데 피벗)
     ('gate', 'props/ghost_gate.png', 2, 'Props', 1024),
+    # 6S15-4 (2026-12-08): 사흉수 큰 귀문 — 짐승마다 잠듦 · 깨어남 · 금 감 · 무너짐 (sahyung_gate.py가 만든 한 줄)
+    ('gatedoool', 'props/gate_doool.png', 4, 'Props', 1024),
+    ('gatehondon', 'props/gate_hondon.png', 4, 'Props', 1024),
+    ('gategunggi', 'props/gate_gunggi.png', 4, 'Props', 1024),
+    ('gatedocheol', 'props/gate_docheol.png', 4, 'Props', 1024),
     ('drop', 'items/elite_drops.png', 2, 'Fx', 384),
     # S14: 기술 수련 족자 · 칸 틀(기술 · 빈 공용 · 시작 봉) · 핵심 비급 창(제목 띠 · 갈림길) · 새 핵심 아이콘 15 · 경공 아이콘 · 주먹밥
     ('cards', 'ui/card_skill.png', 1, 'Ui', 768),
@@ -408,6 +446,7 @@ def cut_char(name, folder, body_px, parts):
     os.makedirs(dst, exist_ok=True)
     clear_prefix(dst, name + '_')
     items = []
+    scales = {}
     for part in parts:
         action, src, count, fix = part[:4]
         bg = part[4] if len(part) > 4 else 'alpha'
@@ -422,7 +461,9 @@ def cut_char(name, folder, body_px, parts):
             continue
         boxes = frame_boxes(im, count)
         hs = sorted(b[3] - b[1] for b in boxes)
-        s = body_px * fix / hs[len(hs) // 2]
+        # fix가 동작 이름이면 그 동작과 같은 배율 (사흉수: 엎드린 · 솟은 자세가 걷기와 같은 크기로 그려졌으므로 키를 다시 맞추지 않는다)
+        s = scales[fix] if isinstance(fix, str) else body_px * fix / hs[len(hs) // 2]
+        scales[action] = s
         for i, b in enumerate(boxes):
             items.append((f'{name}_{action}_{i}', im.crop(b), s))
     if not items:  # 아직 그림이 없는 캐릭터 (예: S8 조력자를 뽑기 전)
@@ -448,6 +489,8 @@ def fit(im, max_px):
 
 # 원본 프레임이 칸 끝에 닿아 잘린 이펙트: 좌우 끝을 서서히 투명하게 (딱 잘린 직선이 보이지 않게)
 FADE_EDGES = {'bossroar'}
+# 아래 끝이 칸에서 잘려 땅 위에 가로 직선이 서는 이펙트: 아래쪽을 서서히 투명하게 (땅에서 솟는 것처럼)
+FADE_BOTTOM = {'bossemerge'}
 # 세로로 쌓았지만 한 자리에서 나타나고 사라지는 이펙트 (긴 봉 내리찍기)
 ROW_CENTER = {'giantstaff', 'linecrack'}
 
@@ -457,6 +500,14 @@ def fade_lr(fr, k):
     w = a.shape[1]
     ramp = np.clip(np.minimum(np.arange(w), w - 1 - np.arange(w)) / max(1, w * k), 0, 1)
     a[..., 3] *= ramp[None, :]
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def fade_b(fr, k):
+    a = np.array(fr).astype(np.float32)
+    h = a.shape[0]
+    ramp = np.clip((h - 1 - np.arange(h)) / max(1, h * k), 0, 1) ** 1.5
+    a[..., 3] *= ramp[:, None]
     return Image.fromarray(a.astype(np.uint8), 'RGBA')
 
 
@@ -492,6 +543,8 @@ def cut_fx(name, src, count, bg, rows=False, max_px=FX_MAX):
         fr = im.crop((x0, y0, x1, y1))
         if name in FADE_EDGES:
             fr = fade_lr(fr, 0.15)
+        if name in FADE_BOTTOM:
+            fr = fade_b(fr, 0.22)
         canvas = Image.new('RGBA', (cell, cell), (0, 0, 0, 0))
         if centered:
             pos = (round(x0 - left + (cell - (right - left)) / 2), round((cell - fr.height) / 2))

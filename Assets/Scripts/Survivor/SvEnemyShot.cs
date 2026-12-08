@@ -7,6 +7,9 @@ namespace ParryRL.Survivor
     /// 적이 쏘는 탄 (불가살이의 쇠가시). 재사용한다. 판정은 바닥 위 작은 원(그림자 크기와 같음).
     /// 패링 대상이 아니다 — 피하거나 대시로 지나친다 (가안).
     /// </summary>
+    /// <summary>탄의 생김 (판정은 같다): 쇠가시(불가살이) · 넋 구슬(혼돈) · 바람 칼(궁기) · 뼛조각(도철).</summary>
+    public enum SvShotStyle { Spike, Chaos, Wind, Bone }
+
     public class SvEnemyShot : MonoBehaviour
     {
         private const float HitRadius = 0.35f;
@@ -18,6 +21,8 @@ namespace ParryRL.Survivor
         private Vector2 _pos, _dir;
         private float _speed, _left;
         private int _damage;
+        private SvShotStyle _style;
+        private float _age;
         private SvBillboard _art;
         private MeshRenderer _hitDisc;
 
@@ -28,7 +33,7 @@ namespace ParryRL.Survivor
             _root = null;
         }
 
-        public static void Fire(Vector2 at, Vector2 dir, float speed, float range, int damage)
+        public static void Fire(Vector2 at, Vector2 dir, float speed, float range, int damage, SvShotStyle style = SvShotStyle.Spike)
         {
             if (_root == null) _root = new GameObject("EnemyShots").transform;
             var s = Free.Count > 0 ? Free.Pop() : Create();
@@ -37,6 +42,10 @@ namespace ParryRL.Survivor
             s._speed = speed;
             s._left = range;
             s._damage = damage;
+            s._style = style;
+            s._age = 0f;
+            // 사흉수 탄은 그림 대신 입자로 그린다 (SvSahyungVfx.Shot)
+            s._art.Renderer.enabled = style == SvShotStyle.Spike || !SvVfx.Ready;
             s.transform.position = at;
             s._art.FacingLeft = s._dir.x < 0f;
             s.gameObject.SetActive(true);
@@ -71,7 +80,9 @@ namespace ParryRL.Survivor
             _pos += _dir * step;
             _left -= step;
             transform.position = _pos;
-            SvFoeVfx.ShotTrail(_pos, _dir, FlyHeight * 0.8f, Time.deltaTime);
+            _age += Time.deltaTime;
+            if (_style == SvShotStyle.Spike) SvFoeVfx.ShotTrail(_pos, _dir, FlyHeight * 0.8f, Time.deltaTime);
+            else SvSahyungVfx.Shot(_style, _pos, _dir, FlyHeight * 0.8f, _age, Time.deltaTime);
             _hitDisc.enabled = SvGame.ShowHitboxes;
             var p = SvPlayer.Instance;
             if (p != null && !p.Dead && (p.Position - _pos).sqrMagnitude <= (HitRadius + p.HurtRadius) * (HitRadius + p.HurtRadius))

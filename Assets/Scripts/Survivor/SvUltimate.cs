@@ -83,7 +83,8 @@ namespace ParryRL.Survivor
             // 1) 세상이 멈추고 기를 모은다
             game?.HitStop(windup + 0.15f);
             _player.PlayAction(art != null && SurvivorArt.Ok(art.heroUltimate) ? art.heroUltimate : art?.heroSlam, windup + 0.4f, _player.Facing);
-            SvView.Instance?.Punch(0.12f, windup + 0.3f);
+            if (SvCameraDirector.IsOn(SvShot.Ultimate)) SvCameraDirector.Play(SvShot.Ultimate, mark: windup);
+            else SvView.Instance?.Punch(0.12f, windup + 0.3f);
             game?.Hud.Flash(new Color(0.75f, 1f, 0.95f), 0.25f, windup);
             Sfx.Play(SfxId.HeavyParry);
             SvSkillVfx.UltGather(_player.transform, _player.Position, windup);
@@ -134,7 +135,7 @@ namespace ParryRL.Survivor
                 if (e == null || !e.isActiveAndEnabled) continue;
                 SvSkillVfx.SoulPull(e.Position, at);
                 float m = mul * SvSkills.UltDamageMul * (_half ? 0.5f : 1f);
-                int dmg = e.IsBoss ? Mathf.RoundToInt(e.MaxHp * bossPercent * SvSkills.UltBigMul * (_half ? 0.5f : 1f)) : e.IsElite ? Mathf.RoundToInt(eliteDamage * m * SvSkills.UltBigMul) : Mathf.RoundToInt(damage * m);
+                int dmg = e.IsBoss ? Mathf.RoundToInt(e.MaxHp * bossPercent * SvSkills.UltBigMul * (_half ? 0.5f : 1f)) : e.IsElite || e.IsSahyung ? Mathf.RoundToInt(eliteDamage * m * SvSkills.UltBigMul) : Mathf.RoundToInt(damage * m);
                 SvWeapons.Hit(e, dmg, e.Position - at, 14f, Source);
                 // 수련 4단계: 살아남은 적은 3초 동안 느려진다
                 if (SvSkills.UltSlow && e.isActiveAndEnabled && e.Hp > 0) e.Slow(0.5f, 3f);

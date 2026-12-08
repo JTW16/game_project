@@ -4,7 +4,8 @@ using UnityEngine;
 namespace ParryRL.Survivor
 {
     /// <summary>Gate = 큰 귀문의 몸 (움직이지 않고 닿아도 피해 없음 — 무기가 그대로 때리게 적으로 둔다).</summary>
-    public enum SvEnemyKind { Changgwi, Dokkaebibul, Elite, Dalgyal, SmallDokkaebi, Boss, Gate }
+    /// <summary>Doool · Hondon · Gunggi · Docheol = 사흉수 (큰 귀문을 부수면 나오는 귀문지기 — 중간 보스, 6S15).</summary>
+    public enum SvEnemyKind { Changgwi, Dokkaebibul, Elite, Dalgyal, SmallDokkaebi, Boss, Gate, Doool, Hondon, Gunggi, Docheol }
 
     /// <summary>
     /// 가벼운 잡몹: 플레이어 쪽으로 걷고 닿으면 피해. 수백 마리를 쓰므로 머리 위 체력바·매 프레임 찾기 없이 재사용한다.
@@ -26,10 +27,24 @@ namespace ParryRL.Survivor
         public bool IsElite => Kind == SvEnemyKind.Elite;
         public bool IsBoss => Kind == SvEnemyKind.Boss;
         public bool IsGate => Kind == SvEnemyKind.Gate;
+        /// <summary>사흉수 (중간 보스): 정예처럼 패링되는 공격 + 저마다의 패턴 (<see cref="SvSahyung"/>).</summary>
+        public bool IsSahyung => Kind is SvEnemyKind.Doool or SvEnemyKind.Hondon or SvEnemyKind.Gunggi or SvEnemyKind.Docheol;
+        public static bool SahyungKind(SvEnemyKind k) => k is SvEnemyKind.Doool or SvEnemyKind.Hondon or SvEnemyKind.Gunggi or SvEnemyKind.Docheol;
+
+        /// <summary>사흉수마다의 빛 (밝은 쪽, 짙은 쪽). 빨강은 적 공격 경고 전용이라 쓰지 않는다.</summary>
+        public static (Color light, Color dark) SahyungColors(SvEnemyKind k) => k switch
+        {
+            SvEnemyKind.Doool => (new Color(1f, 0.86f, 0.5f), new Color(0.5f, 0.36f, 0.1f)),       // 도올: 묵은 황토 · 쇳빛
+            SvEnemyKind.Hondon => (new Color(0.95f, 0.62f, 1f), new Color(0.42f, 0.12f, 0.6f)),     // 혼돈: 뒤엉킨 보라
+            SvEnemyKind.Gunggi => (new Color(0.78f, 0.92f, 1f), new Color(0.2f, 0.36f, 0.62f)),     // 궁기: 폭풍의 푸른 잿빛
+            _ => (new Color(0.72f, 1f, 0.76f), new Color(0.14f, 0.46f, 0.3f)),                       // 도철: 청동 녹빛
+        };
         /// <summary>큰 귀문이면 그 귀문 번호 (<see cref="SvGates.All"/>).</summary>
         public int GateIndex { get; set; } = -1;
         /// <summary>정예·보스처럼 화면 밖으로 재배치하지 않고 넉백이 약한 큰 적.</summary>
-        public bool IsBig => IsElite || IsBoss;
+        public bool IsBig => IsElite || IsBoss || IsSahyung;
+        /// <summary>사흉수면 그 기술 (아니면 null).</summary>
+        public SvSahyung Sahyung { get; private set; }
         /// <summary>보스 변신 중처럼 피해를 받지 않는 때.</summary>
         public bool Invulnerable { get; set; }
         /// <summary>보스 돌진처럼 플레이어 쫓기 대신 이 속도로 움직인다.</summary>
@@ -193,8 +208,9 @@ namespace ParryRL.Survivor
             go.transform.SetParent(parent, false);
             var e = go.AddComponent<SvEnemy>();
             e.Setup(kind);
-            if (kind == SvEnemyKind.Elite || kind == SvEnemyKind.Boss) go.AddComponent<SvEliteAttack>();
+            if (kind == SvEnemyKind.Elite || kind == SvEnemyKind.Boss || SahyungKind(kind)) go.AddComponent<SvEliteAttack>();
             if (kind == SvEnemyKind.Boss) go.AddComponent<SvBoss>();
+            if (SahyungKind(kind)) e.Sahyung = go.AddComponent<SvSahyung>();
             return e;
         }
 
@@ -226,6 +242,14 @@ namespace ParryRL.Survivor
                     Radius = 1.6f; size = new Vector2(4f, 3f); _tint = new Color(0.5f, 0.38f, 0.3f); _hover = 0f;
                     _rb.mass = 200f;
                     break;
+                case SvEnemyKind.Doool:
+                case SvEnemyKind.Hondon:
+                case SvEnemyKind.Gunggi:
+                case SvEnemyKind.Docheol:
+                    // 사흉수: 불가살이보다 조금 작은 네 발 짐승 (가안)
+                    Radius = kind == SvEnemyKind.Hondon ? 1.45f : 1.25f; size = new Vector2(4f, 3f); _tint = Color.white; _hover = 0f;
+                    _rb.mass = 120f;
+                    break;
                 case SvEnemyKind.Gate:
                     // 그림은 들판에 선 귀문(SvScenery)이 맡는다 — 몸은 판정 원만. 밀리지 않고 다른 적과 부딪치지도 않는다
                     Radius = 1.7f; size = new Vector2(3f, SvGates.Height * SvGates.SealScale * 0.85f); _tint = Color.white; _hover = 0f;
@@ -253,6 +277,10 @@ namespace ParryRL.Survivor
                 SvEnemyKind.Dalgyal => art.dalgyal,
                 SvEnemyKind.SmallDokkaebi => art.smallDokkaebi,
                 SvEnemyKind.Boss => art.bossP1,
+                SvEnemyKind.Doool => art.doool,
+                SvEnemyKind.Hondon => art.hondon,
+                SvEnemyKind.Gunggi => art.gunggi,
+                SvEnemyKind.Docheol => art.docheol,
                 SvEnemyKind.Gate => null,
                 _ => art.changgwi,
             };
@@ -282,9 +310,10 @@ namespace ParryRL.Survivor
             if (kind == SvEnemyKind.Dokkaebibul) SvBillboard.CreateGlow(transform, 2.2f, new Color(0.6f, 1f, 1f, 0.34f));
             else if (kind == SvEnemyKind.Elite) SvBillboard.CreateGlow(transform, 4.5f, new Color(0.7f, 0.45f, 1f, 0.28f));
             else if (kind == SvEnemyKind.Boss) SvBillboard.CreateGlow(transform, 9f, new Color(1f, 0.55f, 0.25f, 0.28f));
+            else if (IsSahyung) { var g = SahyungColors(kind).light; SvBillboard.CreateGlow(transform, 7f, new Color(g.r, g.g, g.b, 0.26f)); }
             _hitDisc = SvBillboard.CreateHitDisc(transform, Radius, new Color(1f, 0.6f, 0.2f, 0.45f));
-            if (kind == SvEnemyKind.Elite || kind == SvEnemyKind.Boss)
-                if (Rig == null || SvFoePresence.Create(this) == null) MakeAura(kind == SvEnemyKind.Boss);
+            if (kind == SvEnemyKind.Elite || kind == SvEnemyKind.Boss || IsSahyung)
+                if ((Rig == null && !IsSahyung) || SvFoePresence.Create(this) == null) MakeAura(kind == SvEnemyKind.Boss); // 사흉수는 뼈대 없이도 짐승 빛 기운
             ByCollider[_col] = this;
         }
 
@@ -321,6 +350,7 @@ namespace ParryRL.Survivor
             Active.Add(this);
             GetComponent<SvEliteAttack>()?.ResetState();
             GetComponent<SvBoss>()?.ResetState();
+            GetComponent<SvSahyung>()?.ResetState();
         }
 
         /// <summary>실제로 깎인 체력을 돌려준다 (무적·이미 쓰러짐이면 0).</summary>
@@ -350,7 +380,7 @@ namespace ParryRL.Survivor
                 return dealt;
             }
             Motion?.Hurt(knockDir, knock);
-            if (knock > 0f) _knock += knockDir.normalized * knock / (IsBoss ? 30f : IsElite ? 4f : 1f);
+            if (knock > 0f) _knock += knockDir.normalized * knock / (IsBoss ? 30f : IsSahyung ? 16f : IsElite ? 4f : 1f);
             if (Hp <= 0) Die();
             return dealt;
         }
@@ -369,6 +399,7 @@ namespace ParryRL.Survivor
             _stunUntil = Mathf.Max(_stunUntil, Time.time + seconds);
             if (bind) _boundUntil = Mathf.Max(_boundUntil, _stunUntil);
             GetComponent<SvEliteAttack>()?.Cancel();
+            GetComponent<SvSahyung>()?.Interrupt();
         }
 
         private void Die()
@@ -378,7 +409,7 @@ namespace ParryRL.Survivor
             // 쓰러지는 그림은 적 대신 이펙트가 재생한다 (적은 바로 풀로 돌아감)
             bool drawn = Rig != null;
             if (Rig != null) Rig.Corpse(SvWeapons.KillDir);
-            else drawn = _mob != null && SvFx.Anim(_mob.death, Position, Art.Height, 1f, IsBoss ? 2.2f : IsElite ? 0.9f : 0.45f, Art.FacingLeft,
+            else drawn = _mob != null && SvFx.Anim(_mob.death, Position, Art.Height, 1f, IsBoss || IsSahyung ? 2.2f : IsElite ? 0.9f : 0.45f, Art.FacingLeft,
                 hold: true, order: SvOrder.Actor);
             if (!drawn) SvFx.Spark(Position, VisualHeight * 0.5f, new Color(0.85f, 0.85f, 0.9f, 0.9f), IsElite ? 2.2f : 1.0f, 0.25f);
             // 혼이 빠져나가는 불꽃 (짙은 변종은 푸른 불) — 이펙트가 많을 땐 건너뛴다

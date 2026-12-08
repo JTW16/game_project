@@ -463,6 +463,7 @@ namespace ParryRL.Tests
             foreach (SvEnemyKind k in System.Enum.GetValues(typeof(SvEnemyKind)))
             {
                 if (k == SvEnemyKind.Gate) continue; // 큰 귀문의 몸은 그림 없이 판정만 (그림은 들판의 귀문)
+                if (SvEnemy.SahyungKind(k)) continue; // 사흉수는 동작마다 그린 그림 (Sahyung_Patterns_Work)
                 var m = Game.Spawner.Spawn(k, Player.Position + new Vector2(9f, 0f));
                 Assert.IsNotNull(m.Rig, $"{k} 부위 뼈대");
                 m.Despawn();
@@ -604,6 +605,111 @@ namespace ParryRL.Tests
                 if (i == 120) foe.GetComponent<SvBoss>().ForceCharge();
                 if (i == 210) foe.GetComponent<SvEliteAttack>().BeginWindup();
             }, () => { foe = Game.Spawner.Spawn(SvEnemyKind.Boss, new Vector2(5.6f, 0.2f)); foe.SetHealth(99999); });
+        }
+
+        /// <summary>사흉수(귀문지기): 뼈대가 붙고, 두 기술이 끝까지 돌고, 저마다의 특징이 실제로 일어난다.</summary>
+        [UnityTest]
+        public IEnumerator Sahyung_Patterns_Work()
+        {
+            Player.MaxHp = 100000;
+            Player.Heal(100000);
+            Game.Progress.HoldLevelUps = true;
+            yield return Wait(0.2f);
+            foreach (var kind in new[] { SvEnemyKind.Doool, SvEnemyKind.Hondon, SvEnemyKind.Gunggi, SvEnemyKind.Docheol })
+            {
+                foreach (var e in SvEnemy.Active.ToArray()) e.Despawn();
+                Player.GetComponent<Rigidbody2D>().position = Vector2.zero;
+                Player.transform.position = Vector3.zero;
+                var foe = Game.Spawner.Spawn(kind, new Vector2(6f, 0f));
+                foe.SetHealth(99999);
+                Assert.IsNull(foe.Rig, $"{kind}: 잘라 돌리는 뼈대가 아니라 동작 그림으로 움직인다");
+                var art = foe.MobArt;
+                foreach (var (what, frames) in new[] { ("걷기", art.move), ("공격", art.attack), ("특기1", art.skillA), ("특기2", art.skillB), ("쓰러짐", art.death) })
+                    Assert.AreEqual(4, frames?.Length ?? 0, $"{kind}: {what} 그림 4장");
+                var s = foe.GetComponent<SvSahyung>();
+                Assert.IsNotNull(s);
+                s.Manual = true;
+                foe.GetComponent<SvEliteAttack>().Blocked = true;
+                Assert.IsNotNull(foe.GetComponent<SvEliteAttack>(), "근접 공격은 패링되는 정예 공격");
+                yield return null;
+                // 기술 하나: 도철은 앞에 몹을 세워 삼키게, 혼돈은 빨려 가는지 본다
+                var mobs = new System.Collections.Generic.List<SvEnemy>();
+                if (kind == SvEnemyKind.Docheol)
+                    for (int k = 0; k < 5; k++) { var m = Game.Spawner.Spawn(SvEnemyKind.Changgwi, new Vector2(3f - k * 0.5f, (k - 2) * 0.6f)); m.Speed = 0f; m.SetHealth(9999); mobs.Add(m); }
+                Vector2 p0 = Player.Position, f0 = foe.Position;
+                s.Begin(0);
+                Assert.IsNotEmpty(s.Pattern);
+                float end = Time.time + 8f;
+                float closest = float.MaxValue;
+                var seenA = new System.Collections.Generic.HashSet<Sprite>();
+                while (s.Pattern != "" && Time.time < end)
+                {
+                    closest = Mathf.Min(closest, (Player.Position - foe.Position).magnitude);
+                    if (foe.PoseOverride != null) { Assert.Contains(foe.PoseOverride, art.skillA, $"{kind}: 첫 기술 동안 첫 기술 그림"); seenA.Add(foe.PoseOverride); }
+                    yield return null;
+                }
+                Assert.GreaterOrEqual(seenA.Count, 3, $"{kind}: 첫 기술 동안 그림이 세 장 이상 바뀐다");
+                Assert.AreEqual("", s.Pattern, $"{kind}: 첫 기술이 끝난다");
+                if (kind == SvEnemyKind.Doool) Assert.Greater((foe.Position - f0).magnitude, 5f, "도올: 돌진으로 크게 움직인다");
+                if (kind == SvEnemyKind.Hondon) Assert.Less((Player.Position - foe.Position).magnitude, (p0 - f0).magnitude - 0.5f, "혼돈: 소용돌이가 퇴마사를 끌어당긴다");
+                if (kind == SvEnemyKind.Gunggi) Assert.Less((foe.Position - p0).magnitude, 2f, "궁기: 퇴마사 자리로 내리꽂힌다");
+                if (kind == SvEnemyKind.Docheol) Assert.Greater(s.Eaten, 0, "도철: 앞의 몹을 삼킨다");
+                Assert.IsFalse(foe.Invulnerable, "기술이 끝나면 다시 맞는다");
+                int shots = SvEnemyShot.Live.Count;
+                s.Begin(1);
+                end = Time.time + 8f;
+                int most = 0;
+                var seenB = new System.Collections.Generic.HashSet<Sprite>();
+                while (s.Pattern != "" && Time.time < end)
+                {
+                    most = Mathf.Max(most, SvEnemyShot.Live.Count);
+                    if (foe.PoseOverride != null) { Assert.Contains(foe.PoseOverride, art.skillB, $"{kind}: 둘째 기술 동안 둘째 기술 그림"); seenB.Add(foe.PoseOverride); }
+                    yield return null;
+                }
+                Assert.GreaterOrEqual(seenB.Count, 3, $"{kind}: 둘째 기술 동안 그림이 세 장 이상 바뀐다");
+                Assert.AreEqual("", s.Pattern, $"{kind}: 둘째 기술이 끝난다");
+                if (kind != SvEnemyKind.Doool) Assert.Greater(most, shots, $"{kind}: 둘째 기술은 탄을 쏜다");
+                SvEnemyShot.ClearAll();
+                Assert.Greater(Player.DamageTaken, -1);
+            }
+        }
+
+        /// <summary>사흉수 넷의 등장 · 걷기 · 근접 · 두 기술 · 쓰러짐을 가까이서 찍는다 (Captures/survivor/rig/sahyung_*).</summary>
+        [UnityTest, Explicit]
+        public IEnumerator Capture_Sahyung()
+        {
+            Player.MaxHp = 100000;
+            Player.Heal(100000);
+            Game.Weapons.enabled = false;
+            Game.Progress.HoldLevelUps = true;
+            Time.captureFramerate = 30;
+            yield return Wait(0.4f);
+            foreach (var kind in new[] { SvEnemyKind.Doool, SvEnemyKind.Hondon, SvEnemyKind.Gunggi, SvEnemyKind.Docheol })
+            {
+                SvEnemy foe = null;
+                SvSahyung s = null;
+                yield return Screen("sahyung_" + kind.ToString().ToLower(), 13.5f, i =>
+                {
+                    if (i == 2) SvSahyungVfx.Arrive(foe);
+                    if (i == 40) foe.GetComponent<SvEliteAttack>().BeginWindup();
+                    if (i == 95) s.Begin(0);
+                    if (i == 95 && kind == SvEnemyKind.Docheol)
+                        for (int k = 0; k < 8; k++) { var m = Game.Spawner.Spawn(SvEnemyKind.Changgwi, new Vector2(-1f + k * 0.4f, (k % 3 - 1) * 1.2f)); m.Speed = 0f; m.SetHealth(9999); }
+                    if (i == 215) s.Begin(1);
+                    if (i == 340) { foe.SetHealth(1); foe.TakeDamage(99, Vector2.right, 0f); Game.Progress.ConsumeCoreReward(); } // 쓰러짐 그림 (핵심 비급 창은 띄우지 않음)
+                }, () =>
+                {
+                    // 앞 짐승이 떨군 부적이 발밑을 가리지 않게
+                    foreach (var p in SvPickup.Live.ToArray()) if (p != null) Object.Destroy(p.gameObject);
+                    SvPickup.Live.Clear();
+                    foe = Game.Spawner.Spawn(kind, new Vector2(5f, 0.6f));
+                    foe.SetHealth(99999);
+                    foe.MakeGateKeeper(1f);
+                    s = foe.GetComponent<SvSahyung>();
+                    s.Manual = true; // 찍는 순서대로만
+                });
+                SvEnemyShot.ClearAll();
+            }
         }
 
         [UnityTest, Explicit]

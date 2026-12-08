@@ -82,6 +82,11 @@ namespace ParryRL.EditorTools
             art.changgwi = Mob("Changgwi", "changgwi", 1.58f, 7f);
             art.dokkaebibul = Mob("Dokkaebibul", "dokkaebibul", 1.0f, 9f);
             art.elite = Mob("Elite", "elite", 2.9f, 6f);
+            // 사흉수: 불가살이(3.9)보다 조금 작게 (가안). 혼돈은 날개까지 넓어 조금 크게
+            art.doool = Sahyung("Doool", "doool", 3.3f, "charge", "tail");
+            art.hondon = Sahyung("Hondon", "hondon", 3.5f, "vortex", "dance");
+            art.gunggi = Sahyung("Gunggi", "gunggi", 3.4f, "dive", "gale");
+            art.docheol = Sahyung("Docheol", "docheol", 3.4f, "devour", "spit");
             art.changgwiDark = Dark(Mob("ChanggwiDark", "changgwidark", 1.58f, 7f), art.changgwi);
             art.dokkaebibulDark = Dark(Mob("DokkaebibulDark", "dokkaebibuldark", 1.0f, 9f), art.dokkaebibul);
             art.dalgyal = Mob("Dalgyal", "dalgyal", 1.75f, 6f);
@@ -263,6 +268,10 @@ namespace ParryRL.EditorTools
             art.storyPanels = Frames(ui, "story_");
             art.gateDormant = Frames(props, "gate_0").FirstOrDefault();
             art.gateActive = Frames(props, "gate_1").FirstOrDefault();
+            art.gateDoool = Numbered(Frames(props, "gatedoool_"));
+            art.gateHondon = Numbered(Frames(props, "gatehondon_"));
+            art.gateGunggi = Numbered(Frames(props, "gategunggi_"));
+            art.gateDocheol = Numbered(Frames(props, "gatedocheol_"));
             art.itemGourd = Frames(fx, "drop_0").FirstOrDefault();
             art.itemThunder = Frames(fx, "drop_1").FirstOrDefault();
             art.fxGateSpawn = Frames(fx, "gatespawn_");
@@ -397,6 +406,16 @@ namespace ParryRL.EditorTools
             fi.fontRenderingMode = FontRenderingMode.Smooth;
             fi.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<Font>(path);
+        }
+
+        /// <summary>사흉수: 걷기 · 공격 · 특기 둘 · 쓰러짐 동작 그림 (6S15-3).</summary>
+        private static SvMobArt Sahyung(string folder, string name, float height, string skillA, string skillB)
+        {
+            var m = Mob(folder, name, height, 6f);
+            var paths = List($"{ArtRoot}/{folder}", name + "_");
+            m.skillA = Frames(paths, $"{name}_{skillA}_");
+            m.skillB = Frames(paths, $"{name}_{skillB}_");
+            return m;
         }
 
         private static SvMobArt Mob(string folder, string name, float height, float fps)

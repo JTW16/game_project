@@ -539,6 +539,9 @@ namespace ParryRL.Survivor
     public class SvOccluder : MonoBehaviour
     {
         private const float Faded = 0.35f;
+        /// <summary>퇴마사 말고도 비춰야 할 것 (보스 등장 컷신 — 보스가 나무 뒤에서 솟으면 얼굴이 가려졌다, 2026-12-07). 반폭은 그 몸의 절반 너비.</summary>
+        public static Vector2? Reveal;
+        public static float RevealHalfW;
         private SpriteRenderer _sr;
         private float _halfW, _h, _a = 1f;
 
@@ -557,6 +560,11 @@ namespace ParryRL.Survivor
             // 세운 그림의 높이 h는 화면에서 땅 위 h / cos(기울기)만큼을 덮는다
             float reach = _h / Mathf.Max(0.3f, Mathf.Cos((SvView.Instance != null ? SvView.Instance.Tilt : 40f) * Mathf.Deg2Rad));
             bool behind = d.y > 0.05f && d.y < reach * 0.95f && Mathf.Abs(d.x) < _halfW;
+            if (!behind && Reveal.HasValue)
+            {
+                Vector2 r = Reveal.Value - (Vector2)transform.position;
+                behind = r.y > -0.5f && r.y < reach * 0.95f + 1f && Mathf.Abs(r.x) < _halfW + RevealHalfW;
+            }
             _a = Mathf.MoveTowards(_a, behind ? Faded : 1f, Time.unscaledDeltaTime * 4f);
             var c = _sr.color;
             if (!Mathf.Approximately(c.a, _a)) _sr.color = new Color(c.r, c.g, c.b, _a);

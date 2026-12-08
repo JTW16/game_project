@@ -1039,7 +1039,9 @@ namespace ParryRL.Tests
             Player.MaxHp = 1;
             Player.ClearInvulnerability();
             Player.TakeDamage(999);
-            yield return null;
+            // 쓰러짐 카메라 연출(1.6초, 2026-12-07 시험) 뒤에 결과 화면
+            float until = Time.realtimeSinceStartup + 3f;
+            while (!Game.Over && Time.realtimeSinceStartup < until) yield return null;
             yield return null;
             Assert.IsTrue(Game.Over && !Game.Won);
             Assert.IsTrue(Game.Hud.ResultShown, "결과 화면");
@@ -1910,7 +1912,8 @@ namespace ParryRL.Tests
                 for (int i = 0; i < 100; i++) Assert.IsFalse(SvGates.IsBroken(SvGates.Pick(at, 16f)), "무너진 귀문에서는 몹이 안 나온다");
                 var keeper = SvEnemy.Active.Find(e => e.IsGateKeeper);
                 Assert.IsNotNull(keeper, "무너진 자리에서 귀문지기가 나온다");
-                Assert.IsTrue(keeper.IsElite, "팀원이 중간 보스를 넣기 전엔 강한 정예");
+                Assert.AreEqual(SvEnemyKind.Doool, keeper.Kind, "첫 귀문(1분)의 귀문지기는 사흉수 도올 (6S15, 1 · 3 · 5 · 7분 귀문 = 도올 · 혼돈 · 궁기 · 도철)");
+                Assert.IsTrue(keeper.IsSahyung && keeper.IsBig);
                 Assert.AreEqual(Mathf.RoundToInt(380 * (1f + SvGame.Elapsed / 240f)), keeper.MaxHp, 1, "체력은 그때의 정예와 같다 (2026-12-03 ×1.0)");
                 Assert.IsFalse(Game.Spawner.BossSpawned, "귀문을 부숴도 보스는 9분");
                 yield return WaitReal(1.8f); // 무너지는 연출이 가라앉은 뒤
@@ -1931,6 +1934,78 @@ namespace ParryRL.Tests
             Assert.AreEqual(4, SvGates.OpenCount);
             Assert.IsFalse(Game.Spawner.OpenNextGate(Player.Position), "모두 4개");
             Assert.IsTrue(float.IsPositiveInfinity(Game.Spawner.NextGateAt));
+        }
+
+        /// <summary>
+        /// 사흉수 큰 귀문 (6S15-4): 귀문마다 그 짐승 모양 그림(잠듦 · 깨어남 · 금 감 · 무너짐), 그리고 늦게 부숴도 그 귀문의 짐승이 나온다.
+        /// 거꾸로(7분 귀문부터) 부숴 본다. 캡처 survivor_gate_<짐승>_<상태>.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator Sahyung_Gates_Look_Like_Their_Beast_And_Release_It()
+        {
+            Game.Weapons.enabled = false;
+            Game.Progress.HoldLevelUps = true;
+            Player.MaxHp = 100000;
+            Player.Heal(100000);
+            for (int k = 0; k < 4; k++) Assert.IsTrue(Game.Spawner.OpenNextGate(Player.Position));
+            Game.Spawner.enabled = false; // 둘레 귀문에서 몹이 계속 나오면 문이 늘 열린 그림이라 — 문 몸은 아래에서 직접 깨운다
+            SvCameraDirector.StopAll(); // 귀문 열림 연출이 세상을 느리게 해 문이 늦게 닫힌다
+            var names = new[] { "doool", "hondon", "gunggi", "docheol" };
+            var kinds = new[] { SvEnemyKind.Doool, SvEnemyKind.Hondon, SvEnemyKind.Gunggi, SvEnemyKind.Docheol };
+            try
+            {
+                SvWeapons.CritOverride = 0f;
+                for (int slot = 3; slot >= 0; slot--)
+                {
+                    Assert.AreEqual(kinds[slot], Game.Spawner.KeeperKind(slot));
+                    var beast = Game.Art.SahyungGate(kinds[slot]);
+                    Assert.IsTrue(beast != null && beast.Length == 4 && System.Array.TrueForAll(beast, x => x != null), $"{names[slot]} 귀문 그림 4장");
+                    int gate = SvGates.Seals[slot];
+                    Vector2 at = SvGates.All[gate];
+                    foreach (var e in SvEnemy.Active.ToArray()) if (!e.IsGate) e.Despawn();
+                    Teleport(at + new Vector2(3.2f, -1.2f)); // 문 옆 — 문이 화면 가운데쯤 오게
+                    Game.Spawner.UpdateGates(Player.Position);
+                    var body = Game.Spawner.GateBody(slot);
+                    if (body == null)
+                    {
+                        var sb = new System.Text.StringBuilder();
+                        foreach (var e in SvEnemy.Active) if (e.IsGate) sb.Append($"[{e.GateIndex} hp{e.Hp} on{e.isActiveAndEnabled}] ");
+                        Assert.Fail($"{names[slot]}: 문 몸 없음 — 귀문 {gate}, 남은 체력 {SvGates.SealHp(slot)}, 문 몸들 {sb}");
+                    }
+                    SvGateView view = null;
+                    for (int f = 0; f < 30 && view == null; f++)
+                    {
+                        view = System.Array.Find(Object.FindObjectsByType<SvGateView>(FindObjectsSortMode.None), v => v.Index == gate);
+                        if (view == null) yield return null; // 들판 조각은 퇴마사 둘레에 다음 프레임에 깔린다
+                    }
+                    Assert.IsNotNull(view, $"{names[slot]}: 귀문 그림");
+                    var sr = view.GetComponentInChildren<SvBillboard>(true).Renderer;
+                    for (float t = 0f; t < 6f && SvGates.SinceSpawn(gate) < 1.4f; t += Time.unscaledDeltaTime) yield return null; // 문이 다시 닫힐 때까지
+                    yield return WaitReal(0.4f);
+                    Assert.AreSame(beast[0], sr.sprite, "잠듦");
+                    yield return Capture($"survivor_gate_{names[slot]}_0_dormant");
+                    SvGates.MarkSpawn(gate);
+                    yield return WaitReal(0.3f);
+                    Assert.AreSame(beast[1], sr.sprite, "몹이 나올 땐 깨어남");
+                    yield return Capture($"survivor_gate_{names[slot]}_1_awake");
+                    for (float t = 0f; t < 6f && SvGates.SinceSpawn(gate) < 1.4f; t += Time.unscaledDeltaTime) yield return null;
+                    SvWeapons.Hit(body, Mathf.CeilToInt(body.MaxHp * 0.6f), Vector2.zero, 0f, SvItems.Staff);
+                    yield return WaitReal(0.3f);
+                    Assert.AreSame(beast[2], sr.sprite, "체력 절반 아래면 금 감");
+                    yield return Capture($"survivor_gate_{names[slot]}_2_cracked");
+                    SvWeapons.Hit(body, body.Hp + 10, Vector2.zero, 0f, SvItems.Staff);
+                    Assert.IsTrue(SvGates.SlotBroken(slot));
+                    var keeper = SvEnemy.Active.Find(e => e.IsGateKeeper);
+                    Assert.IsNotNull(keeper);
+                    Assert.AreEqual(kinds[slot], keeper.Kind, $"{slot + 1}번째 귀문에서는 늦게 부숴도 그 짐승");
+                    keeper.Despawn(); // 잔해를 가리지 않게
+                    yield return WaitReal(1.8f);
+                    Assert.AreSame(beast[3], sr.sprite, "무너짐");
+                    yield return Capture($"survivor_gate_{names[slot]}_3_broken");
+                    foreach (var pk in Object.FindObjectsByType<SvPickup>(FindObjectsSortMode.None)) Object.Destroy(pk.gameObject);
+                }
+            }
+            finally { SvWeapons.CritOverride = null; }
         }
 
         [UnityTest]

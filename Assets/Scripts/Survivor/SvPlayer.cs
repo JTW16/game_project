@@ -411,6 +411,20 @@ namespace ParryRL.Survivor
         /// <summary>테스트용: 무적 시간을 지운다.</summary>
         public void ClearInvulnerability() => _invulUntil = 0f;
 
+        // 사흉수의 빨아들이기 (혼돈 소용돌이 · 도철 들이켜기): 이번 물리 단계에 더해지는 바깥 힘 — 걷기로 버틸 수 있는 세기로 준다
+        private Vector2 _pull;
+        private int _pullFrame = -9;
+
+        /// <summary>이번 프레임 바깥에서 끌어당긴다 (매 프레임 다시 불러야 이어진다). 보법·공중·무적 중엔 걸리지 않는다.</summary>
+        public void Pull(Vector2 velocity)
+        {
+            if (Dashing || Airborne || Invulnerable) return;
+            // 같은 프레임에 여러 번 부르면 더하고, 새 프레임이면 새로 (물리 단계 수와 상관없이 같은 세기)
+            if (_pullFrame != Time.frameCount) _pull = Vector2.zero;
+            _pullFrame = Time.frameCount;
+            _pull += velocity;
+        }
+
         private void FixedUpdate()
         {
             if (Dead) return;
@@ -431,6 +445,7 @@ namespace ParryRL.Survivor
                 float drag = Airborne ? 1.4f : MoveInput.sqrMagnitude > 0.01f ? 5f : 11f;
                 _carry *= Mathf.Exp(-drag * dt);
             }
+            if (!Dashing && Time.frameCount - _pullFrame <= 1) v += _pull;
             if (Diving) v = Time.time < _diveAt ? Vector2.zero : _diveDir * _diveSpeed;
             else if (Slamming && Height > 0f && _vy < 0f) v *= 0.3f;
             // 담·나무 같은 소품은 물리로 밀리지 않는 몸이라 직접 밀어낸다

@@ -10,6 +10,8 @@ namespace ParryRL.Survivor
         public Sprite[] move;
         public Sprite[] attack;
         public Sprite[] death;
+        [Tooltip("사흉수 특기 두 가지의 동작 그림 (각 4장: 사흉수 패턴 차례대로)")]
+        public Sprite[] skillA, skillB;
         public float moveFps = 7f;
         [Tooltip("그림 위 몸 높이 (유닛) — 그림자·느낌표 위치 계산용")]
         public float height = 1.45f;
@@ -40,6 +42,8 @@ namespace ParryRL.Survivor
         public SvMobArt dokkaebibul = new();
         [Tooltip("정예 = 범탈 창귀. 공격 1번째 프레임(빨간 발톱)이 예고 자세")]
         public SvMobArt elite = new();
+        [Tooltip("사흉수 (귀문지기 · 중간 보스) — 움직임은 뼈대가 맡고, 이건 뼈대가 없을 때의 기본 자세")]
+        public SvMobArt doool = new(), hondon = new(), gunggi = new(), docheol = new();
         public SvMobArt dalgyal = new();
         public SvMobArt smallDokkaebi = new();
 
@@ -158,6 +162,17 @@ namespace ParryRL.Survivor
         public Sprite[] storyPanels;
         [Tooltip("맵의 귀문: 잠든 문 · 열린 문 (피벗 아래 가운데)")]
         public Sprite gateDormant, gateActive;
+        /// <summary>사흉수 큰 귀문 (잠듦 · 깨어남 · 금 감 · 무너짐) — 그 귀문에서 나올 짐승 모양 (6S15-4).</summary>
+        public Sprite[] gateDoool, gateHondon, gateGunggi, gateDocheol;
+
+        public Sprite[] SahyungGate(SvEnemyKind k) => k switch
+        {
+            SvEnemyKind.Doool => gateDoool,
+            SvEnemyKind.Hondon => gateHondon,
+            SvEnemyKind.Gunggi => gateGunggi,
+            SvEnemyKind.Docheol => gateDocheol,
+            _ => null,
+        };
         [Tooltip("흡혼 호리병 · 벽력부")]
         public Sprite itemGourd, itemThunder;
         [Tooltip("귀문에서 요괴가 나옴 · 호리병 빨아들임 · 벽력부 벼락")]

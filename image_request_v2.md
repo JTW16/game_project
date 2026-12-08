@@ -798,6 +798,188 @@ Any character or yokai that appears must match its attached reference sprite exa
 
 연환격(긴 봉 두 번) · 낙화연격 · 반쪽 봉인 · 범의 무리 · 넋건지기 · 기술 수련 4 · 8단계 동작(충격파 두 겹 · 여진 · 균열 · 되돌아오는 산군 · 느려짐)은 지금 있는 이펙트를 크기 · 색 · 횟수만 바꿔 쓴다. 해 보고 모자라면 다음 요청서에 넣는다.
 
+## 6S15. S15 — 사흉수 (중간 보스 넷) (2026-12-08 추가, Claude가 Codex로 직접 뽑는다)
+
+설계서 2장 "보스 구성": 최종 보스 = 염라대왕, 중간 보스 = 불가살이 + **사흉수 넷**. 공격 · 등장 방식은 아직 미정이라 이번엔 **생김새(base)와 뼈대 부위 시트만** 뽑는다. 동작 시트 · 공격 이펙트는 패턴이 정해진 뒤.
+
+- 사흉수는 중국 옛 신화(산해경 · 좌전)의 괴수다. **신화에 적힌 모습 그대로**, 사람이 만든 옷 · 갑옷 · 장신구 · 조선 장식은 붙이지 않는다 (사용자 결정). `[STYLE]`의 "Joseon-era Korea" 줄 대신 아래 `[MYTH]` 줄을 쓴다.
+- 넷이 실루엣 · 색으로 서로, 그리고 불가살이(쇳빛 · 주황) · 정예(먹보라)와 겹치지 않게: 혼돈 = 둥근 자루(호박빛) · 궁기 = 날개 범(잿빛 · 먹색 날개) · 도올 = 긴 털 · 긴 꼬리(누런 황토) · 도철 = 뿔 · 큰 입(청동 녹빛).
+- **빨강 금지** (입 속 · 눈 포함). 옛 그림(`_local/ArtSource_P1-P10/boss/sahyung/`, 도트)은 디자인 참고만.
+
+`[MYTH]` — `[STYLE]`의 Setting 줄을 이것으로 바꾼다
+```text
+Setting: an ancient East Asian mythical beast from the Classic of Mountains and Seas, drawn as a wild animal monster — NO clothing, NO armor, NO jewelry, NO man-made ornaments.
+```
+
+`[HONDON]` — 혼돈 (渾敦)
+```text
+Creature: Hondon, the faceless chaos beast. A big round lumpy sack-like body like a bulging leather bag, with NO face at all (no eyes, no nose, no mouth, no ears), six short thick stumpy legs underneath, and four ragged feathered wings sprouting from its upper sides. It looks blind and eerie, dancing.
+Colors: muddy amber-yellow hide with a few big swirling cloud-shaped blotches in burnt orange (ember orange, NOT red), dusky ash-violet wings, dark brown legs.
+```
+
+`[GUNGGI]` — 궁기 (窮奇)
+```text
+Creature: Gunggi, the winged man-eating tiger. A huge lean muscular tiger with big black feathered wings half-raised from its shoulders, a ridge of a few chunky bristling hedgehog-like quill clusters along its neck and spine, long clawed paws, snarling.
+Colors: slate grey fur with bold charcoal tiger stripes, ink-black wings, bone-white claws and fangs, amber eyes.
+```
+
+`[DOOOL]` — 도올 (檮杌)
+```text
+Creature: Doool, the stubborn beast. A tiger-like body covered in long shaggy dog-like fur, an eerie stern HUMAN face of an old man (heavy brows, flat nose) with a pair of big curved boar tusks, and an extremely long tail, longer than its body, curling up high behind it.
+Colors: dun ochre-tan fur with a few dark brown stripes, pale grey-beige human face, bone-white tusks, small yellow eyes.
+```
+
+`[DOCHEOL]` — 도철 (饕餮)
+```text
+Creature: Docheol (Taotie), the glutton. A goat-like body with heavy curled ram horns, a HUMAN-like face with a huge gaping mouth full of tiger fangs (dark plum-purple inside, NOT red), an extra glaring eye under each armpit (on the flank behind the front leg), and front feet that are clawed human-like hands.
+Colors: tarnished bronze-verdigris green hide with a few big bold angular meander bands, bone-grey horns, ragged dark beard, yellow eyes.
+```
+
+### 6S15-1. base · `ArtSource/v2/boss/sahyung/<hondon|gunggi|doool|docheol>/base.png` (4장, `[STYLE]`+`[MYTH]` · 블록 · `[BASE]`)
+
+캔버스 1536x1024, 투명 배경(못 하면 #FF00FF — 혼돈 · 궁기는 보라가 있어 #00FF00). 참고 = `boss/bulgasari/p1_base.png` (그림체 · 굵기 · 크기만, 생김새는 따라 하지 않음). 몸 전체가 칸 안에 들어오고 날개 · 꼬리 끝도 잘리지 않게.
+
+**6S15-1 다시 뽑음 (2026-12-08, 사용자 지적 "단색이라 퀄리티가 떨어지고 중간 보스 위엄이 없다 — 명암과 기괴함을 더해 다시")**: 첫 판(평평한 단색, 위 `[HONDON]`~`[DOCHEOL]`)은 버렸다. 두 단계로 뽑는다:
+
+1. `[MIDBOSS]` 그림체 + 괴수별 기괴한 설명으로 뽑는다 (참고 그림 없음). → 디테일은 좋지만 선이 가늘고 실사풍이라 게임 그림과 따로 논다 (A안).
+2. 1의 그림 + `boss/bulgasari/p1_base.png`를 붙여 **굵은 먹선으로 다시 그리기** (`[MIDBOSS_INK]`). → **B안, 사용자 선택 (2026-12-08)**. 이것이 `base.png`다.
+
+배경: 혼돈 · 궁기 #00FF00, 도올 · 도철 #FF00FF (자홍 배경에서 궁기의 잿빛 털이 분홍으로 물들어 초록으로 다시 뽑음). Claude가 배경을 지우고 번짐을 걷어 투명 PNG로 넣는다. 크기는 게임에서 약 3.4 유닛(불가살이 3.9 · 퇴마사 1.7, 가안).
+
+`[MIDBOSS]` — 중간 보스 그림체 (`[STYLE]` 대신)
+```text
+Generate one image, 1536x1024 landscape: a single MID-BOSS creature sprite for a dark folk-horror 2.5D action game.
+
+RENDERING (most important): high-end hand-painted dark fantasy boss art with bold black ink outlines, NOT flat colors.
+- Strong dramatic light from the upper left. Every color has 3-4 tone values: highlight, midtone, shadow and a deep core shadow.
+- Ink cross-hatching and dry-brush strokes inside the shadows; painterly texture on fur, hide, horn and bone (grime, scars, cracks, matted clumps).
+- Darker occlusion where body parts meet; a thin cold sickly rim light (pale jade) along the far edge of the silhouette.
+- Rich and detailed like a premium indie boss sprite, but the silhouette stays big, bold and instantly readable when scaled down.
+MOOD: imposing, ancient and wrong. It must feel like a dreaded boss: massive, heavy, menacing posture, head held high or lunging, with unsettling grotesque details (wrong anatomy, too-human features, exposed bone, emaciation, too many teeth or eyes). Eerie, not gory.
+Setting: an ancient East Asian mythical beast from the Classic of Mountains and Seas, drawn as a wild monster — NO clothing, NO armor, NO jewelry, NO man-made ornaments.
+COLOR RULES: muted, desaturated night palette with one accent color. NEVER use red or blood (mouth interiors are dark plum-purple or black).
+VIEW: full body, three-quarter side view facing RIGHT, seen from slightly above. Whole body inside the canvas with margin (wing tips, tail tip, horns, feet not cut off), filling about 75% of the canvas height.
+No ground, NO cast shadow under the feet, no floor, no effects or smoke detached from the body. No text.
+```
+
+괴수별 설명 (`[MIDBOSS]` 뒤에 붙임):
+```text
+CREATURE: Hondon (渾敦), the faceless chaos beast. A huge swollen sack-like body of stretched, sagging dull amber hide, with NO face at all — but the taut skin shows the faint pressed-in shapes of human faces and palms pushing outward from inside. Coarse stitched seams across it. Six mismatched legs underneath: some thick and beast-like, some thin with backward-bending human knees. Four huge tattered moth-like wings in ash-violet, spread wide and high above the body to make it look enormous. Accent: dull amber with burnt-orange cloud swirls (ember orange, NOT red).
+Background: perfectly flat solid #00FF00 (pure green) edge to edge.
+Save the result as hondon_base.png in the current working directory.
+
+CREATURE: Gunggi (窮奇), the winged man-eating tiger. A gigantic gaunt tiger with jutting ribs and shoulder blades under slate-grey striped hide, its jaw splitting back much too far into rows of bone-white fangs, small glowing amber eyes (three on each side, set in a line). Huge black feathered wings raised high like a cloak, with bare bony finger-like struts showing through torn feathers. A ridge of long bristling quills down its spine. Massive clawed paws, crouched and ready to pounce, head high.
+Background: perfectly flat solid #FF00FF (pure magenta) edge to edge.
+Save the result as gunggi_base.png in the current working directory.
+
+CREATURE: Doool (檮杌), the stubborn beast. A huge hunched tiger-like body under long matted shaggy ochre fur with dark stripes, carrying an unnaturally LARGE, wrinkled, pale old man's human face — heavy brows, sunken staring eyes, grim mouth — with curved boar tusks growing out through the cheeks. Mane of ragged grey hair. An extremely long heavy tail, longer than the body, arching high over its back and ending in a cluster of bony spikes. Thick claws, slow, crushing, heavy stance.
+Background: perfectly flat solid #FF00FF (pure magenta) edge to edge.
+Save the result as doool_base.png in the current working directory.
+
+CREATURE: Docheol (饕餮), the insatiable glutton. A tall gaunt goat-like body with huge heavy curled ram horns, a stretched HUMAN-like face whose jaw hangs unhinged far down to its chest in a gaping maw packed with rows of tiger fangs (dark plum-purple inside). An extra glaring yellow eye under each armpit. Front feet are long-fingered human hands with long black nails. Ribs and hip bones showing. Its tarnished bronze-verdigris hide is carved with bold angular meander patterns like an ancient bronze ritual vessel. Ragged dark beard.
+Background: perfectly flat solid #FF00FF (pure magenta) edge to edge.
+Save the result as docheol_base.png in the current working directory.
+```
+
+`[MIDBOSS_INK]` — 2단계 (첫 번째 첨부 = 1의 그림, 두 번째 첨부 = 불가살이 p1_base)
+```text
+Redraw creature 1 so it fits the game's style while keeping its quality:
+- THICK, bold, slightly uneven black ink outline around the whole silhouette and major parts, as thick as in the second image.
+- Keep rich shading: 3 tone values per color with HARD-EDGED shadow shapes plus ink cross-hatching in the deep shadows, a thin pale-jade rim light on the far edge. No soft airbrush, no photographic texture.
+- Simplify fine detail: fur and feathers become a few big chunky clumps with ink strokes, not thousands of thin hairs. Keep every grotesque feature clearly readable.
+- Keep it imposing and eerie. Never use red.
+- Three-quarter side view facing RIGHT, whole body inside the canvas with margin, about 75% of canvas height.
+- No ground, no cast shadow under the feet. Background: perfectly flat solid {bg} edge to edge. No text.
+```
+
+### 6S15-2. 뼈대 부위 · `ArtSource/v2/rig_mobs/<hondon|gunggi|doool|docheol>.png` (4장)
+
+> **쓰지 않음 (2026-12-08)**: 부위를 잘라 돌리니 관절이 벌어지고 "종이 인형"처럼 따로 놀았다(사용자 지적). 사흉수는 아래 6S15-3 동작 그림으로 움직인다.
+
+base가 통과한 뒤. 캔버스 1536x1024, 투명 배경. 참고 = 그 괴수의 base + `rig_mobs/boss1.png`(부위 나누는 방식).
+```text
+Cut-out puppet parts sheet of the creature in the attached base sprite, for skeletal 2D animation. Same design, colors, line weight and scale as the base.
+Draw each body part SEPARATELY on a 4 columns x 4 rows grid, one part per cell, centered, with wide empty gaps — nothing touching.
+Parts: {parts}.
+Each limb part ends in a rounded overlap at the joint so it can rotate under the part above it. Hidden parts are completed (draw the part fully, not cut by what covered it in the base).
+Three-quarter side view facing RIGHT, same as the base. No ground, no cast shadow, no effects. Transparent background.
+```
+`{parts}` (가안 — base를 보고 Claude가 맞춘다):
+- 혼돈: body sack (whole), wing near front, wing near back, wing far front, wing far back, six legs (near front / near middle / near back / far front / far middle / far back), body swirl blotch overlay
+- 궁기: head, lower jaw, neck+chest, torso, wing near, wing far, quill clusters (2), tail, near/far foreleg upper+lower, near/far hind leg upper+lower
+- 도올: human head, lower jaw with tusks, mane, torso, tail base, tail tip, near/far foreleg upper+lower, near/far hind leg upper+lower
+- 도철: head with horns, lower jaw, neck+beard, torso with armpit eyes, tail, near/far hand-foreleg upper+lower, near/far hind leg upper+lower
+
+### 6S15-3. 동작 그림 · `ArtSource/v2/boss/sahyung/<짐승>/<동작>.png` (짐승마다 5장, 2026-12-08)
+
+사용자 지적 "베이스 한 장 잘라 움직이는 종이 놀이 말고 동작마다 그림을 뽑아라"로 추가. 동작마다 키프레임 4장을 **다시 그린** 시트.
+- 동작: `move`(걷기) · `attack`(근접: 준비 · 빨간 경고 때 최대 준비 · 내지름 · 회복) · 특기 둘 · `death`(쓰러짐)
+  - 도올: `charge`(땅 긁기 · 질주 2 · 미끄러져 멈춤) · `tail`(꼬리 치켜듦 · 꼭대기 · 내려찍음 · 거둠)
+  - 혼돈: `vortex`(부풂 · 날개 휘젓기 2 · 터짐) · `dance`(왼쪽 · 오른쪽 · 뛰어오름 · 철퍼덕)
+  - 궁기: `dive`(웅크림 · 공중 날갯짓 · 내리꽂힘 · 착지) · `gale`(날개 뒤로 · 앞으로 반 · 앞으로 끝 · 거둠)
+  - 도철: `devour`(아가리 벌림 · 최대로 들이켬 · 덥석 · 씹기) · `spit`(고개 젖힘 · 앞으로 · 뱉음 · 거둠)
+- 참고 = 그 짐승의 `base.png` 하나. 캔버스 1536x1024, 2x2 칸(칸 768x512)에 한 장씩, 모두 같은 크기 · 같은 땅선. 배경은 6S15-1과 같은 크로마색.
+- Claude가 `python -I Tools/survivor_art/sahyung_motion.py <시트> <짐승> <동작>`으로 배경 지우기 · base 색 맞춤 · 가로 한 줄로 펴서 넣고, `cut_sprites.py`가 프레임으로 자른다 (걷기와 같은 배율).
+
+프롬프트 (도올 걷기 예 — `MOTION` 줄만 동작마다 바꾼다):
+```text
+Mode: built-in image_gen. Generate ONE 1536x1024 landscape PNG and save it as doool_move.png in the current working directory.
+
+This is an ANIMATION KEYFRAME SHEET for a 2.5D action game boss sprite.
+REFERENCE IMAGE 1 is the creature: Doool, the huge shaggy tiger-bodied beast with a giant wrinkled old-man human face, boar tusks and an extremely long spiked tail. Every frame must be EXACTLY this same creature: same design, anatomy, proportions, colors, fur/hide patterns, face, thick bold black ink outline, 3-4 tone hard-edged cel shading with ink cross-hatching in the shadows and the thin pale-jade rim light. Same hand-drawn rendering quality as image 1 in every frame. Never use red (mouth interiors dark plum-purple or black).
+
+MOTION: a heavy slow prowling walk cycle: four evenly spaced steps of one stride (contact, down, passing, up), legs clearly alternating, head steady, tail swaying.
+These are 4 consecutive keyframes of ONE animation, so the creature must look identical between frames except for the pose. It is a real redrawn pose each time (limbs, head, wings, tail, body actually bent and moved), NOT the same picture cut up and rotated.
+
+LAYOUT: an invisible 2 x 2 grid. Cell boundaries x=0,768,1536 and y=0,512,1024. Frame 1 top-left, frame 2 top-right, frame 3 bottom-left, frame 4 bottom-right. One full-body creature per cell, centered horizontally. All four creatures drawn at the SAME scale (body about 70% of the cell height), standing on the same ground line about 40 px above the bottom of their cell (airborne poses float higher). Every part (wing tips, tail tip, horns, claws) stays fully INSIDE its own cell with a clear empty margin; nothing touches or crosses a cell boundary, nothing overlaps another frame.
+VIEW: three-quarter side view facing RIGHT, seen from slightly above, the same as image 1. Do not flip.
+BACKGROUND: perfectly flat solid #FF00FF (RGB 255,0,255) edge to edge, including all gaps. No grid lines, no ground, no cast shadow, no dust, no motion lines, no speed lines, no effects, no text, no numbers.
+```
+
+---
+
+### 6S15-4. 사흉수 큰 귀문 · `ArtSource/v2/props/gate_<짐승>.png` (짐승마다 시트 2장, 2026-12-08)
+
+사용자 요청 "큰 귀문을 그 뒤에 나오는 사흉수 컨셉에 맞게 다 다르게". 1 · 3 · 5 · 7분 큰 귀문 = 도올 · 혼돈 · 궁기 · 도철 귀문.
+- 시트 a (잠듦 · 깨어남): 참고 = 보통 귀문(`props/ghost_gate.png`) + 그 짐승의 `base.png`. 배경은 6S15-1과 같은 크로마색.
+  - 도올: 호랑이 줄무늬 · 할퀸 기둥, 멧돼지 엄니 용마루, 상인방의 노인 얼굴, 갈기털 금줄 · 황토 빛
+  - 혼돈: 녹아내리는 자루 같은 문, 지붕을 덮은 날개 넷, 다리 여섯, 얼굴 없음 · 보라 빛
+  - 궁기: 펼친 날개 처마, 쇠깃털 용마루, 범 발톱 기둥, 칼날 깃 장식 · 강철 푸른 빛
+  - 도철: 문 전체가 도철의 얼굴, 돌이빨 아가리 문간, 양뿔, 기둥의 눈, 도철 무늬 · 옥빛
+- 시트 b (금 감 · 무너짐): 참고 = **통과한 시트 a** + base. 처음엔 시트 a 없이 뽑았더니 문짝이 사라지고 생김새가 바뀌어(혼돈 · 궁기 · 도철) 다시 뽑았다.
+- Claude가 `python -I Tools/survivor_art/sahyung_gate.py <시트 폴더>`로 배경 지우기 · 시트 b 색을 잠든 문에 맞춤 · 연기 줄기 떼기 · 잠든 문 높이를 보통 귀문과 같은 픽셀로 → 가로 한 줄 4칸, 그다음 `cut_sprites.py`(`gate<짐승>_0~3`).
+
+프롬프트 a (도올 예 — 짐승 설명 · DESIGN 줄 · 빛 색 · 배경만 바꾼다):
+```text
+Mode: built-in image_gen. Generate ONE 1536x1024 landscape PNG and save it as doool_gate_a.png in the current working directory.
+
+This is a GAME PROP SHEET: a "Great Ghost Gate" for a 2.5D Korean folklore action game. Two versions of the SAME gate side by side.
+REFERENCE IMAGE 1 is the normal ghost gate of the game: copy its art style exactly (thick bold black ink outline, flat hard-edged cel shading, muted dark folk palette, crooked Korean tiled roof, chunky stone footings, ink-splash cracks in the ground at the base), its three-quarter view from slightly above, and its overall size/footprint.
+REFERENCE IMAGE 2 is the beast that lives behind this gate: Doool, the shaggy tiger-bodied beast with a giant wrinkled old-man human face, boar tusks and a very long spiked tail.
+DESIGN: the gate is rebuilt in Doool's image: the two posts are thick tiger-striped timber gouged by deep claw marks, the roof ridge ends curl up into two huge yellowed boar tusks, a giant carved wrinkled old-man face (Doool's face, eyes closed) sits in the middle of the lintel, the geumjul rope is replaced by a heavy rope of coarse shaggy mane hair hung with bone-white talismans, a row of iron spikes like its tail spikes runs along the roof edge. It must still read clearly as a gate (two posts, lintel, roof, doorway) and be instantly recognisable as THIS beast's gate. Grotesque and imposing, a mid-boss lair. Never use red anywhere (any glow is dull OCHRE / amber-earth; mouths and voids are dark plum or black).
+
+LEFT HALF (x 0-768): 1 DORMANT: doors/mouth shut or nearly shut, only a thin crack of dull OCHRE / amber-earth light leaking through, quiet and menacing.
+RIGHT HALF (x 768-1536): 2 AWAKENED: doors/mouth flung wide open, thick dull OCHRE / amber-earth spirit-mist pouring out over the threshold, inside the dark doorway the faint silhouette and two glowing eyes of the beast itself staring out.
+Both versions: SAME size, SAME position of the posts and base, centered in their half, base about 60 px above the bottom edge, everything (roof tips, horns, wings, quills) fully inside its half with a clear empty margin. Nothing crosses the middle line x=768.
+BACKGROUND: perfectly flat solid #FF00FF edge to edge. No ground plane, no cast shadow, no grid lines, no text, no numbers.
+```
+
+프롬프트 b (혼돈 예):
+```text
+Mode: built-in image_gen. Generate ONE 1536x1024 landscape PNG and save it as hondon_gate_b.png in the current working directory.
+
+REFERENCE IMAGE 1 shows a game prop: the LEFT gate in it (doors shut, thin murky VIOLET crack of light) is the DORMANT gate. Redraw THAT EXACT GATE twice, as damage states, for a 2.5D action game.
+It must be the very same object: identical silhouette, size, position, roof, wings/horns/ornaments, colors, patterns, the SAME closed wooden double doors with iron ring handles, same thick bold black ink outline and flat hard-edged cel shading. Do not redesign, recolor or simplify anything. REFERENCE IMAGE 2 is only the beast it belongs to (for the debris motif).
+Never use red anywhere.
+
+LEFT HALF (x 0-768): CRACKED — the exact dormant gate (doors still SHUT) badly damaged mid-fight: big jagged ink cracks across posts, doors and carvings, a few roof tiles knocked off, chunks chipped from the edges, murky VIOLET light bleeding out of the cracks. Same size and same base position as the reference.
+RIGHT HALF (x 768-1536): BROKEN — the same gate collapsed into a low pile of rubble on the SAME base footprint and stone footings: snapped posts, the fallen roof and its ornaments, splintered door planks with an iron ring, torn talismans, the beast motif still recognisable in the debris. No glow, only two or three thin dark-grey smoke wisps.
+Both centered in their half, base about 60 px above the bottom edge, everything fully inside its half with a clear empty margin, nothing crosses x=768.
+BACKGROUND: perfectly flat solid #00FF00 edge to edge. No ground plane, no cast shadow, no grid lines, no text.
+```
+
+---
+
 ## 7. 다 만든 뒤 (Claude가 할 일 — Codex는 하지 않음)
 
 - 배경 지우기 · 프레임 자르기 · 기준점 맞추기 · 게임 크기로 줄이기
