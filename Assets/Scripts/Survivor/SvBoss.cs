@@ -318,7 +318,7 @@ namespace ParryRL.Survivor
             if (!_chargeHit && (p.Position - _enemy.Position).sqrMagnitude <= r * r && !p.Invulnerable)
             {
                 _chargeHit = true;
-                p.TakeDamage(chargeDamage);
+                if (!p.TryParrySpecial(_enemy)) p.TakeDamage(chargeDamage);
                 SvGame.Instance?.Shake(0.3f, 0.2f);
             }
             if ((_enemy.Position - _chargeFrom).magnitude >= chargeLength)

@@ -326,6 +326,17 @@ namespace ParryRL.Survivor
             Sfx.Play(SfxId.StaffSwing1, 0.8f);
         }
 
+        /// <summary>
+        /// 투사체가 아닌 보스 · 사흉수 특기가 닿는 순간: 패링 중이면 받아친다(피해 없음 · 반격) — true면 맞지 않은 것.
+        /// 2026-12-08 사용자 결정 "투사체가 아닌, 잡몹 이외의 공격은 패링이 전부 되어야" — 전에는 빨간 예고 근접 공격(SvEliteAttack)만.
+        /// </summary>
+        public bool TryParrySpecial(SvEnemy source)
+        {
+            if (Dead || !Parrying) return false;
+            SvGame.Instance?.OnParry(this, source, special: true);
+            return true;
+        }
+
         public bool TryParry()
         {
             if (Dead || ParryCooldownLeft > 0f) return false;

@@ -467,7 +467,8 @@ namespace ParryRL.Survivor
             Hud.Flash(SvEnemy.SahyungColors(keeper.Kind).light, 0.3f, 0.4f);
         }
 
-        public void OnParry(SvPlayer player, SvEnemy elite)
+        /// <param name="special">특기(돌진 · 내리찍기 등)를 받아쳤다: 피해 막고 반격까지만 — 특기는 이어지고, 보스 그로기는 앞발에만 (2026-12-08 사용자 결정).</param>
+        public void OnParry(SvPlayer player, SvEnemy elite, bool special = false)
         {
             player.OnParrySuccess();
             Ultimate.AddParry();
@@ -480,7 +481,7 @@ namespace ParryRL.Survivor
             SvView.Instance?.Punch(0.07f, 0.3f);
             Hud.Flash(new Color(0.75f, 1f, 1f), 0.35f, 0.25f);
             Sfx.Play(SfxId.Parry);
-            if (elite != null && elite.IsBoss && elite.TryGetComponent(out SvBoss boss)) boss.OnParried();
+            if (!special && elite != null && elite.IsBoss && elite.TryGetComponent(out SvBoss boss)) boss.OnParried();
         }
 
         /// <summary>퇴마사가 맞았다: 맞은 걸 바로 알게 화면 테두리·체력 바·흔들림 (히트스탑은 쓰지 않는다 — 4장).</summary>

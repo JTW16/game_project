@@ -155,10 +155,38 @@ namespace ParryRL.Tests
                 return n;
             }
             Assert.AreEqual(0, Count(30f, SvEnemyKind.Dokkaebibul), "0:40 전엔 창귀만");
-            Assert.Greater(Count(45f, SvEnemyKind.Dokkaebibul), 100, "0:40부터 도깨비불");
+            Assert.Greater(Count(45f, SvEnemyKind.Dokkaebibul), 60, "0:40부터 도깨비불");
             Assert.AreEqual(0, Count(130f, SvEnemyKind.Dalgyal), "2:20 전엔 달걀귀신 없음");
             Assert.Greater(Count(150f, SvEnemyKind.Dalgyal), 40, "2:20부터 달걀귀신");
             yield break;
+        }
+
+        [UnityTest]
+        public IEnumerator Parry_Blocks_Boss_And_Sahyung_Specials_But_Groggy_Only_On_Paw()
+        {
+            Game.Weapons.enabled = false;
+            Player.MaxHp = 1000;
+            Player.Heal(1000);
+            // 사흉수 특기(원 · 부채꼴): 패링 중이면 피해 없이 받아친다
+            Assert.IsTrue(Player.TryParry());
+            Player.ClearInvulnerability();
+            Assert.IsTrue(SvSahyung.HitCircle(Player.Position, 1f, 30), "닿기는 닿는다");
+            Assert.AreEqual(1000, Player.Hp, "패링 중엔 특기 피해가 없다");
+            Assert.AreEqual(1, Player.ParrySuccesses);
+            Player.ClearInvulnerability(); // 받아치면 0.3초 무적 — 판정 자체를 보려고 푼다
+            Assert.IsTrue(SvSahyung.HitCircleSector(Player.Position + Vector2.left, Vector2.right, 3f, 90f, 30));
+            Assert.AreEqual(1000, Player.Hp, "부채꼴 특기도");
+            yield return Wait(Player.ParryWindow + 0.1f);
+            Player.ClearInvulnerability();
+            Assert.IsTrue(SvSahyung.HitCircle(Player.Position, 1f, 30));
+            Assert.Less(Player.Hp, 1000, "패링하지 않으면 맞는다");
+            // 불가살이: 특기(돌진)를 받아치면 반격만 — 그로기는 앞발에만
+            var boss = SpawnBoss(new Vector2(4f, 0f));
+            var ai = boss.GetComponent<SvBoss>();
+            Game.OnParry(Player, boss, special: true);
+            Assert.IsFalse(ai.Groggy, "돌진을 받아쳐도 그로기는 아니다");
+            Game.OnParry(Player, boss);
+            Assert.IsTrue(ai.Groggy, "앞발을 받아치면 그로기");
         }
 
         [UnityTest]

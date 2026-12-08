@@ -227,12 +227,13 @@ namespace ParryRL.Survivor
             while (Time.time < end) yield return null;
         }
 
-        private static bool HitCircle(Vector2 at, float r, int dmg)
+        /// <summary>특기 원 판정 — 닿았으면 true (패링으로 받아쳐도 닿은 것으로 친다, 그때 피해는 없다).</summary>
+        public static bool HitCircle(Vector2 at, float r, int dmg, SvEnemy source = null)
         {
             var p = P;
             if (p == null || p.Dead || p.Invulnerable) return false;
             if ((p.Position - at).magnitude > r + p.HurtRadius) return false;
-            p.TakeDamage(dmg);
+            if (!p.TryParrySpecial(source)) p.TakeDamage(dmg);
             return true;
         }
 
@@ -268,7 +269,7 @@ namespace ParryRL.Survivor
                 while (Time.time - r0 < run && (_e.Position - start).magnitude < len && SvBounds.Inside(_e.Position + _dir, 1f))
                 {
                     _e.ForcedVelocity = _dir * speed;
-                    if (!hit) hit = HitCircle(_e.Position + _dir * 0.6f, _e.Radius * 0.9f, 28);
+                    if (!hit) hit = HitCircle(_e.Position + _dir * 0.6f, _e.Radius * 0.9f, 28, _e);
                     SvSahyungVfx.Charging(_e, _dir, Time.deltaTime);
                     yield return null;
                 }
@@ -303,7 +304,7 @@ namespace ParryRL.Survivor
                 }
                 _warn.Hide(true);
                 SetClip("tail", 1);
-                HitCircle(at, r, 26);
+                HitCircle(at, r, 26, _e);
                 SvSahyungVfx.TailSlam(_e, at, r);
                 Sfx.Play(SfxId.BossSlam, 0.8f);
                 yield return Wait(0.18f);
@@ -337,7 +338,7 @@ namespace ParryRL.Survivor
             }
             _warn.Hide(true);
             SetClip("vortex", 1);
-            HitCircle(_e.Position, r, 32);
+            HitCircle(_e.Position, r, 32, _e);
             SvSahyungVfx.VortexBurst(_e, r);
             Sfx.Play(SfxId.BossSlam, 0.9f);
             yield return Wait(0.8f);
@@ -415,7 +416,7 @@ namespace ParryRL.Survivor
             _e.Invulnerable = false;
             _warn.Hide(true);
             SetClip("dive", 3);
-            HitCircle(at, r, 34);
+            HitCircle(at, r, 34, _e);
             SvSahyungVfx.DiveImpact(_e, at, r);
             Sfx.Play(SfxId.BossLand, 0.9f);
             yield return Wait(0.8f);
@@ -493,18 +494,18 @@ namespace ParryRL.Survivor
             }
             _warn.Hide(true);
             SetClip("devour", 1);
-            if (HitCircleSector(_e.Position, _dir, r, ang, 40)) { }
+            if (HitCircleSector(_e.Position, _dir, r, ang, 40, _e)) { }
             SvSahyungVfx.Chomp(_e, _dir, r, ang);
             Sfx.Play(SfxId.BossSlam, 1f);
             yield return Wait(0.8f);
         }
 
-        private static bool HitCircleSector(Vector2 from, Vector2 dir, float r, float ang, int dmg)
+        public static bool HitCircleSector(Vector2 from, Vector2 dir, float r, float ang, int dmg, SvEnemy source = null)
         {
             var p = P;
             if (p == null || p.Dead || p.Invulnerable) return false;
             if (!SvGeom.CircleHitsSector(p.Position, p.HurtRadius, from, dir, r, ang)) return false;
-            p.TakeDamage(dmg);
+            if (!p.TryParrySpecial(source)) p.TakeDamage(dmg);
             return true;
         }
 
