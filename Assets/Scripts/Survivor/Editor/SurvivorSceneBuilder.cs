@@ -580,6 +580,46 @@ namespace ParryRL.EditorTools
         /// 아키텍처 설정 형식(UnityEditor.OSXStandalone)은 그 모듈에만 있어서, 모듈이 없는 PC에서도 컴파일되게 리플렉션으로 정한다.
         /// </summary>
         [MenuItem("Tools/ParryRL/뱀서 시험판 빌드 (macOS)")]
+        /// <summary>
+        /// 실행 파일 이름이 제품 이름(한글 "귀문")이면 앱 서명이 깨져("a sealed resource is missing or invalid")
+        /// 다른 맥에서 "열 수 있는 권한이 없습니다"로 막힌다 (2026-12-08). 영어 이름으로 바꾸고 맥이면 ad-hoc으로 다시 서명한다.
+        /// 창 제목 · 메뉴 이름(CFBundleName)은 그대로 둔다.
+        /// </summary>
+        public static void FixMacBundle(string app, string exeName = "GwimunSurvivor")
+        {
+            string plist = Path.Combine(app, "Contents/Info.plist");
+            string text = File.ReadAllText(plist);
+            var m = System.Text.RegularExpressions.Regex.Match(text, @"<key>CFBundleExecutable</key>\s*<string>([^<]*)</string>");
+            if (!m.Success) { Debug.LogWarning("[SurvivorSceneBuilder] Info.plist에 CFBundleExecutable이 없음 — 이름 바꾸기 건너뜀"); return; }
+            string old = m.Groups[1].Value;
+            if (old != exeName)
+            {
+                string dir = Path.Combine(app, "Contents/MacOS");
+                string to = Path.Combine(dir, exeName);
+                if (File.Exists(to)) File.Delete(to);
+                File.Move(Path.Combine(dir, old), to);
+                text = text.Substring(0, m.Groups[1].Index) + exeName + text.Substring(m.Groups[1].Index + m.Groups[1].Length);
+                File.WriteAllText(plist, text);
+                Debug.Log($"[SurvivorSceneBuilder] 실행 파일 이름 {old} → {exeName}");
+            }
+            if (Application.platform != RuntimePlatform.OSXEditor) { Debug.LogWarning("[SurvivorSceneBuilder] 맥이 아니라 다시 서명하지 못함 — 맥에서 codesign --force --deep -s - 필요"); return; }
+            int Run(string file, string args)
+            {
+                var psi = new System.Diagnostics.ProcessStartInfo(file, args) { UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true };
+                using var proc = System.Diagnostics.Process.Start(psi);
+                string err = proc.StandardError.ReadToEnd() + proc.StandardOutput.ReadToEnd();
+                proc.WaitForExit();
+                if (proc.ExitCode != 0) Debug.LogWarning($"[SurvivorSceneBuilder] {file} {args}: {err}");
+                return proc.ExitCode;
+            }
+            string q = "\"" + Path.GetFullPath(app) + "\"";
+            Run("/usr/bin/xattr", "-cr " + q);
+            Run("/usr/bin/codesign", "--force --deep -s - " + q);
+            bool ok = Run("/usr/bin/codesign", "-v --deep --strict " + q) == 0;
+            Debug.Log($"[SurvivorSceneBuilder] macOS 서명 확인: {(ok ? "정상" : "실패")}");
+            if (!ok && Application.isBatchMode) EditorApplication.Exit(1);
+        }
+
         public static void BuildMac()
         {
             if (!File.Exists(ScenePath)) Build();
@@ -599,6 +639,7 @@ namespace ParryRL.EditorTools
             var report = BuildPipeline.BuildPlayer(new[] { ScenePath }, "Builds/SurvivorMac/GwimunSurvivor.app",
                 BuildTarget.StandaloneOSX, BuildOptions.None);
             Debug.Log($"[SurvivorSceneBuilder] macOS 빌드 결과: {report.summary.result}, {report.summary.totalSize / (1024 * 1024)}MB");
+            if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded) FixMacBundle("Builds/SurvivorMac/GwimunSurvivor.app");
             if (Application.isBatchMode && report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) EditorApplication.Exit(1);
         }
     }
