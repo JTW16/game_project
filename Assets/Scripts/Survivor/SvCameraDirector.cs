@@ -263,38 +263,11 @@ namespace ParryRL.Survivor
             KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6,
             KeyCode.Alpha7, KeyCode.Alpha8, KeyCode.Alpha9, KeyCode.Alpha0, KeyCode.Minus,
         };
-        private static readonly string[] KeyNames = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-" };
-
-        private Text _list;
-        private CanvasGroup _listGroup;
-        private float _listUntil;
-        private bool _listPinned;
-
         public static SvCameraDirector Create()
         {
             StopAll();
-            var go = new GameObject("CameraDirector", typeof(Canvas), typeof(CanvasScaler));
-            var canvas = go.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 400;
-            var scaler = go.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
-            var d = go.AddComponent<SvCameraDirector>();
-            var root = (RectTransform)go.transform;
-            var bg = UiKit.Image("DevShots", root, new Color(0f, 0f, 0f, 0.72f));
-            bg.raycastTarget = false;
-            UiKit.Place(bg.rectTransform, new Vector2(1f, 0.5f), new Vector2(-24f, 0f), new Vector2(470f, 560f));
-            bg.rectTransform.pivot = new Vector2(1f, 0.5f);
-            d._listGroup = bg.gameObject.AddComponent<CanvasGroup>();
-            d._listGroup.alpha = 0f;
-            d._listGroup.blocksRaycasts = false;
-            d._list = UiKit.Text("List", bg.rectTransform, 21, TextAnchor.UpperLeft, outline: false);
-            d._list.supportRichText = true;
-            UiKit.Stretch(d._list.rectTransform, 18f);
-            SvFonts.Apply(d._list);
-            return d;
+            // 개발용 목록 창은 뺐다 (2026-12-08 사용자 "카메라 연출 개발용 창 지워") — 숫자키 틀어 보기만 남김
+            return new GameObject("CameraDirector").AddComponent<SvCameraDirector>();
         }
 
         private void Awake() => Instance = this;
@@ -308,8 +281,7 @@ namespace ParryRL.Survivor
         private void Update()
         {
             var game = SvGame.Instance;
-            if (game == null || game.OnTitle) { _listGroup.alpha = 0f; return; }
-            if (Input.GetKeyDown(KeyCode.BackQuote)) { _listPinned = !_listPinned; Refresh(); }
+            if (game == null || game.OnTitle || game.Paused) return;
             bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
             for (int i = 0; i < Keys.Length; i++)
             {
@@ -318,12 +290,7 @@ namespace ParryRL.Survivor
                 if (game.Hud != null && game.Hud.CardsShown) continue;
                 if (shift) On[i] = !On[i];
                 else Preview((SvShot)i);
-                _listUntil = Time.unscaledTime + 3f;
-                Refresh();
             }
-            float goal = _listPinned || Time.unscaledTime < _listUntil || game.Paused ? 1f : 0f;
-            _listGroup.alpha = Mathf.MoveTowards(_listGroup.alpha, goal, Time.unscaledDeltaTime * 6f);
-            if (goal > 0f && Time.frameCount % 10 == 0) Refresh();
         }
 
         /// <summary>틀어 보기: 실제 상황이 없어도 그 연출을 카메라만 돌려 본다.</summary>
@@ -373,24 +340,6 @@ namespace ParryRL.Survivor
                 if (d < bd) { bd = d; best = e.Position; t = e.transform; }
             }
             return best;
-        }
-
-        private readonly StringBuilder _sb = new StringBuilder();
-
-        private void Refresh()
-        {
-            _sb.Clear();
-            _sb.Append("<b>카메라 연출 (개발용)</b>\n<size=16><color=#b8ad98>숫자 = 틀어 보기 · Shift+숫자 = 끄고 켜기 · ` = 늘 보기</color></size>\n\n");
-            for (int i = 0; i < Names.Length; i++)
-            {
-                bool playing = Playing((SvShot)i);
-                _sb.Append(On[i] ? "<color=#9fe8c8>●</color> " : "<color=#6b6358>○</color> ");
-                _sb.Append("<color=#ffd77a>").Append(KeyNames[i]).Append("</color>  ");
-                _sb.Append(On[i] ? (playing ? "<color=#ffffff><b>" : "<color=#e8e2d6>") : "<color=#7d7569>");
-                _sb.Append(Names[i]);
-                _sb.Append(On[i] && playing ? "</b></color>\n" : "</color>\n");
-            }
-            _list.text = _sb.ToString();
         }
     }
 }
