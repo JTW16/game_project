@@ -614,3 +614,6 @@ No ground cast shadows, no mist, no atmospheric gradient, no horizon, no additio
 | ArtSource/v2/fx/mob_death.png | 성공 | 1 | 몹 쓰러질 때 먹 · 부적 종이 · 연기 조각 8 (옛 "적 소멸 이펙트 뽑기 실패" 대신) |
 | ArtSource/v2/store/key_art.png | 성공 | 1 | 스팀 상점 키 아트 — docs/store/에 캡슐 크기로 잘라 둠 |
 | ArtSource/v2/store/loading.png | 성공 | 1 | 불러오는 화면 그림 (아직 게임에 불러오는 화면이 없어 docs/store/에만) |
+
+| `fx15/smoke_flip.png` | 성공 | 0 | 먹 연기 플립북 4×2, 2026-12-15 Claude가 Codex로 |
+| `fx15/blast_flip.png` | 성공 | 0 | 폭발 플립북 4×2, 2026-12-15 Claude가 Codex로 |

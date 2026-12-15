@@ -173,7 +173,16 @@ namespace ParryRL.Survivor
                 }
                 SvVfx.Burst(SvP.Ember, q, 70, 9f, 10f, 0.28f, 1.4f, light);
                 SvVfx.Burst(SvP.Ink, q, 20, 10f, 7f, 0.6f, 0.8f, ink);
-                SvVfx.Burst(SvP.Smoke, SvVfx.P(at, 0.3f), 8, 7f, 0.8f, 1.6f, 1f, new Color(ink.r, ink.g, ink.b, 0.3f)); // 몸을 가리지 않게 낮고 옅게
+                // 폭발 플립북: 몸 가운데 큰 한 방 + 둘레에 늦게 터지는 작은 것들
+                SvVfx.Emit(SvP.Blast, q, Vector3.zero, 6f, 0.6f, Hdr(light, 1.2f));
+                SvVfx.Emit(SvP.Blast, q, Vector3.zero, 3.2f, 0.45f, Hdr(Color.Lerp(light, Color.white, 0.4f), 1.1f));
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector2 o = at + SvGeom.FromAngle(i * 90f + 45f + Random.Range(-20f, 20f)) * Random.Range(2.6f, 3.4f);
+                    SvVfx.After(0.08f + 0.06f * i, () => SvVfx.Emit(SvP.Blast, SvVfx.P(o, Random.Range(0.4f, 1f)), Vector3.zero, Random.Range(2f, 2.6f), 0.45f, Hdr(light, 1f)));
+                }
+                // 먹 연기 플립북: 발밑에서 바깥으로 말려 나간다 (몸을 가리지 않게 둘레에서 시작)
+                PuffRing(at, 14, 2.2f, 6f, 3.2f, 1.5f, Smoky(ink, 0.6f));
                 Signature(e, at, q, core, edge, light, ink);
             });
 
@@ -186,6 +195,20 @@ namespace ParryRL.Survivor
                 if (Random.value < 0.7f) SvVfx.Emit(SvP.Ember, p0, SvView.Up * Random.Range(1.5f, 3.5f), Random.Range(0.14f, 0.26f), Random.Range(0.8f, 1.3f), light);
                 else SvVfx.Emit(SvP.Wisp, p0, SvView.Up * Random.Range(1f, 2f), Random.Range(0.4f, 0.7f), Random.Range(0.8f, 1.2f), Color.Lerp(light, Color.white, 0.4f));
             }, Hit + 0.2f);
+        }
+
+        /// <summary>어두운 바닥에서도 읽히는 연기 빛: 짐승 먹빛을 잿빛 쪽으로 밝힌다.</summary>
+        private static Color Smoky(Color ink, float a) { var c = Color.Lerp(ink, new Color(0.62f, 0.58f, 0.54f), 0.7f); c.a = a; return c; }
+
+        /// <summary>발밑 둘레에서 바깥으로 말려 나가는 먹 연기 (플립북).</summary>
+        private static void PuffRing(Vector2 at, int n, float r, float speed, float size, float life, Color c)
+        {
+            for (int i = 0; i < n; i++)
+            {
+                Vector2 d = SvGeom.FromAngle(i * 360f / n + Random.Range(-12f, 12f));
+                SvVfx.Emit(SvP.Puff, SvVfx.P(at + new Vector2(d.x, d.y * 0.6f) * r, Random.Range(0.2f, 0.6f)), Flat(d * speed * Random.Range(0.7f, 1.1f)) + SvView.Up * Random.Range(0.3f, 1f),
+                    size * Random.Range(0.8f, 1.2f), life * Random.Range(0.85f, 1.15f), c);
+            }
         }
 
         /// <summary>등장 터짐의 짐승별 몫: 도올 = 흙벽 · 바위 · 궁기 = 벼락 · 바람 · 깃털 · 혼돈 = 먹 회오리 · 도철 = 뼛조각 · 토해 낸 넋.</summary>
@@ -259,6 +282,7 @@ namespace ParryRL.Survivor
             SvVfx.Dim(at, 0.42f, 1.8f);
             SvVfx.Light(at, 6.5f, Hdr(Color.Lerp(Color.white, light, 0.35f), 2.6f), 0.6f);
             Shock(q, 6.5f, 1.5f, 0.6f);
+            SvVfx.Emit(SvP.Blast, q, Vector3.zero, 4.6f, 0.55f, Hdr(Color.Lerp(light, Color.white, 0.25f), 1.15f));
             SvVfx.Burst(SvP.Spark, q, 34, 15f, 4f, 0.32f, 0.45f, light);
             SvVfx.Burst(SvP.Ink, q, 26, 9f, 5f, 0.6f, 0.75f, ink, dir, 220f);
             // 빛살: 몸이 금 가며 안에서 빛이 새어 나온다
@@ -276,6 +300,7 @@ namespace ParryRL.Survivor
                 SvVfx.Erupt(at, new Vector2(1.2f, 3f), new Vector2(2.6f, 15f), 1.2f, core, edge, p => { p.Pop = 1.6f; p.Cut1 = 1.03f; }, SvOrder.Overhead - 10);
                 SvVfx.Erupt(at, new Vector2(0.4f, 3f), new Vector2(0.9f, 16f), 0.9f, Hdr(Color.white, 1.8f), core, p => { p.Pop = 2f; p.Cut1 = 1.02f; }, SvOrder.Overhead - 9);
                 SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.15f), 28, 8f, 0.6f, 1.1f, 1f, Dust);
+                PuffRing(at, 12, 1.8f, 5f, 2.8f, 1.4f, Smoky(ink, 0.55f));
                 SvVfx.Burst(SvP.Stone, SvVfx.P(at, 0.4f), 16, 7f, 8f, 0.45f, 1.1f, Color.white);
                 SvVfx.Burst(SvP.Paper, SvVfx.P(at, h * 0.6f), 18, 6f, 7f, 0.4f, 2f, Color.white);
                 for (int i = 0; i < 4; i++) SvVfx.Crack(at + SvGeom.FromAngle(i * 90f + 15f) * 1.8f, i * 90f, 3f, 2.2f, Hdr(light, 1.1f, 0.8f), edge);
