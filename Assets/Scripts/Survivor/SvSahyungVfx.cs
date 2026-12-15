@@ -78,6 +78,27 @@ namespace ParryRL.Survivor
             SvVfx.Shape(3, SvVfx.P(mid, 0.8f), SvView.Rotation, Vector2.one * 1.4f, Vector2.one * 6f, 0.18f, Hdr(Color.white, 2.2f, 0f), edge, SvOrder.Overhead + 9, p => { p.Cut1 = 0.75f; p.Ink = 0f; });
             switch (e.Kind)
             {
+                case SvEnemyKind.Doool:
+                {
+                    // 가안: 아래 간격·폭·수명·세기는 엄니 두 개가 부채꼴 빛에 묻히지 않도록 조절한다.
+                    Vector2 side = new(-dir.y, dir.x);
+                    Color bone = Color.Lerp(Light(e), Color.white, 0.45f);
+                    Color tusk = Hdr(bone, 1.55f), earth = Hdr(Light(e), 1.45f), rockEdge = Hdr(Dark(e), 1.25f);
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        Vector2 root = from + side * (s * r * 0.24f);
+                        Vector2 tip = root + dir * r * 0.9f;
+                        SvVfx.Shape(5, SvVfx.P(root + dir * r * 0.55f, 0.9f), SvView.Rotation * Quaternion.Euler(0f, 0f, ang - s * 16f),
+                            new Vector2(r * 1.05f, s * r * 0.4f), new Vector2(r * 1.55f, s * r * 0.62f), 0.3f, tusk, rockEdge, SvOrder.Overhead + 10,
+                            p => { p.Ink = 1f; p.Reveal0 = 0.1f; p.Reveal1 = 2.2f; p.Cut0 = -0.05f; p.Cut1 = 0.65f; p.Pop = 0.6f; });
+                        SvSkillVfx.BrushLine(root + dir * r * 0.55f, ang, new Vector2(r, 0.65f), new Vector2(r * 1.1f, 0.5f), 1.6f, InkOf(e), InkOf(e),
+                            p => { p.Ink = 1f; p.Pop = 0f; p.Cut1 = 0.65f; p.FadeFrom = 0.3f; });
+                        SvVfx.Erupt(tip, new Vector2(0.45f, 0.5f), new Vector2(0.9f, 1.9f), 0.36f, earth, rockEdge,
+                            p => { p.Ink = 1f; p.Cut0 = -0.08f; p.Cut1 = 0.7f; p.Pop = 1f; }, SvOrder.Overhead + 6);
+                        SvVfx.Burst(SvP.Stone, SvVfx.P(tip, 0.3f), 7, 6f, 6f, 0.42f, 0.65f, bone, dir + side * (s * 0.5f), 65f);
+                    }
+                    break;
+                }
                 case SvEnemyKind.Gunggi:
                     // 세 갈래 발톱이 두 번 엇갈린다
                     for (int i = 0; i < 2; i++) { int k = i; SvVfx.Claws(q, face < 0f ? 180f - (k == 0 ? -10f : 60f) : (k == 0 ? -10f : 60f), new Vector2(r * 1.6f, r * 0.8f * face), 0.42f, core, edge, SvOrder.Overhead + 7, p => { p.Delay = 0.07f * k; p.Cut0 = -0.05f; p.Cut1 = 0.95f; p.Ink = 1f; p.Pop = 1.25f; p.Reveal0 = -0.1f; p.Reveal1 = 3f; }); }
@@ -224,16 +245,33 @@ namespace ParryRL.Survivor
             switch (e.Kind)
             {
                 case SvEnemyKind.Doool:
-                    for (int i = 0; i < 12; i++)
+                {
+                    // 가안: 아래 반경·시차·높이·색 혼합은 몸 중앙을 비우고 바깥 암반이 먼저 읽히도록 조절한다.
+                    const int Rocks = 10;
+                    const float Radius = 2.8f, Step = 0.035f, ScarLife = 1.3f; // 균열이 근접 공격까지 번개처럼 남아 가려서 짧게 (Claude 손질)
+                    Color bone = Color.Lerp(light, Color.white, 0.35f);
+                    Color earth = Hdr(bone, 1.55f), rim = Hdr(light, 1.4f), rockEdge = Hdr(Dark(e), 1.3f);
+                    Color sand = Color.Lerp(light, Color.white, 0.4f); sand.a = 0.62f;
+                    for (int i = 0; i < Rocks; i++)
                     {
-                        float d = 0.02f * i;
-                        SvVfx.Erupt(at + SvGeom.FromAngle(i * 30f + Random.Range(-8f, 8f)) * Random.Range(2.4f, 3.2f), new Vector2(0.9f, 0.5f), new Vector2(2f, 2.6f), 0.7f,
-                            new Color(0.78f, 0.66f, 0.5f, 0.9f), new Color(0.32f, 0.24f, 0.16f, 0.9f), p => { p.Delay = d; p.Ink = 1f; p.Pop = 0.8f; });
+                        float a = i * 360f / Rocks + Random.Range(-6f, 6f), delay = Step * i;
+                        Vector2 d = SvGeom.FromAngle(a), rock = at + d * (Radius + (i % 2) * 0.7f);
+                        float height = Random.Range(3.2f, 4.6f);
+                        SvVfx.Crack(at + d * Radius * 0.85f, a, 3.6f, ScarLife, Hdr(light, 1.1f, 0.85f), rockEdge,
+                            p => { p.Delay = delay; p.Ink = 1f; p.Pop = 0.4f; p.Cut1 = 0.24f; p.FadeFrom = 0.25f; });
+                        SvVfx.Erupt(rock, new Vector2(0.8f, 0.8f), new Vector2(1.6f, height), 0.72f, earth, rockEdge,
+                            p => { p.Delay = delay; p.Ink = 1f; p.Pop = 1.3f; p.Cut0 = -0.08f; p.Cut1 = 0.7f; p.Vel = Flat(d * 3.2f); }, SvOrder.Actor - 1);
+                        SvVfx.After(delay, () =>
+                        {
+                            SvVfx.Burst(SvP.Stone, SvVfx.P(rock, 0.35f), 5, 7f, 9f, 0.55f, 1f, bone, d, 65f);
+                            SvVfx.Emit(SvP.Puff, SvVfx.P(rock, 0.2f), Flat(d * 5f), 2.3f, 0.85f, sand);
+                        });
                     }
-                    for (int i = 0; i < 4; i++) SvVfx.Crack(at + SvGeom.FromAngle(i * 90f + 40f) * 3.4f, i * 90f, 3.4f, 2.4f, Hdr(light, 1.1f, 0.8f), edge);
-                    SvVfx.Burst(SvP.Stone, q, 34, 11f, 12f, 0.6f, 1.3f, Color.white);
-                    SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.5f), 20, 6f, 2.5f, 1.6f, 1.3f, Dust);
+                    SvVfx.Ring(at, Radius * 0.9f, Radius * 2.2f, 0.55f, earth, rim,
+                        p => { p.Ink = 1f; p.Cut0 = 0.4f; p.Cut1 = 0.65f; p.Grain = new Vector2(30f, 3f); p.Pop = 0.6f; });
+                    SvVfx.Burst(SvP.Stone, SvVfx.P(at, 0.25f), 18, 9f, 10f, 0.55f, 1f, bone);
                     break;
+                }
                 case SvEnemyKind.Hondon:
                     for (int i = 0; i < 12; i++)
                     {
@@ -327,122 +365,230 @@ namespace ParryRL.Survivor
 
         // ---------- 도올 ----------
 
+        /// <summary>가안: 엄니·황토·먹의 대비로 돌진 방향을 읽히게 한다. 아래 수치와 색 혼합 비율은 조절용이다.</summary>
         public static void ChargeAim(SvEnemy e, Vector2 dir, int k)
         {
             if (!SvVfx.Ready) return;
-            var head = Head(e, 0.9f);
-            SvVfx.Burst(SvP.Spark, head, 10 + 4 * k, 7f, 3f, 0.34f, 0.3f, Color.Lerp(Light(e), Color.white, 0.5f));
-            SvVfx.Burst(SvP.Smoke, head, 4, 2f, 1f, 0.8f, 0.6f, new Color(0.9f, 0.86f, 0.8f, 0.6f), dir, 60f);
-            Shock(head, 2.2f, 0.8f, 0.3f);
+            Vector2 side = new(-dir.y, dir.x);
+            Vector3 head = Part(e, "head");
+            Color bone = Color.Lerp(Light(e), Color.white, 0.4f), rim = Hdr(bone, 1.5f);
+            Color sand = bone; sand.a = 0.55f;
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector3 tusk = head + Flat(side * (s * 0.5f));
+                SvVfx.Shape(0, tusk, SvView.Rotation * Quaternion.Euler(0f, 0f, SvGeom.AngleOf(dir)),
+                    new Vector2(0.9f, 0.16f), new Vector2(1.5f, 0.28f), 0.24f, rim, Hdr(Dark(e), 1.25f), SvOrder.Overhead + 7,
+                    p => { p.Ink = 1f; p.Cut1 = 0.65f; p.Pop = 0f; });
+                SvVfx.Burst(SvP.Stone, SvVfx.P(e.Position + side * s, 0.1f), 4 + Mathf.Clamp(k, 0, 2), 3f, 3.5f, 0.34f, 0.55f, bone, -dir, 80f);
+            }
+            SvVfx.Burst(SvP.Dust, SvVfx.P(e.Position, 0.05f), 8, 3f, 0.3f, 0.9f, 0.4f, sand, -dir, 100f);
+            Shock(head, 1.8f, 0.35f, 0.18f);
         }
 
+        /// <summary>가안: 발 구르기가 후반에 거세져 출발 시점을 읽히게 한다. 아래 수치와 색 혼합 비율은 조절용이다.</summary>
         public static void ChargeWindup(SvEnemy e, Vector2 dir, float t, float dt)
         {
-            if (!SvVfx.Ready) return;
-            if (Random.value < dt * (30f + 30f * t))
+            if (!SvVfx.Ready || dt <= 0f) return;
+            const float ScrapeRate0 = 14f, ScrapeRateGain = 42f, BreathRate = 10f;
+            float build = Mathf.Clamp01(t); build *= build;
+            Vector2 side = new(-dir.y, dir.x);
+            Color bone = Color.Lerp(Light(e), Color.white, 0.4f), sand = bone; sand.a = 0.6f;
+            int n = Mathf.FloorToInt(dt * (ScrapeRate0 + ScrapeRateGain * build) + Random.value);
+            // 한 사건에 두 입자만 써서 낮은 프레임에서도 준비 동작의 양과 비용을 일정하게 한다.
+            for (int i = 0; i < n; i++)
             {
-                // 앞발로 긁어 뒤로 튀는 흙과 돌
-                Vector2 p0 = e.Position + dir * 0.6f + new Vector2(-dir.y, dir.x) * Random.Range(-0.9f, 0.9f);
-                SvVfx.Emit(SvP.Dust, SvVfx.P(p0, 0.05f), Flat(-dir * Random.Range(3f, 7f)) + SvView.Up * 0.6f, Random.Range(0.9f, 1.5f), 0.5f, Dust);
-                SvVfx.Emit(SvP.Stone, SvVfx.P(p0, 0.1f), Flat(-dir * Random.Range(3f, 6f)) + SvView.Up * Random.Range(2f, 5f), 0.3f, 0.8f, Color.white);
+                float s = Random.value < 0.5f ? -1f : 1f;
+                Vector2 foot = e.Position + dir * 0.65f + side * (s * Random.Range(0.65f, 1f));
+                SvVfx.Emit(SvP.Dust, SvVfx.P(foot, 0.06f), Flat(-dir * (2f + 4f * build) + side * s) + SvView.Up * 0.4f,
+                    0.8f + 0.5f * build, 0.4f, sand);
+                SvVfx.Emit(SvP.Stone, SvVfx.P(foot, 0.1f), Flat(-dir * Random.Range(2f, 4f)) + SvView.Up * (2f + 3f * build),
+                    Random.Range(0.26f, 0.44f), 0.55f, bone);
             }
-            if (Random.value < dt * 50f * t) SvVfx.Emit(SvP.Ember, SvVfx.P(e.Position + Random.insideUnitCircle * 1.5f, Random.Range(0.2f, 2f)), SvView.Up * 2f, 0.2f, 0.5f, Light(e));
-            if (Random.value < dt * 18f) SvVfx.Emit(SvP.Smoke, Head(e, 0.95f), Flat(dir * 1.8f) + SvView.Up * 0.4f, Random.Range(0.5f, 0.8f), 0.5f, new Color(0.9f, 0.86f, 0.8f, 0.55f));
+            int breaths = Mathf.FloorToInt(dt * BreathRate + Random.value);
+            for (int i = 0; i < breaths; i++)
+                SvVfx.Emit(SvP.Smoke, Part(e, "head") + Flat(dir * 0.4f), Flat(dir * 2f), 0.4f + 0.25f * build, 0.28f, sand);
         }
 
+        /// <summary>가안: 뒤로 터지는 발구름과 앞으로 파고드는 엄니를 분리한다. 아래 수치와 색 혼합 비율은 조절용이다.</summary>
         public static void ChargeStart(SvEnemy e, Vector2 dir)
         {
             if (!SvVfx.Ready) return;
-            SvSkillVfx.BrushRing(e.Position, 0.8f, 4.2f, 0.45f, Core(e), Edge(e), p => { p.Cut0 = 0.25f; p.Cut1 = 1.2f; p.Pop = 1.5f; p.Ink = 1f; });
-            SvVfx.Burst(SvP.Dust, SvVfx.P(e.Position, 0.05f), 22, 11f, 0.8f, 1.7f, 0.65f, Dust, -dir, 130f);
-            SvVfx.Burst(SvP.Stone, SvVfx.P(e.Position, 0.1f), 12, 6f, 8f, 0.42f, 1f, Color.white, -dir, 120f);
-            Shock(SvVfx.P(e.Position, 0.6f), 4f, 1f, 0.4f);
-            SvGame.Instance?.Shake(0.3f, 0.22f);
+            _chargeAcc = 0f;
+            Vector2 side = new(-dir.y, dir.x), at = e.Position;
+            Color bone = Color.Lerp(Light(e), Color.white, 0.35f), earth = Hdr(bone, 1.5f), edge = Hdr(Dark(e), 1.3f);
+            Color sand = bone; sand.a = 0.62f;
+            float ang = SvGeom.AngleOf(dir);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Vector2 foot = at + side * (s * 0.85f);
+                SvSkillVfx.BrushLine(foot - dir * 0.6f, ang, new Vector2(1.8f, 0.9f), new Vector2(2.6f, 0.7f), 1.8f, InkOf(e), InkOf(e),
+                    p => { p.Ink = 1f; p.Cut1 = 0.65f; p.Pop = 0f; p.FadeFrom = 0.3f; });
+                SvSkillVfx.BrushLine(foot - dir * 0.6f + side * (s * 0.3f), ang, new Vector2(1.8f, 0.55f), new Vector2(2.6f, 0.42f), 0.7f, earth, Hdr(Light(e), 1.1f),
+                    p => { p.Ink = 1f; p.Cut1 = 0.45f; p.Pop = 0f; p.FadeFrom = 0.5f; });
+                SvVfx.Erupt(foot + dir * 1.5f, new Vector2(0.65f, 0.6f), new Vector2(1.2f, 2.2f), 0.32f, earth, edge,
+                    p => { p.Ink = 1f; p.Cut0 = -0.08f; p.Cut1 = 0.65f; p.Pop = 1.2f; }, SvOrder.Overhead + 2);
+                SvVfx.Emit(SvP.Puff, SvVfx.P(foot - dir, 0.15f), Flat(-dir * 7f + side * (s * 2f)), 2.4f, 0.7f, sand);
+            }
+            SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.06f), 18, 10f, 0.6f, 1.2f, 0.5f, sand, -dir, 100f);
+            SvVfx.Burst(SvP.Stone, SvVfx.P(at, 0.15f), 14, 7f, 7f, 0.46f, 0.85f, bone, -dir, 110f);
+            Shock(SvVfx.P(at, 0.3f), 3.5f, 0.7f, 0.25f);
+            SvGame.Instance?.Shake(0.32f, 0.2f);
         }
 
         private static float _chargeAcc;
 
+        /// <summary>가안: 굵은 고랑과 옆으로 밀리는 토석으로 질량을 읽힌다. 아래 수치와 색 혼합 비율은 조절용이다.</summary>
         public static void Charging(SvEnemy e, Vector2 dir, float dt)
         {
-            if (!SvVfx.Ready) return;
+            if (!SvVfx.Ready || dt <= 0f) return;
+            const float ParticleRate = 140f, StrokeInterval = 0.1f, TuskSpacing = 0.9f;
             Vector2 side = new(-dir.y, dir.x);
-            int n = Mathf.Max(2, Mathf.RoundToInt(dt * 150f));
+            Color bone = Color.Lerp(Light(e), Color.white, 0.35f), earth = Hdr(bone, 1.55f), rim = Hdr(Light(e), 1.7f), ink = InkOf(e);
+            Color edge = Hdr(Dark(e), 1.3f), streakEdge = Hdr(Light(e), 1.1f), sand = bone; sand.a = 0.6f;
+            int n = Mathf.FloorToInt(dt * ParticleRate + Random.value);
             for (int i = 0; i < n; i++)
             {
                 float s = Random.value < 0.5f ? -1f : 1f;
-                Vector2 p0 = e.Position + side * (s * Random.Range(0.6f, 1.3f)) - dir * Random.Range(-0.4f, 1.2f);
-                SvVfx.Emit(SvP.Ember, SvVfx.P(p0, Random.Range(0.1f, 1.2f)), Flat(side * (s * Random.Range(1f, 4f)) - dir * 2f) + SvView.Up * Random.Range(1f, 3f), Random.Range(0.16f, 0.3f), Random.Range(0.5f, 0.9f), Light(e));
-                if (i % 2 == 0) SvVfx.Emit(SvP.Dust, SvVfx.P(p0, 0.05f), Flat(side * (s * 4f) - dir * 2f), Random.Range(1f, 1.6f), 0.5f, Dust);
-                if (i % 3 == 0) SvVfx.Emit(SvP.Stone, SvVfx.P(p0, 0.1f), Flat(side * (s * Random.Range(2f, 5f))) + SvView.Up * Random.Range(3f, 6f), Random.Range(0.22f, 0.4f), 0.9f, Color.white);
+                Vector2 front = e.Position + dir * Random.Range(1.5f, 2.2f) + side * (s * Random.Range(0.85f, 1.35f));
+                Vector3 vel = Flat(side * (s * Random.Range(5f, 9f)) - dir * Random.Range(2f, 4f));
+                float pick = Random.value;
+                if (pick < 0.5f)
+                    SvVfx.Emit(SvP.Stone, SvVfx.P(front, 0.25f), vel + SvView.Up * Random.Range(4f, 8f), Random.Range(0.4f, 0.68f), 0.7f, bone);
+                else if (pick < 0.9f)
+                    SvVfx.Emit(SvP.Dust, SvVfx.P(front, 0.15f), vel, Random.Range(1f, 1.6f), 0.4f, sand);
+                else
+                    SvVfx.Emit(SvP.Brush, SvVfx.P(front, 0.4f), Flat(-dir * 12f + side * s), 0.32f, 0.18f, Hdr(Light(e), 1.25f, 0.7f));
             }
             _chargeAcc += dt;
-            if (_chargeAcc < 0.045f) return;
-            _chargeAcc = 0f;
+            if (_chargeAcc < StrokeInterval) return;
+            _chargeAcc %= StrokeInterval;
             float ang = SvGeom.AngleOf(dir);
-            // 엄니가 땅을 갈아엎은 두 줄 + 몸 앞의 바람 쐐기
+            // 중앙을 비우고 양옆에만 잔상을 두어 호랑이 실루엣과 경고선을 살린다.
             for (int s = -1; s <= 1; s += 2)
             {
-                Vector2 p0 = e.Position + side * (s * 0.8f) - dir * 0.5f;
-                SvSkillVfx.BrushLine(p0, ang, new Vector2(2.1f, 0.6f), new Vector2(2.2f, 0.45f), 0.7f, Core(e), Edge(e), p => { p.Cut1 = 1f; p.Ink = 1f; });
-                SvSkillVfx.BrushLine(p0, ang, new Vector2(2.1f, 0.6f), new Vector2(2.1f, 0.55f), 2.4f, InkOf(e), InkOf(e), p => { p.Cut0 = 0.12f; p.Cut1 = 0.5f; p.Ink = 0.5f; p.Delay = 0.05f; p.FadeFrom = 0.5f; p.Pop = 0f; });
+                Vector2 groove = e.Position + side * (s * TuskSpacing) - dir * 0.25f;
+                SvSkillVfx.BrushLine(groove, ang, new Vector2(2.8f, 0.85f), new Vector2(3f, 0.7f), 1.5f, ink, ink,
+                    p => { p.Cut0 = 0.08f; p.Cut1 = 0.65f; p.Ink = 1f; p.Pop = 0f; p.FadeFrom = 0.25f; });
+                Vector2 rimAt = groove + side * (s * 0.28f);
+                SvVfx.Shape(4, SvVfx.P(rimAt, 0.03f), Quaternion.Euler(0f, 0f, ang), new Vector2(3.2f, 0.6f), new Vector2(3.4f, 0.45f), 0.75f, rim, streakEdge, SvOrder.FlatFx + 21,
+                    p => { p.Cell = new Vector4(0.004f, 0.178f, 0.242f, 0.144f); p.Grain = new Vector2(9f, 5f); p.Cut0 = 0.02f; p.Cut1 = 0.45f; p.Ink = 1f; p.Pop = 0f; p.FadeFrom = 0.45f; });
+                Vector2 bow = e.Position + dir * 2f + side * (s * 0.95f);
+                SvVfx.Erupt(bow, new Vector2(0.9f, 1f), new Vector2(1.4f, 2.4f), 0.18f, earth, edge,
+                    p => { p.Ink = 1f; p.Cut0 = -0.08f; p.Cut1 = 0.6f; p.Pop = 1.2f; }, SvOrder.Overhead + 1);
+                SvVfx.Wind(SvVfx.P(e.Position - dir * 0.7f + side * (s * 1.65f), 0.85f), SvGeom.AngleOf(new Vector2(dir.x, dir.y * 0.77f)) - s * 8f,
+                    new Vector2(5.6f, 0.75f), 0.24f, earth, streakEdge, SvOrder.Overhead + 2, Flat(-dir * 10f),
+                    p => { p.Ink = 1f; p.Cut1 = 0.55f; p.Reveal1 = 2.2f; });
+                // 앞 먼지는 옆으로 밀고 뒤 먼지는 꼬리 뒤에 남겨 몸 중앙을 가리지 않는다.
+                SvVfx.Emit(SvP.Puff, SvVfx.P(bow + side * (s * 0.3f), 0.2f), Flat(side * (s * 6f) + dir * 3f), 2.1f, 0.4f, sand);
+                SvVfx.Emit(SvP.Puff, SvVfx.P(e.Position - dir * 1.8f + side * (s * 0.8f), 0.15f), Flat(-dir * 3f + side * (s * 2.5f)), 2.4f, 0.7f, sand);
             }
-            SvVfx.Wind(SvVfx.P(e.Position + dir * 1.2f + side * Random.Range(-1f, 1f), Random.Range(0.4f, 1.8f)), SvGeom.AngleOf(new Vector2(dir.x, dir.y * 0.77f)), new Vector2(4f, 0.6f), 0.24f, Core(e), Edge(e), SvOrder.Overhead + 2, Flat(dir * 10f), p => { p.Ink = 0.6f; });
-            SvGame.Instance?.Shake(0.1f, 0.08f);
+            SvGame.Instance?.Shake(0.09f, 0.08f);
         }
 
+        /// <summary>가안: 제동 때 앞으로 밀린 암반이 잠깐 남아 무게를 전달한다. 아래 수치와 색 혼합 비율은 조절용이다.</summary>
         public static void ChargeEnd(SvEnemy e, Vector2 dir)
         {
             if (!SvVfx.Ready) return;
-            Vector2 at = e.Position + dir * 1.2f;
-            SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.05f), 22, 10f, 0.8f, 1.8f, 0.7f, Dust, dir, 140f);
-            SvVfx.Burst(SvP.Stone, SvVfx.P(at, 0.1f), 16, 7f, 8f, 0.46f, 1.1f, Color.white, dir, 120f);
-            SvVfx.Burst(SvP.Ember, SvVfx.P(at, 0.3f), 20, 6f, 6f, 0.24f, 1f, Light(e), dir, 130f);
-            Shock(SvVfx.P(at), 3.4f, 0.9f, 0.4f);
+            Vector2 at = e.Position + dir * 1.5f, side = new(-dir.y, dir.x);
+            Color bone = Color.Lerp(Light(e), Color.white, 0.35f), earth = Hdr(bone, 1.55f), edge = Hdr(Dark(e), 1.3f);
+            Color sand = bone; sand.a = 0.6f;
+            for (int i = -2; i <= 2; i++)
+            {
+                Vector2 rock = at + side * (i * 0.65f) - dir * (Mathf.Abs(i) * 0.22f);
+                float height = i == 0 ? 2.5f : 1.9f;
+                SvVfx.Erupt(rock, new Vector2(0.6f, 0.6f), new Vector2(1.05f, height), 0.5f, earth, edge,
+                    p => { p.Cut0 = -0.08f; p.Cut1 = 0.65f; p.Ink = 1f; p.Pop = 0.8f; }, SvOrder.Overhead + 1);
+                SvVfx.Emit(SvP.Puff, SvVfx.P(rock, 0.15f), Flat(dir * 4f + side * i), 2f, 0.65f, sand);
+            }
+            SvVfx.Crack(at, SvGeom.AngleOf(dir), 3.5f, 2.4f, earth, edge, p => { p.Ink = 1f; p.Cut1 = 0.24f; p.FadeFrom = 0.5f; });
+            SvVfx.Burst(SvP.Stone, SvVfx.P(at, 0.15f), 18, 7f, 7f, 0.52f, 0.8f, bone, dir, 125f);
+            SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.1f), 18, 9f, 0.5f, 1.35f, 0.5f, sand, dir, 140f);
+            Shock(SvVfx.P(at, 0.2f), 3.2f, 0.7f, 0.3f);
             SvGame.Instance?.Shake(0.36f, 0.26f);
         }
 
-        /// <summary>꼬리 준비: 가시 꼬리 끝에 빛이 모이고, 겨눈 원 둘레에 흙먼지가 인다.</summary>
+        /// <summary>가안: 꼬리 가시에 모이는 흙과 위로 뜨는 돌로 낙하를 예고한다. 아래 수치와 색 혼합 비율은 조절용이다.</summary>
         public static void TailWindup(SvEnemy e, Vector2 at, float r, float t, float dt)
         {
-            if (!SvVfx.Ready) return;
+            if (!SvVfx.Ready || dt <= 0f) return;
+            const float GatherRate0 = 18f, GatherRateGain = 54f, RimRate = 28f, SpineRate = 24f;
+            float build = Mathf.Clamp01(t); build *= build;
             Vector3 tip = Part(e, "tail");
-            int n = Mathf.RoundToInt(dt * (30f + 60f * t) + Random.value * 0.5f);
+            Color bone = Color.Lerp(Light(e), Color.white, 0.4f);
+            int n = Mathf.FloorToInt(dt * (GatherRate0 + GatherRateGain * build) + Random.value);
             for (int i = 0; i < n; i++)
             {
-                float life = Random.Range(0.18f, 0.3f);
-                Vector3 a = tip + SvView.Rotation * (Vector3)(Random.insideUnitCircle.normalized * Random.Range(0.5f, 1.4f));
-                SvVfx.Emit(i % 3 == 0 ? SvP.Spark : SvP.Ember, a, (tip - a) / life, Random.Range(0.14f, 0.26f), life, Light(e));
+                float life = Random.Range(0.16f, 0.24f);
+                Vector3 a = tip + SvView.Rotation * (Vector3)(Random.insideUnitCircle.normalized * Random.Range(0.7f, 1.5f));
+                SvVfx.Emit(SvP.Stone, a, (tip - a) / life, Random.Range(0.22f, 0.34f), life, bone);
             }
-            if (Random.value < dt * 30f * t) SvVfx.Emit(SvP.Dust, SvVfx.P(at + SvGeom.FromAngle(Random.value * 360f) * r * Random.Range(0.6f, 1f), 0.05f), SvView.Up * 0.8f, Random.Range(0.6f, 1f), 0.5f, Dust);
+            int spines = Mathf.FloorToInt(dt * SpineRate * build + Random.value);
+            for (int i = 0; i < spines; i++)
+            {
+                Vector2 d = SvGeom.FromAngle(Random.Range(0, 5) * 72f);
+                SvVfx.Emit(SvP.Brush, tip + SvView.Rotation * (Vector3)(d * 0.38f), SvView.Rotation * (Vector3)(d * 0.7f),
+                    0.36f + 0.18f * build, 0.16f, Hdr(Light(e), 1.3f, 0.7f), SvGeom.AngleOf(d));
+            }
+            // 원 안을 채우지 않아 빨간 경고 면적을 그대로 읽을 수 있게 한다.
+            int rim = Mathf.FloorToInt(dt * RimRate * build + Random.value);
+            for (int i = 0; i < rim; i++)
+            {
+                Vector2 d = SvGeom.FromAngle(Random.value * 360f);
+                SvVfx.Emit(SvP.Stone, SvVfx.P(at + d * r * Random.Range(0.85f, 1f), 0.12f), SvView.Up * (1.8f + build),
+                    Random.Range(0.28f, 0.42f), 0.35f, bone);
+            }
         }
 
-        /// <summary>꼬리 찍기: 원 안에서 뼈가시가 솟고 땅이 별 모양으로 갈라진다.</summary>
+        /// <summary>가안: 꼬리의 낙하와 바위가시를 경고 원 위에 보여 충격을 읽힌다. 아래 수치와 색 혼합 비율은 조절용이다.</summary>
         public static void TailSlam(SvEnemy e, Vector2 at, float r)
         {
             if (!SvVfx.Ready) return;
-            Color core = Core(e), edge = Edge(e);
-            for (int i = 0; i < 6; i++)
+            const int Spikes = 8;
+            const float FallLife = 0.18f, ScarLife = 2.8f, RippleLife = 0.5f;
+            Color bone = Color.Lerp(Light(e), Color.white, 0.4f), earth = Hdr(bone, 1.65f), rim = Hdr(Light(e), 1.5f), ink = InkOf(e);
+            Color edge = Hdr(Dark(e), 1.3f), ringEdge = Hdr(Light(e), 1.15f), sand = bone; sand.a = 0.62f;
+            Vector3 hit = SvVfx.P(at, 0.3f), tail = Part(e, "tail");
+            Vector3 delta = Quaternion.Inverse(SvView.Rotation) * (hit - tail);
+            float length = new Vector2(delta.x, delta.y).magnitude;
+            float ang = SvGeom.AngleOf(new Vector2(delta.x, delta.y));
+            // 실제 타격 시점에 궤적 끝을 먼저 보여 피해 판정과 시각적 접촉이 어긋나지 않게 한다.
+            SvVfx.Shape(4, (tail + hit) * 0.5f, SvView.Rotation * Quaternion.Euler(0f, 0f, ang),
+                new Vector2(Mathf.Max(0.8f, length), 1f), new Vector2(Mathf.Max(0.8f, length), 0.45f), FallLife, earth, ringEdge, SvOrder.Overhead + 10,
+                p => { p.Cell = new Vector4(0.004f, 0.178f, 0.242f, 0.144f); p.Ink = 1f; p.Pop = 0f; p.Cut1 = 0.6f; p.Tail0 = -0.5f; p.Tail1 = 1.1f; });
+            SvVfx.Shape(3, hit + SvView.Up * 0.5f, SvView.Rotation, new Vector2(1.4f, 1.7f), new Vector2(1.7f, 0.9f), FallLife,
+                earth, edge, SvOrder.Overhead + 11, p => { p.Ink = 1f; p.Cut1 = 0.5f; p.Vel = -SvView.Up * 3f; p.Pop = 0f; });
+            for (int i = 0; i < 5; i++)
             {
-                float a = 60f * i + Random.Range(-15f, 15f);
-                SvSkillVfx.BrushLine(at + SvGeom.FromAngle(a) * r * 0.6f, a, new Vector2(r * 1.15f, 0.95f), new Vector2(r * 1.25f, 0.7f), 0.7f, core, edge, p => { p.Reveal1 = 2.6f; p.Cut1 = 0.95f; p.Ink = 1f; });
-                SvSkillVfx.BrushLine(at + SvGeom.FromAngle(a) * r * 0.6f, a, new Vector2(r * 1.15f, 0.9f), new Vector2(r * 1.15f, 0.8f), 3f, InkOf(e), InkOf(e), p => { p.Cut0 = 0.1f; p.Cut1 = 0.5f; p.Ink = 0.6f; p.Delay = 0.05f; p.FadeFrom = 0.5f; p.Pop = 0f; });
+                float a = 18f + i * 72f;
+                Vector2 d = SvGeom.FromAngle(a);
+                SvVfx.Shape(0, hit + SvView.Up * 0.5f + SvView.Rotation * (Vector3)(d * 0.6f), SvView.Rotation * Quaternion.Euler(0f, 0f, a),
+                    new Vector2(1f, 0.34f), new Vector2(0.55f, 0.24f), FallLife, earth, edge, SvOrder.Overhead + 12,
+                    p => { p.Ink = 1f; p.Cut1 = 0.6f; p.Pop = 0f; p.Vel = -SvView.Up * 3f; });
             }
-            for (int i = 0; i < 3; i++) SvVfx.Crack(at + SvGeom.FromAngle(120f * i + 30f) * r * 0.5f, 120f * i + 30f, r * 1.1f, 2.4f, Hdr(Light(e), 1.1f, 0.8f), edge);
-            SvVfx.Emit(SvP.Blast, SvVfx.P(at, 0.6f), Vector3.zero, r * 1.5f, 0.5f, Hdr(Light(e), 1.05f));
-            PuffRing(at, 10, r * 0.7f, 6f, 2.6f, 1.1f, Smoky(Dust, 0.55f));
-            SvVfx.Erupt(at, new Vector2(1f, 1f), new Vector2(2.8f, 4.4f), 0.5f, core, edge, p => { p.Cut1 = 1.04f; p.Pop = 1.8f; });
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < Spikes; i++)
             {
-                Vector2 p0 = at + SvGeom.FromAngle(51.4f * i + 20f) * r * Random.Range(0.45f, 0.85f);
-                SvVfx.After(0.03f * i, () => SvVfx.Erupt(p0, new Vector2(0.4f, 0.4f), new Vector2(0.9f, 2.2f), 0.4f, core, edge, p => { p.Cut1 = 1.05f; p.Pop = 1.6f; }));
+                float a = i * 360f / Spikes + 22f, delay = 0.018f * i;
+                Vector2 d = SvGeom.FromAngle(a), rock = at + d * r * Random.Range(0.55f, 0.8f);
+                float height = Random.Range(2.5f, 3.5f), width = Random.Range(0.7f, 0.9f);
+                SvVfx.Erupt(rock, new Vector2(0.5f, 0.8f), new Vector2(width, height), 0.62f, earth, edge,
+                    p => { p.Delay = delay; p.Ink = 1f; p.Cut0 = -0.08f; p.Cut1 = 0.65f; p.Pop = 1.4f; p.Lift = 0.25f; }, SvOrder.Overhead + 6);
+                // 오래 남는 금은 경고보다 위, 몸보다 아래에 두어 후속 동작을 가리지 않는다.
+                if (i % 2 == 0)
+                    SvVfx.Crack(at + d * r * 0.45f, a, r * 1.15f, ScarLife, rim, edge,
+                        p => { p.Delay = delay; p.Ink = 1f; p.Pop = 0f; p.Cut1 = 0.22f; p.FadeFrom = 0.55f; }, SvOrder.FlatFx + 21);
             }
-            var q = SvVfx.P(at, 0.4f);
-            SvVfx.Burst(SvP.Stone, q, 16, 7f, 9f, 0.46f, 1.1f, Color.white);
-            SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.05f), 20, 9f, 0.5f, 1.6f, 0.6f, Dust);
-            SvVfx.Burst(SvP.Ember, q, 20, 5f, 7f, 0.24f, 1f, Light(e));
-            SvVfx.Light(at, r * 1.4f, Hdr(Light(e), 1.4f), 0.4f);
-            Shock(q, r * 1.6f, 1f, 0.4f);
-            SvGame.Instance?.Shake(0.32f, 0.22f);
+            // 바닥 고리의 기본 정렬은 경고 아래이므로 얇은 충격파만 위에 올린다.
+            SvVfx.Ring(at, r * 0.4f, r * 1.35f, RippleLife, earth, ringEdge,
+                p => { p.Lift = 0.15f; p.Ink = 1f; p.Cut0 = 0.4f; p.Cut1 = 0.6f; p.Pop = 0.7f; p.Grain = new Vector2(28f, 3f); }, SvOrder.Overhead + 4);
+            // 넓게 하얗게 번지지 않도록 착탄점만 짧은 황토색 폭발로 강조한다.
+            SvVfx.Emit(SvP.Blast, hit, Vector3.zero, r * 1.3f, 0.36f, Hdr(Light(e), 1.35f, 0.9f));
+            PuffRing(at, 14, r * 0.8f, 6f, 2.1f, 0.85f, sand);
+            SvVfx.Burst(SvP.Stone, hit, 28, 8f, 10f, 0.55f, 1f, bone);
+            SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.15f), 22, 9f, 0.5f, 1.3f, 0.55f, sand);
+            SvVfx.Burst(SvP.Ink, hit, 8, 5f, 2f, 0.35f, 0.35f, ink);
+            SvVfx.Light(at, r * 1.2f, Hdr(Light(e), 1.25f, 0.65f), 0.22f);
+            Shock(hit, r * 1.5f, 0.85f, 0.3f);
+            SvGame.Instance?.Shake(0.4f, 0.24f);
         }
 
         // ---------- 혼돈 ----------
