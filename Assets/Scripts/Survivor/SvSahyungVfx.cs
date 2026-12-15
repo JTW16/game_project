@@ -116,31 +116,181 @@ namespace ParryRL.Survivor
             SvGame.Instance?.Shake(0.38f, 0.26f);
         }
 
-        /// <summary>귀문이 무너진 자리에서 사흉수가 솟는다.</summary>
+        /// <summary>
+        /// 귀문이 무너진 자리에서 사흉수가 솟는다 (2026-12-15 "급하게 만든 티" → 세 박자): ① 모임 — 화면이 어두워지고 땅이 짐승 빛으로 갈라지며
+        /// 사방의 기운이 몸으로 감겨 든다 · ② 터짐 — 빛기둥 · 얇은 충격파 하나 · 짐승마다 다른 터짐 · ③ 남음 — 불티 · 넋이 한동안 피어오른다.
+        /// 예전 통짜 고리 셋(색만 바꾼 같은 그림)은 뺐다. 수치는 가안.
+        /// </summary>
         public static void Arrive(SvEnemy e)
         {
             if (!SvVfx.Ready) return;
             Vector2 at = e.Position;
-            Color core = Core(e), edge = Edge(e);
-            for (int i = 0; i < 4; i++)
+            var kind = e.Kind;
+            Color core = Core(e), edge = Edge(e), light = Light(e), ink = InkOf(e);
+            float h = e.MobArt != null ? e.MobArt.height : 3.4f;
+            const float Hit = 0.5f;
+
+            // ① 모임
+            SvVfx.Dim(at, 0.5f, 2f);
+            SvVfx.Light(at, 3.2f, Hdr(light, 1.3f), Hit + 0.15f);
+            Color seam = Hdr(light, 1.1f, 0.8f);
+            for (int i = 0; i < 5; i++)
             {
-                int k = i;
-                SvVfx.Erupt(at, new Vector2(1.8f, 2f), new Vector2(5f - 0.8f * k, 8.5f - 1.2f * k), 0.85f - 0.1f * k, core, edge, p => { p.Delay = 0.04f * k; p.Cut1 = 1.04f; p.Pop = 1.8f; p.Cell = new Vector4(k * 0.25f, 0f, 0.25f, 1f); }, SvOrder.Overhead - 12 + k);
+                float ang = i * 72f + Random.Range(-14f, 14f), d = 0.06f * i;
+                Vector2 c = at + SvGeom.FromAngle(ang) * Random.Range(1.3f, 2.4f);
+                SvVfx.Crack(c, ang, Random.Range(2.4f, 3.6f), 2.6f, seam, edge, p => { p.Delay = d; p.FadeFrom = 0.5f; });
             }
-            for (int i = 0; i < 3; i++) { int k = i; SvVfx.Ring(at, 1f, 7.5f - 1.6f * k, 0.8f, core, edge, p => { p.Delay = 0.1f * k; p.Grain = new Vector2(38f, 3f); p.Cut0 = 0.2f; p.Cut1 = 1.1f; p.Pop = 1.2f; p.Ink = 1f; }); }
-            for (int i = 0; i < 14; i++)
+            SvVfx.Erupt(at, new Vector2(0.5f, 2f), new Vector2(1.1f, 12f), Hit + 0.2f, core, edge, p => { p.Pop = 2.2f; p.Cut1 = 1.02f; }, SvOrder.Overhead - 12);
+            Vector3 sink = kind == SvEnemyKind.Docheol ? Part(e, "head") : SvVfx.P(at, h * 0.45f);
+            SvVfx.During(Hit, (k, dt) =>
             {
-                Vector2 p0 = at + SvGeom.FromAngle(137.5f * i) * (1.8f + 0.25f * i);
-                SvVfx.After(0.06f + 0.025f * i, () => SvVfx.Erupt(p0, new Vector2(0.6f, 0.6f), new Vector2(1.6f, 2.8f), 0.5f, core, edge, p => { p.Cut1 = 1.05f; p.Pop = 1.7f; }));
+                int n = Mathf.Max(1, Mathf.RoundToInt(dt * 200f));
+                for (int j = 0; j < n; j++)
+                {
+                    Vector2 d = SvGeom.FromAngle(Random.value * 360f);
+                    float r = Random.Range(3.5f, 6.5f);
+                    var from = SvVfx.P(at + d * r, Random.Range(0.1f, 1.6f));
+                    Vector3 to = sink - from, side = Flat(new Vector2(-d.y, d.x)) * r * 0.9f;
+                    SvVfx.Emit(Random.value < 0.6f ? SvP.Ember : SvP.Wisp, from, to * 2.6f + side, Random.Range(0.28f, 0.55f), 0.38f, Random.value < 0.7f ? Hdr(light, 1.5f) : Color.white);
+                }
+            });
+
+            // ② 터짐
+            SvVfx.After(Hit, () =>
+            {
+                var q = SvVfx.P(at, h * 0.4f);
+                SvGame.Instance?.Shake(0.55f, 0.5f);
+                SvView.Instance?.Punch(0.05f, 0.45f);
+                SvVfx.Light(at, 8.5f, Hdr(light, 2.3f), 1.3f);
+                Shock(q, 8f, 1.6f, 0.75f);
+                // 충격파는 화면 일그러짐 + 바닥을 쓸고 가는 먼지 고리로 (붓 고리는 너무 굵고 하얘서 뺌)
+                SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.15f), 34, 10f, 0.6f, 1.2f, 1f, Dust);
+                SvVfx.Erupt(at, new Vector2(2.2f, 2.5f), new Vector2(4.2f, 10f), 0.75f, core, edge, p => { p.Pop = 1.8f; p.Cut1 = 1.04f; }, SvOrder.Overhead - 10);
+                for (int i = 0; i < 6; i++)
+                {
+                    float d = 0.03f * i;
+                    SvVfx.Erupt(at + SvGeom.FromAngle(i * 60f + 30f) * 1.5f, new Vector2(0.7f, 1f), new Vector2(1.5f, 4.6f), 0.6f, core, edge, p => { p.Delay = d; p.Cut1 = 1.05f; p.Pop = 1.6f; });
+                }
+                SvVfx.Burst(SvP.Ember, q, 70, 9f, 10f, 0.28f, 1.4f, light);
+                SvVfx.Burst(SvP.Ink, q, 20, 10f, 7f, 0.6f, 0.8f, ink);
+                SvVfx.Burst(SvP.Smoke, SvVfx.P(at, 0.3f), 8, 7f, 0.8f, 1.6f, 1f, new Color(ink.r, ink.g, ink.b, 0.3f)); // 몸을 가리지 않게 낮고 옅게
+                Signature(e, at, q, core, edge, light, ink);
+            });
+
+            // ③ 남음
+            SvVfx.During(1.8f, (k, dt) =>
+            {
+                if (Random.value > dt * 34f) return;
+                Vector2 o = Random.insideUnitCircle * 2.8f;
+                var p0 = SvVfx.P(at + new Vector2(o.x, o.y * 0.6f), Random.Range(0f, 0.6f));
+                if (Random.value < 0.7f) SvVfx.Emit(SvP.Ember, p0, SvView.Up * Random.Range(1.5f, 3.5f), Random.Range(0.14f, 0.26f), Random.Range(0.8f, 1.3f), light);
+                else SvVfx.Emit(SvP.Wisp, p0, SvView.Up * Random.Range(1f, 2f), Random.Range(0.4f, 0.7f), Random.Range(0.8f, 1.2f), Color.Lerp(light, Color.white, 0.4f));
+            }, Hit + 0.2f);
+        }
+
+        /// <summary>등장 터짐의 짐승별 몫: 도올 = 흙벽 · 바위 · 궁기 = 벼락 · 바람 · 깃털 · 혼돈 = 먹 회오리 · 도철 = 뼛조각 · 토해 낸 넋.</summary>
+        private static void Signature(SvEnemy e, Vector2 at, Vector3 q, Color core, Color edge, Color light, Color ink)
+        {
+            switch (e.Kind)
+            {
+                case SvEnemyKind.Doool:
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float d = 0.02f * i;
+                        SvVfx.Erupt(at + SvGeom.FromAngle(i * 30f + Random.Range(-8f, 8f)) * Random.Range(2.4f, 3.2f), new Vector2(0.9f, 0.5f), new Vector2(2f, 2.6f), 0.7f,
+                            new Color(0.78f, 0.66f, 0.5f, 0.9f), new Color(0.32f, 0.24f, 0.16f, 0.9f), p => { p.Delay = d; p.Ink = 1f; p.Pop = 0.8f; });
+                    }
+                    for (int i = 0; i < 4; i++) SvVfx.Crack(at + SvGeom.FromAngle(i * 90f + 40f) * 3.4f, i * 90f, 3.4f, 2.4f, Hdr(light, 1.1f, 0.8f), edge);
+                    SvVfx.Burst(SvP.Stone, q, 34, 11f, 12f, 0.6f, 1.3f, Color.white);
+                    SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.5f), 20, 6f, 2.5f, 1.6f, 1.3f, Dust);
+                    break;
+                case SvEnemyKind.Hondon:
+                    for (int i = 0; i < 12; i++)
+                    {
+                        float a = i * 30f, d = 0.025f * i;
+                        var pos = SvVfx.P(at + SvGeom.FromAngle(a) * 2.3f, 0.5f + 0.18f * i);
+                        SvVfx.Wind(pos, a + 90f, new Vector2(3.6f, 1f), 0.6f, core, edge, SvOrder.Overhead, Flat(SvGeom.FromAngle(a + 70f)) * 5f, p => { p.Delay = d; });
+                    }
+                    SvVfx.Burst(SvP.Ink, q, 36, 12f, 6f, 0.75f, 1f, ink);
+                    SvVfx.Burst(SvP.Wisp, q, 18, 7f, 3f, 0.6f, 1.2f, light);
+                    break;
+                case SvEnemyKind.Gunggi:
+                    for (int i = 0; i < 7; i++)
+                    {
+                        Vector2 o = at + Random.insideUnitCircle * 3.6f;
+                        SvVfx.After(0.05f * i, () =>
+                        {
+                            SvVfx.Emit(SvP.Fork, SvVfx.P(o, 2.2f), Vector3.zero, 3.4f, 0.18f, Hdr(Color.Lerp(Color.white, Light(e), 0.4f), 1.6f), 90f + Random.Range(-15f, 15f));
+                            SvVfx.Light(o, 2.2f, Hdr(Light(e), 1.8f), 0.25f);
+                            SvVfx.Burst(SvP.Spark, SvVfx.P(o, 0.1f), 8, 6f, 4f, 0.2f, 0.35f, Color.white);
+                        });
+                    }
+                    for (int i = 0; i < 14; i++)
+                    {
+                        float a = i * 25.7f;
+                        SvVfx.Wind(SvVfx.P(at + SvGeom.FromAngle(a) * 1.8f, Random.Range(0.4f, 2f)), a, new Vector2(3.2f, 0.8f), 0.5f, core, edge, SvOrder.Overhead, Flat(SvGeom.FromAngle(a)) * 9f);
+                    }
+                    SvVfx.Burst(SvP.Wisp, q, 20, 9f, 6f, 0.4f, 1.2f, new Color(0.85f, 0.92f, 1f)); // 부적 종이는 금빛이라 궁기와 안 맞음
+                    break;
+                case SvEnemyKind.Docheol:
+                    SvVfx.Burst(SvP.Stone, q, 30, 10f, 10f, 0.45f, 1.4f, new Color(0.92f, 0.9f, 0.8f));
+                    SvVfx.Burst(SvP.Mist, SvVfx.P(at, 0.6f), 6, 3f, 0.6f, 3.2f, 1.4f, new Color(ink.r, ink.g, ink.b, 0.55f));
+                    var mouth = Part(e, "head");
+                    float face = e.Art != null && e.Art.FacingLeft ? -1f : 1f;
+                    SvVfx.Burst(SvP.Wisp, mouth, 22, 8f, 3f, 0.55f, 1.3f, Color.Lerp(light, Color.white, 0.3f), new Vector2(face, 0f), 80f);
+                    break;
             }
-            var q = SvVfx.P(at, 1.2f);
-            SvVfx.Burst(SvP.Smoke, q, 16, 5f, 2f, 1.8f, 1f, InkOf(e));
-            SvVfx.Burst(SvP.Ink, q, 22, 10f, 8f, 0.65f, 0.8f, InkOf(e));
-            SvVfx.Burst(SvP.Ember, q, 50, 7f, 9f, 0.26f, 1.3f, Light(e));
-            SvVfx.Burst(SvP.Stone, q, 18, 8f, 10f, 0.5f, 1.2f, Color.white);
-            SvVfx.Burst(SvP.Paper, q, 12, 5f, 8f, 0.42f, 1.4f, Color.white);
-            SvVfx.Light(at, 7f, Hdr(Light(e), 1.8f), 1f);
-            Shock(q, 7f, 1.3f, 0.7f);
+        }
+
+        /// <summary>
+        /// 사흉수가 쓰러진다 (2026-12-15): 번쩍 · 멈칫 → 몸에서 빛살이 갈라져 터져 나옴 → 넋 기둥이 하늘로 빠져나감 → 불티 · 부적 조각이 내려앉음.
+        /// 쓰러지는 그림(<see cref="SvEnemy"/>의 death)은 그대로 위에서 재생된다. 수치는 가안.
+        /// </summary>
+        public static void Fall(SvEnemy e, Vector2 dir)
+        {
+            if (!SvVfx.Ready) return;
+            Vector2 at = e.Position;
+            float h = e.MobArt != null ? e.MobArt.height : 3.4f;
+            Color core = Core(e), edge = Edge(e), light = Light(e), ink = InkOf(e);
+            var q = SvVfx.P(at, h * 0.42f);
+            SvGame.Instance?.HitStop(0.12f);
+            SvGame.Instance?.Shake(0.5f, 0.45f);
+            SvView.Instance?.Punch(0.06f, 0.5f);
+            SvVfx.Dim(at, 0.42f, 1.8f);
+            SvVfx.Light(at, 6.5f, Hdr(Color.Lerp(Color.white, light, 0.35f), 2.6f), 0.6f);
+            Shock(q, 6.5f, 1.5f, 0.6f);
+            SvVfx.Burst(SvP.Spark, q, 34, 15f, 4f, 0.32f, 0.45f, light);
+            SvVfx.Burst(SvP.Ink, q, 26, 9f, 5f, 0.6f, 0.75f, ink, dir, 220f);
+            // 빛살: 몸이 금 가며 안에서 빛이 새어 나온다
+            for (int i = 0; i < 10; i++)
+            {
+                float a = i * 36f + Random.Range(-12f, 12f), d = 0.045f * i;
+                var o = q + SvView.Rotation * (Vector3)(SvGeom.FromAngle(a) * Random.Range(0.1f, 0.5f));
+                SvVfx.Shape(0, o, SvView.Rotation * Quaternion.Euler(0f, 0f, a - 90f), new Vector2(0.8f, 2f), new Vector2(1.4f, Random.Range(6f, 9f)), 0.55f, Hdr(Color.white, 1.6f), Hdr(light, 1.8f), SvOrder.Overhead + 8, p => { p.Delay = d; p.Grain = new Vector2(7f, 7f); p.Cut1 = 1.25f; p.Ink = 0.2f; p.Pop = 1.6f; });
+            }
+            // 넋 기둥 · 바닥 충격파
+            SvVfx.After(0.38f, () =>
+            {
+                SvGame.Instance?.Shake(0.35f, 0.4f);
+                SvVfx.Light(at, 7.5f, Hdr(light, 2f), 1.4f);
+                SvVfx.Erupt(at, new Vector2(1.2f, 3f), new Vector2(2.6f, 15f), 1.2f, core, edge, p => { p.Pop = 1.6f; p.Cut1 = 1.03f; }, SvOrder.Overhead - 10);
+                SvVfx.Erupt(at, new Vector2(0.4f, 3f), new Vector2(0.9f, 16f), 0.9f, Hdr(Color.white, 1.8f), core, p => { p.Pop = 2f; p.Cut1 = 1.02f; }, SvOrder.Overhead - 9);
+                SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.15f), 28, 8f, 0.6f, 1.1f, 1f, Dust);
+                SvVfx.Burst(SvP.Stone, SvVfx.P(at, 0.4f), 16, 7f, 8f, 0.45f, 1.1f, Color.white);
+                SvVfx.Burst(SvP.Paper, SvVfx.P(at, h * 0.6f), 18, 6f, 7f, 0.4f, 2f, Color.white);
+                for (int i = 0; i < 4; i++) SvVfx.Crack(at + SvGeom.FromAngle(i * 90f + 15f) * 1.8f, i * 90f, 3f, 2.2f, Hdr(light, 1.1f, 0.8f), edge);
+            });
+            SvVfx.During(1.5f, (k, dt) =>
+            {
+                int n = Mathf.RoundToInt(dt * Mathf.Lerp(70f, 12f, k));
+                for (int j = 0; j < n; j++)
+                {
+                    Vector2 o = Random.insideUnitCircle * 1.2f;
+                    var p0 = SvVfx.P(at + new Vector2(o.x, o.y * 0.5f), Random.Range(0.2f, h * 0.7f));
+                    if (Random.value < 0.55f) SvVfx.Emit(SvP.Wisp, p0, SvView.Up * Random.Range(3f, 6.5f), Random.Range(0.45f, 0.85f), Random.Range(0.8f, 1.3f), Color.Lerp(light, Color.white, Random.value * 0.6f));
+                    else SvVfx.Emit(SvP.Ember, p0, SvView.Up * Random.Range(2f, 5f) + Flat(Random.insideUnitCircle) * 1.5f, Random.Range(0.16f, 0.3f), Random.Range(0.9f, 1.5f), light);
+                }
+            }, 0.3f);
         }
 
         // ---------- 도올 ----------
@@ -215,7 +365,6 @@ namespace ParryRL.Survivor
             SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.05f), 22, 10f, 0.8f, 1.8f, 0.7f, Dust, dir, 140f);
             SvVfx.Burst(SvP.Stone, SvVfx.P(at, 0.1f), 16, 7f, 8f, 0.46f, 1.1f, Color.white, dir, 120f);
             SvVfx.Burst(SvP.Ember, SvVfx.P(at, 0.3f), 20, 6f, 6f, 0.24f, 1f, Light(e), dir, 130f);
-            SvSkillVfx.BrushRing(at, 0.6f, 3.2f, 0.4f, Core(e), Edge(e), p => { p.Cut0 = 0.25f; p.Cut1 = 1.2f; p.Pop = 1.4f; p.Ink = 1f; });
             Shock(SvVfx.P(at), 3.4f, 0.9f, 0.4f);
             SvGame.Instance?.Shake(0.36f, 0.26f);
         }
@@ -252,7 +401,6 @@ namespace ParryRL.Survivor
                 Vector2 p0 = at + SvGeom.FromAngle(51.4f * i + 20f) * r * Random.Range(0.45f, 0.85f);
                 SvVfx.After(0.03f * i, () => SvVfx.Erupt(p0, new Vector2(0.4f, 0.4f), new Vector2(0.9f, 2.2f), 0.4f, core, edge, p => { p.Cut1 = 1.05f; p.Pop = 1.6f; }));
             }
-            SvSkillVfx.BrushRing(at, 0.6f, r * 1.1f, 0.4f, core, edge, p => { p.Cut0 = 0.25f; p.Cut1 = 1.2f; p.Pop = 1.4f; p.Ink = 1f; });
             var q = SvVfx.P(at, 0.4f);
             SvVfx.Burst(SvP.Stone, q, 16, 7f, 9f, 0.46f, 1.1f, Color.white);
             SvVfx.Burst(SvP.Dust, SvVfx.P(at, 0.05f), 20, 9f, 0.5f, 1.6f, 0.6f, Dust);
