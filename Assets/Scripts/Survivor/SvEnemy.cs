@@ -414,8 +414,8 @@ namespace ParryRL.Survivor
             if (!drawn) SvFx.Spark(Position, VisualHeight * 0.5f, new Color(0.85f, 0.85f, 0.9f, 0.9f), IsElite ? 2.2f : 1.0f, 0.25f);
             // 혼이 빠져나가는 불꽃 (짙은 변종은 푸른 불) — 이펙트가 많을 땐 건너뛴다
             var art = SvGame.Instance != null ? SvGame.Instance.Art : null;
-            if (SvVfx.Ready) SvSkillVfx.Death(this, SvWeapons.KillDir);
             if (IsSahyung) SvSahyungVfx.Fall(this, SvWeapons.KillDir);
+            if (SvVfx.Ready) SvSkillVfx.Death(this, SvWeapons.KillDir);
             else if (art != null && SvFx.ActiveCount < 90)
                 SvFx.Anim(Fierce ? art.fxKillBurstB : art.fxKillBurst, Position, VisualHeight * 0.45f, IsBig ? 2.2f : Fierce ? 1.3f : 1f, 0.5f, Random.value < 0.5f);
             Despawn();
