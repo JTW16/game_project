@@ -485,8 +485,11 @@ namespace ParryRL.Survivor
                     Vector2 to = c - m.Position;
                     float d = to.magnitude;
                     if (d > pullR || Vector2.Angle(-to, _dir) > pullAng * 0.5f) continue;
-                    if (d < _e.Radius + 0.9f) { SvSahyungVfx.Gulp(_e, m.Position); m.Despawn(); Eaten++; continue; }
-                    m.transform.position = (Vector3)(m.Position + to / d * Mathf.Min(d, 7f * Time.deltaTime));
+                    // 몸 충돌체에 막혀 가운데까지 못 오니 아가리(몸 앞) 쪽으로 끌고, 거기 닿으면 삼킨다 (2026-12-15: 발밑에서 멈춰 안 삼켜지던 것)
+                    Vector2 mouth = c + _dir * _e.Radius;
+                    Vector2 toMouth = mouth - m.Position;
+                    if (toMouth.magnitude < 1.3f || d < _e.Radius + 1.4f) { SvSahyungVfx.Gulp(_e, m.Position); m.Despawn(); Eaten++; continue; }
+                    m.transform.position = (Vector3)(m.Position + toMouth.normalized * Mathf.Min(toMouth.magnitude, 7f * Time.deltaTime));
                     m.GetComponent<Rigidbody2D>().position = m.transform.position;
                 }
                 SvSahyungVfx.Devour(_e, _dir, pullR, pullAng, t, Time.deltaTime);

@@ -5,7 +5,7 @@ using Random = UnityEngine.Random;
 
 namespace ParryRL.Survivor
 {
-    public enum SvP { Spark, Ember, Wisp, Star, Brush, Fork, Ink, Smoke, Stone, Paper, Dust, Mist, Leaf }
+    public enum SvP { Spark, Ember, Wisp, Star, Brush, Fork, Ink, Smoke, Stone, Paper, Dust, Mist, Leaf, Puff, Blast }
 
     /// <summary>
     /// 스킬 이펙트의 바탕 (2026-11-25 교수 피드백 ② "통짜가 아니라 파티클로"):
@@ -99,12 +99,17 @@ namespace ParryRL.Survivor
             Make(SvP.Paper, solidM, 4, 3, SvOrder.Overhead + 2, 160, gravity: 1.6f, drag: 1.8f, noise: 1.6f, spin: 200f, fadeLate: true);
             Make(SvP.Dust, solidM, 7, 1, SvOrder.Overhead - 5, 220, gravity: -0.15f, drag: 3.2f, grow: true);
             Make(SvP.Mist, M(cloud, 0f, 1f), 0, 6, SvOrder.Overhead + 2, 40, gravity: 0f, drag: 0f, grow: true, tiles: new Vector2Int(3, 2));
+            // 먹 연기 · 폭발 플립북 (fx15, 4x2칸 = 8장을 수명 동안 넘김)
+            var puff = Resources.Load<Texture2D>("Vfx/vfx_puff");
+            var blast = Resources.Load<Texture2D>("Vfx/vfx_blast");
+            Make(SvP.Puff, puff != null ? M(puff, 0f, 1f) : inkM, puff != null ? 0 : 4, puff != null ? 1 : 4, SvOrder.Overhead - 3, 160, gravity: -0.6f, drag: 2.8f, spin: 30f, grow: puff == null, flip: puff != null);
+            Make(SvP.Blast, blast != null ? M(blast, 2f, 0.85f) : add, blast != null ? 0 : 1, 1, SvOrder.Overhead + 5, 80, gravity: 0f, drag: 3f, spin: 0f, grow: blast == null, flip: blast != null);
             // 잎 네 가지 (fx14, 뒤 네 칸은 꽃잎) — 그림이 없으면 부적 종이 시트를 빌린다
             Make(SvP.Leaf, leaf != null ? M(leaf, 0f, 1f) : solidM, leaf != null ? 0 : 4, leaf != null ? 4 : 3, SvOrder.Overhead + 2, 160, gravity: 1.4f, drag: 2.2f, noise: 1.4f, spin: 260f, fadeLate: true);
         }
 
         private void Make(SvP kind, Material mat, int first, int count, int order, int max, float gravity, float drag, float stretch = 0f, float noise = 0f, float spin = 0f,
-            bool grow = false, bool fadeLate = false, Vector2Int? tiles = null)
+            bool grow = false, bool fadeLate = false, Vector2Int? tiles = null, bool flip = false)
         {
             var go = new GameObject("P_" + kind);
             go.transform.SetParent(transform, false);
@@ -157,7 +162,12 @@ namespace ParryRL.Survivor
                 : new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.85f, 0.35f), new GradientAlphaKey(0f, 1f) });
             col.color = grad;
             var size = ps.sizeOverLifetime;
-            size.enabled = !fadeLate;
+            // 플립북은 그림이 스스로 커지고 흐려지니 크기·투명도 곡선을 덜 건다
+            if (flip)
+                grad.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                    new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            col.color = grad;
+            size.enabled = !fadeLate && !flip;
             size.size = new ParticleSystem.MinMaxCurve(1f, grow
                 ? new AnimationCurve(new Keyframe(0f, 0.45f, 0f, 3f), new Keyframe(0.3f, 0.95f), new Keyframe(1f, 1.25f))
                 : new AnimationCurve(new Keyframe(0f, 0.7f), new Keyframe(0.15f, 1f), new Keyframe(1f, 0.1f)));
@@ -167,7 +177,14 @@ namespace ParryRL.Survivor
             anim.numTilesY = tiles?.y ?? 2;
             anim.frameOverTime = 0f;
             float cells = anim.numTilesX * anim.numTilesY;
-            anim.startFrame = count > 1 ? new ParticleSystem.MinMaxCurve(first / cells + 0.001f, (first + count) / cells - 0.002f) : new ParticleSystem.MinMaxCurve(first / cells + 0.001f);
+            if (flip)
+            {
+                // 칸을 처음부터 끝까지 수명 동안 한 번 넘긴다
+                anim.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.999f));
+                anim.startFrame = 0f;
+                anim.cycleCount = 1;
+            }
+            else anim.startFrame = count > 1 ? new ParticleSystem.MinMaxCurve(first / cells + 0.001f, (first + count) / cells - 0.002f) : new ParticleSystem.MinMaxCurve(first / cells + 0.001f);
             var rd = go.GetComponent<ParticleSystemRenderer>();
             rd.sharedMaterial = mat;
             rd.sortingOrder = order;

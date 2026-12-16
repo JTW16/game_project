@@ -340,7 +340,7 @@ namespace ParryRL.EditorTools
             {
                 if (AssetImporter.GetAtPath(p) is not TextureImporter ti) continue;
                 ti.textureType = TextureImporterType.Default;
-                ti.alphaIsTransparency = p.EndsWith("vfx_ink.png") || p.EndsWith("vfx_cloud.png") || p.EndsWith("vfx_solid.png");
+                ti.alphaIsTransparency = p.EndsWith("vfx_ink.png") || p.EndsWith("vfx_cloud.png") || p.EndsWith("vfx_solid.png") || p.EndsWith("vfx_puff.png");
                 ti.sRGBTexture = ti.alphaIsTransparency;
                 ti.mipmapEnabled = true;
                 ti.wrapMode = TextureWrapMode.Clamp;

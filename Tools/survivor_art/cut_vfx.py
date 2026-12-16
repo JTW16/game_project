@@ -61,6 +61,45 @@ def sheet(a, cols, rows, cell, out, mode, rots=()):
     print(out, o.size)
 
 
+def flip(path, cols, rows, cell, out, alpha_mask):
+    """플립북: 칸마다 크기를 맞추지 않는다(커지는 게 애니메이션이라). 칸 하나를 정사각으로 잘라 같은 배율로 줄이고,
+    밝기 무게중심을 칸 가운데에 맞춰 프레임끼리 흔들리지 않게 한다.
+    alpha_mask = 흰 색 + 밝기를 알파로(먹 연기, 알파 섞기) / 아니면 밝기 회색(빛, 더하기)."""
+    g = np.array(Image.open(path).convert('L')).astype(np.float32)
+    g = np.clip((g - 14) / 230, 0, 1)
+    h, w = g.shape
+    cw, ch = w // cols, h // rows
+    side = min(cw, ch)
+    o = Image.new('RGBA', (cell * cols, cell * rows), (0, 0, 0, 0))
+    for i in range(cols * rows):
+        c, r = i % cols, i // cols
+        box = g[r * ch:(r + 1) * ch, c * cw:(c + 1) * cw].copy()
+        # 칸 가장자리 몇 줄은 옆 칸 번짐일 수 있어 지운다
+        box[:4], box[-4:], box[:, :4], box[:, -4:] = 0, 0, 0, 0
+        m = box.sum()
+        if m < 1:
+            print('  ! 빈 칸', out, i)
+            continue
+        ys, xs = np.mgrid[0:ch, 0:cw]
+        cy, cx = (ys * box).sum() / m, (xs * box).sum() / m
+        sq = np.zeros((side, side), np.float32)
+        y0, x0 = int(round(cy - side / 2)), int(round(cx - side / 2))
+        sy0, sx0 = max(0, y0), max(0, x0)
+        sy1, sx1 = min(ch, y0 + side), min(cw, x0 + side)
+        sq[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = box[sy0:sy1, sx0:sx1]
+        # 가장자리로 갈수록 살짝 지워 칸 경계에서 잘린 선이 안 보이게
+        yy, xx = np.mgrid[0:side, 0:side] / (side - 1) * 2 - 1
+        sq *= np.clip((1 - np.maximum(abs(yy), abs(xx))) / 0.08, 0, 1)
+        z = np.array(Image.fromarray((sq * 255).astype(np.uint8)).resize((cell, cell), Image.LANCZOS))
+        if alpha_mask:
+            px = np.dstack([np.full(z.shape, 255, np.uint8)] * 3 + [z])
+        else:
+            px = np.dstack([z] * 3 + [np.full(z.shape, 255, np.uint8)])
+        o.paste(Image.fromarray(px), (c * cell, r * cell))
+    o.save(f'{DST}/{out}.png')
+    print(out, o.size)
+
+
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
     # 바늘(0)·붓 획(4)은 늘려 쓰는 입자라 오른쪽을 보게 눕힌다
@@ -93,3 +132,8 @@ if __name__ == '__main__':
     al = np.clip((g - 0.05) / 0.3, 0, 1)
     z = (np.clip(g * 1.05, 0, 1) * 255).astype(np.uint8)
     sheet(np.dstack([z, z, z, (al * 255).astype(np.uint8)]), 3, 2, (320, 320), 'vfx_cloud', 'center')
+    # 먹 연기 · 폭발 플립북 (fx15, 4x2 = 8장)
+    if os.path.exists('ArtSource/v2/fx15/smoke_flip.png'):
+        flip('ArtSource/v2/fx15/smoke_flip.png', 4, 2, 256, 'vfx_puff', True)
+    if os.path.exists('ArtSource/v2/fx15/blast_flip.png'):
+        flip('ArtSource/v2/fx15/blast_flip.png', 4, 2, 256, 'vfx_blast', False)

@@ -39,9 +39,10 @@ namespace ParryRL.Survivor
             var sc = SvEnemy.SahyungColors(e.Kind);
             p._mat.SetColor("_A", e.IsBoss ? new Color(1f, 0.8f, 0.4f) : e.IsSahyung ? sc.light : new Color(0.85f, 0.7f, 1f));
             p._mat.SetColor("_B", e.IsBoss ? new Color(0.78f, 0.3f, 0.06f) : e.IsSahyung ? sc.dark : new Color(0.42f, 0.14f, 0.72f));
+            p._mat.SetFloat("_Style", e.IsSahyung ? 1f : 0f);
             p._aura.sharedMaterial = p._mat;
             p._aura.sortingOrder = SvOrder.Shadow + 1;
-            float r = e.IsBoss ? 2.9f : e.IsSahyung ? 2.5f : 1.7f;
+            float r = e.IsBoss ? 2.9f : e.IsSahyung ? 3f : 1.7f;
             go.transform.localScale = new Vector3(r, r * 0.9f, 1f);
             return p;
         }
